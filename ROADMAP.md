@@ -1,19 +1,21 @@
-# Brass & Brine — roadmap
+# Brass & Brine (working title; Tang & Tare?) — roadmap
 
 Sorted from Robin's playtest notes (12 Dec 2026). Each step is small enough to build, test and ship on its own.
 Items marked *(suggested)* were added by Claude and can be dropped.
 
-## Step 1 — Fixes and feel  ✅ in progress
-- [ ] People can walk across plazas and parks (Wergelandsparken, Torvet), not only along streets
-- [ ] People and the player can cross bridges; boats pass under them
-- [ ] Boats stop stacking up half-beached on the shore; better moorings
-- [ ] Boats moored around town where boats naturally lie: Otra river, Gravane, Lagmannsholmen, the guest harbour
-- [ ] Long-distance pathfinding no longer stalls the game
-- [ ] Camera: closer default zoom on the player, smarter follow
-- [ ] Player name no longer floats above the head
-- [ ] Street lamps at street corners and along main streets, not random
-- [ ] Vehicles bigger (alternate universe: steam lorries, big carts)
-- [ ] Island and district names on the map (Bragdøya, Randøya, Odderøya, Kvadraturen, Lund …)
+## Step 1 — Fixes and feel  ✅ done
+- [x] People can walk across plazas and parks (Wergelandsparken, Torvet), not only along streets
+- [x] People and the player can cross bridges; boats pass under them
+- [x] Boats stop stacking up half-beached on the shore; better moorings
+- [x] Boats moored around town where boats naturally lie: Otra river, Gravane, Lagmannsholmen, the guest harbour
+- [x] Long-distance pathfinding no longer stalls the game
+- [x] Camera: closer default zoom on the player, smarter follow
+- [x] Player name no longer floats above the head
+- [x] Street lamps at street corners and along main streets, not random
+- [x] Vehicles bigger (alternate universe: steam lorries, big carts)
+- [x] Island and district names on the map (Bragdøya, Randøya, Odderøya, Kvadraturen, Lund …)
+
+Also fixed in step 1: sea pathfinding had a rounding bug that made searches run 400 000 steps and fail (boats stuck, game stalling); it now finds a 10 km route in tens of milliseconds and impossible trips fail instantly.
 
 ## Step 2 — Graphics pass
 - [ ] Moving ocean waves
@@ -37,6 +39,8 @@ Items marked *(suggested)* were added by Claude and can be dropped.
 - [ ] New skill: Mechanics
 
 ## Step 5 — Small boats, small jobs
+- [ ] Raiding other people's crab and lobster pots (paltosk!) at night
+- [ ] Outboard theft (steam/kerosene outboards) and fencing them
 - [ ] Cheap rowing boat; rowing trains Strength and Seamanship
 - [ ] Fishing with a rod from any boat (fishing gear)
 - [ ] Delivery and water-taxi missions

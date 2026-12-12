@@ -29,6 +29,8 @@ const TITLES=[
 ];
 const BOATS={
   faering:{n:"Færing (rowing boat)",len:6.5,beam:1.8,v:1.7,acc:.3,turn:30,cap:3,nets:.6,crew:0,coal:0,price:70,title:0,sea:0,col:"#a5784a",trim:"#5a3a1e"},
+  sjekte:{n:"Sjekte",len:7,beam:2.4,v:2.8,acc:.3,turn:26,cap:4,nets:1,crew:0,coal:0,price:0,title:0,sea:0,col:"#ece6d6",trim:"#2f5a7a"},
+  sloop:{n:"Sailing sloop",len:11,beam:3.4,v:3,acc:.2,turn:18,cap:10,nets:0,crew:0,coal:0,price:0,title:0,sea:1,col:"#f0ebdf",trim:"#7a2a1e"},
   launch:{n:"Steam launch",len:12.5,beam:3.4,v:4.2,acc:.35,turn:26,cap:8,nets:1,crew:1,coal:1.2,price:450,title:0,sea:1,col:"#f2ede0",trim:"#2f6a4a"},
   smack:{n:"Steam fishing smack",len:22,beam:6,v:4.6,acc:.25,turn:17,cap:26,nets:3,crew:3,coal:3,price:1900,title:1,sea:2,col:"#2f4f3c",trim:"#e8e0c8"},
   lighter:{n:"Cargo lighter",len:28,beam:7.5,v:3.4,acc:.18,turn:12,cap:70,nets:0,crew:2,coal:3.5,price:2600,title:2,sea:1,col:"#2b2622",trim:"#a0432e"},
@@ -69,6 +71,7 @@ const PLACES=[
   {id:"oksoy",n:"Oksøy lighthouse",sub:"the light on the Skagerrak",x:3345,y:-7927,qx:3345,qy:-7927,kind:"light",icon:"✦"},
   {id:"police",n:"Politikammeret",sub:"police station and cells",x:60,y:-60,kind:"police",icon:"🛡"},
   {id:"fence",n:"The man in the bowler hat",sub:"fence · only after dark",x:-395,y:-640,kind:"fence",icon:"🎩"},
+  {id:"park",n:"Wergelandsparken",sub:"the park · crowds, gossip and shady deals",x:-79,y:81,kind:"leisure",icon:"🌳"},
   {id:"mast",n:"Odderøya airship mast",sub:"the daily mail airship",x:300,y:-960,kind:"mast",icon:"✈"},
   {id:"beach",n:"Bystranda",sub:"promenade",x:540,y:40,kind:"leisure",icon:"☀"},
   {id:"church",n:"Domkirken",sub:"cathedral",x:40,y:150,kind:"leisure",icon:"✝"},

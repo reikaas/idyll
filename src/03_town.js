@@ -45,8 +45,8 @@ function newGame(){
 }
 function makeBoat(type,owner,home,name){const T=BOATS[type],h=P(home);
   // spread moored boats along the quay
-  const k=S.boats.filter(b=>b.home===home).length,a=k*1.7;const off=nearestWater(h.qx+Math.cos(a)*(8+k*5),h.qy+Math.sin(a)*(8+k*5),T.beam+2);
-  return {id:S.bid++,type,owner,name,home,x:off[0],y:off[1],h:rnd()*360,v:0,thr:0,rud:0,cargo:{},state:"moored",at:home,path:null,dest:null,routine:null,crew:0,
+  const sp=berthSpot(h.qx,h.qy,T.len,T.beam,S.boats.concat(W.moor||[]))||{x:h.qx,y:h.qy,h:0};const off=[sp.x,sp.y];
+  return {id:S.bid++,type,owner,name,home,x:off[0],y:off[1],h:sp.h,v:0,thr:0,rud:0,cargo:{},state:"moored",at:home,path:null,dest:null,routine:null,crew:0,
     berth:off,manual:false,sellTo:"fiske",hold:0,fishT:0,log:"",wake:[],smoke:0,dmg:0}}
 
 /* ================= PEOPLE ================= */
@@ -92,11 +92,11 @@ function want(p,t){
   if(sun&&h>=9.6&&h<11.8&&p.id%3!==0)return {node:P("church").node,stay:"in",what:"at church"};
   if(h>=22.3||h<5)return {node:p.homeN,stay:"in",what:"asleep"};
   // evenings and free days
-  if(p.eveDay!==day){p.eveDay=day;const r=rnd();p.eve=r<.28?"kettle":r<.36&&S.biz.p_tav1.owner?"p_tav1":r<.52?"beach":r<.62?"torvet":r<.67?"fiske":null}
+  if(p.eveDay!==day){p.eveDay=day;const r=rnd();p.eve=r<.24?"kettle":r<.3&&S.biz.p_tav1.owner?"p_tav1":r<.42?"park":r<.52?"beach":r<.6?"torvet":r<.64?"fiske":null}
   const free=(!j.place||sun)&&h>=8&&h<20;
   if(free){const slot=Math.floor(h/1.5),r=((p.id*2654435761+slot*40503+day*977)>>>0)%100;
     if(r<38)return {node:strollNode(p,slot+day*16),stay:"loiter",what:"out for a walk"};
-    const opts=["torvet","fiske","beach","church","torvet","fiske"];const o=opts[r%6];if(r<80&&!(o==="church"&&!sun))return {node:P(o).node,stay:o==="beach"||o==="torvet"||o==="fiske"?"loiter":"in",what:`at ${P(o).n}`}}
+    const opts=["torvet","fiske","beach","church","park","park"];const o=opts[r%6];if(r<80&&!(o==="church"&&!sun))return {node:P(o).node,stay:o==="beach"||o==="torvet"||o==="fiske"||o==="park"?"loiter":"in",what:`at ${P(o).n}`}}
   if(h>=18&&h<22.3&&p.eve){const pl=P(p.eve);return {node:pl.node,stay:pl.kind==="leisure"||p.eve==="fiske"?"loiter":"in",what:`at ${pl.n}`}}
   return {node:p.homeN,stay:"in",what:"at home"}}
 function peopleStep(gdt){
@@ -123,7 +123,7 @@ const boatById=id=>S.boats.find(b=>b.id===id);
 function boardWaiting(b){const q=P(b.home);for(const p of W.people)if(p.boat===b.id&&p.state==="loiter"&&hyp(p.x-q.qx,p.y-q.qy)<140){p.state="aboard";b.crew++}}
 
 /* ================= TRAFFIC ================= */
-const VEH={cart:{n:"Horse cart",v:2.2,len:6.2,w:1.8,col:"#6b4a2b"},wagon:{n:"Steam wagon",v:4.2,len:5.5,w:2.1,col:"#4b4f55",smoke:1},cab:{n:"Steam cab",v:5.2,len:4.2,w:1.9,col:"#2c2c34",smoke:1},
+const VEH={cart:{n:"Horse cart",v:2.2,len:6.2,w:1.8,col:"#6b4a2b"},wagon:{n:"Steam lorry",v:4.2,len:5.5,w:2.1,col:"#4b4f55",smoke:1},cab:{n:"Steam cab",v:5.2,len:4.2,w:1.9,col:"#2c2c34",smoke:1},
   tram:{n:"Steam tram",v:4,len:11,w:2.5,col:"#7a3b22",smoke:1},bike:{n:"Velocipede",v:3.3,len:1.8,w:.6,col:"#222"}};
 const CARNODES=()=>NODES.filter(n=>CAROK[n.i]&&COMP[n.i]===TOWNC);
 function setupTraffic(){W.veh=[];const cn=CARNODES();W.carNodes=cn;
@@ -138,8 +138,8 @@ function vehStep(gdt){const h=hourOf(S.t);const busy=h>6&&h<20?1:h>5&&h<23?.45:.
       if(rnd()>busy){v.wait=900;v.hidden=true;continue}v.hidden=false;
       const to=pick(W.carNodes);v.path=streetPath(v.at,to.i,true);v.pi=0;if(!v.path)v.wait=60;continue}
     // keep a gap to whoever is ahead in the same lane
-    let lim=T.v;for(const o of W.veh){if(o===v||o.hidden||o.gone||!o.path&&o.kind!=="tram")continue;const dx=o.x-v.x,dy=o.y-v.y,d=hyp(dx,dy);if(d>14||d<.01)continue;
-      const fx=Math.cos(v.h),fy=Math.sin(v.h),ahead=dx*fx+dy*fy,side=Math.abs(-dx*fy+dy*fx);if(ahead>0&&side<2.6&&Math.cos(o.h-v.h)>.3)lim=Math.min(lim,Math.max(0,(ahead-T.len-2)*.5))}
+    let lim=T.v;for(const o of W.veh){if(o===v||o.hidden||o.gone||!o.path&&o.kind!=="tram")continue;const dx=o.x-v.x,dy=o.y-v.y,d=hyp(dx,dy);if(d>14*VSC||d<.01)continue;
+      const fx=Math.cos(v.h),fy=Math.sin(v.h),ahead=dx*fx+dy*fy,side=Math.abs(-dx*fy+dy*fx);if(ahead>0&&side<2.6*VSC&&Math.cos(o.h-v.h)>.3)lim=Math.min(lim,Math.max(0,(ahead-T.len*VSC-2)*.5))}
     v.v+=(lim-v.v)*Math.min(1,gdt*MK*1.5);let d=v.v*gdt*MK;
     while(d>0&&v.path){const n=NODES[v.path[v.pi+1]];if(!n){v.at=v.path[v.pi];v.path=null;v.wait=v.kind==="tram"?600:120+rnd()*1500;break}
       const dx=n.x-v.x,dy=n.y-v.y,L=hyp(dx,dy);if(L>.01)v.h=Math.atan2(dy,dx);if(L<=d){v.x=n.x;v.y=n.y;d-=L;v.pi++}else{v.x+=dx/L*d;v.y+=dy/L*d;d=0}}
@@ -173,3 +173,10 @@ function ambStep(gdt){if(!W.amb)W.amb=[];const h=hourOf(S.t),busy=h>=7&&h<19?1:h
     const n=NODES[a.to],dx=n.x-a.x,dy=n.y-a.y,L=hyp(dx,dy);const sp=(a.veh?VEH[a.kind].v:1.3)*a.spd*gdt*MK;a.v=(a.veh?VEH[a.kind].v:1.3)*a.spd;
     if(L>.01){a.hd=a.h=Math.atan2(dy,dx)}if(L<=sp){a.x=n.x;a.y=n.y;a.prev=a.at;a.at=a.to;a.to=null}else{a.x+=dx/L*sp;a.y+=dy/L*sp}}
   W.amb=W.amb.filter(a=>!a.gone)}
+
+/* ---------- boats lying at their moorings all around town: the river, Gravane, the villages ---------- */
+const MOOR_SEEDS=[[480,100,4],[470,260,4],[520,430,4],[560,620,3],[660,160,3],[705,340,3],[-20,-505,5],[40,-470,3],[300,-330,4],[380,-470,4],[600,-90,3],[-250,-560,3],[200,-700,3],[-160,-520,3],
+  ["voie",5],["flekk",5],["dverg",5],["tommer",4],["kongs",3],["landing",2],["cove",2],["silo",2]];
+function setupMoorings(){const r=mulberry(77);W.moor=[];const types=["faering","sjekte","sjekte","sloop","launch","faering","sjekte"];
+  for(const sd of MOOR_SEEDS){const [x,y,n]=typeof sd[0]==="string"?[P(sd[0]).qx,P(sd[0]).qy,sd[1]]:sd;for(let i=0;i<n;i++){const type=types[Math.floor(r()*types.length)],T=BOATS[type];
+    const sp=berthSpot(x+(r()-.5)*40,y+(r()-.5)*40,T.len,T.beam,W.moor.concat(S.boats));if(!sp)continue;W.moor.push({id:-2000-W.moor.length,type,owner:"npc",name:pick(BOATNAMES),x:sp.x,y:sp.y,h:sp.h,v:0,state:"moored",wake:[],cargo:{},len:T.len,ship:true,deco:true})}}}

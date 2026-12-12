@@ -56,7 +56,7 @@ function meStep(gdt,dtReal){const m=S.me;if(m.working||m.aboard)return;
   const k=KEYS,dx=(k.has("KeyD")||k.has("ArrowRight")?1:0)-(k.has("KeyA")||k.has("ArrowLeft")?1:0),dy=(k.has("KeyW")||k.has("ArrowUp")?1:0)-(k.has("KeyS")||k.has("ArrowDown")?1:0);
   const run=k.has("ShiftLeft")||k.has("ShiftRight");m.moving=!!(dx||dy)||!!(m.path&&m.path.length);
   if((dx||dy)&&!S.boats.some(b=>b.manual)){m.path=null;m.inside=false;const L=hyp(dx,dy),s=(m.sneak?.8:run||m.chased?2.6:1.5)*Math.max(dtReal*60,gdt)*MK*(S.speed?1:1);
-    const nx=m.x+dx/L*s,ny=m.y+dy/L*s;const inB=!!bldAt(m.x,m.y);const ok=(x,y)=>!isWater(x,y)&&(inB||!bldAt(x,y));
+    const nx=m.x+dx/L*s,ny=m.y+dy/L*s;const inB=!!bldAt(m.x,m.y);const ok=(x,y)=>(onBridge(x,y)||!isWater(x,y))&&(inB||!bldAt(x,y));
     if(ok(nx,ny)){m.x=nx;m.y=ny}else if(ok(nx,m.y))m.x=nx;else if(ok(m.x,ny))m.y=ny;m.hd=Math.atan2(dy,dx);m.energy=Math.max(0,m.energy-.0015*s);return}
   if(m.path&&m.path.length){let d=(m.chased?2.25+lvl("agi")*.05:m.sneak?.85:1.6)*gdt*MK;m.walked=(m.walked||0)+d;while(d>0&&m.path.length){const [tx,ty]=m.path[0],ddx=tx-m.x,ddy=ty-m.y,L=hyp(ddx,ddy);if(L<=d){m.x=tx;m.y=ty;d-=L;m.path.shift()}else{m.x+=ddx/L*d;m.y+=ddy/L*d;d=0}m.hd=Math.atan2(ddy,ddx)}
     if(!m.path.length){m.path=null;const n=nearestNode(m.x,m.y);m.atN=n&&hyp(n.x-m.x,n.y-m.y)<6?n.i:null;UI.refresh(true)}}}
@@ -210,7 +210,7 @@ function charHtml(){const nm=S.me?S.me.name:"";return `<h2>Brass &amp; Brine</h2
 <p>Who are you?</p><p><input id="nmIn" value="${esc(nm)}" placeholder="Your name" maxlength="28"></p>
 <div class="btns">${btn("A young man",()=>startLife(false),"pri")}${btn("A young woman",()=>startLife(true),"pri")}</div>`}
 function startLife(fem){const v=($("#nmIn")?.value||"").trim();const name=v||`${pick(FIRST.slice(fem?20:0,fem?40:20))} ${pick(LASTN)}`;S.me=newMe(name.includes(" ")?name:name+" "+pick(LASTN),fem);S.ev={};
-  UI.close();S.sel={k:"me"};CAM.x=S.me.x;CAM.y=S.me.y;CAM.z=10;S.follow=true;S.started=true;S.speed=1;saveGame(true);UI.refresh(true)}
+  UI.close();S.sel={k:"me"};CAM.x=S.me.x;CAM.y=S.me.y;CAM.z=16;S.follow=true;S.started=true;S.speed=1;saveGame(true);UI.refresh(true)}
 
 function sheetHtml(){const m=S.me;const row=(k)=>{const l=lvl(k),need=xpNeed(k,l),x=m.xp[k]||0;return `<tr><td>${STATS[k]}</td><td><b>${l}</b></td><td><div class="bar2" style="width:90px"><span style="width:${Math.min(100,x/need*100)}%"></span></div></td></tr>`};
   return `<h2>${esc(m.name)}</h2><p class="dim">${m.fem?"A young woman":"A young man"} · ${m.job?JOBS[m.job].n:"out of work"} · ${m.shifts} shifts worked${m.noto?` · notoriety ${m.noto}`:""}</p>

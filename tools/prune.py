@@ -1,6 +1,6 @@
 import json,math
 from collections import defaultdict
-exec(open('fixbld.py').read().split("b=R['bld'];out=[]")[0])
+exec(open('tools/fixbld.py').read().split("b=R['bld'];out=[]")[0])
 b=R['bld'];bad=set()
 for k,(ax,ay,bx,by,c) in enumerate(segs):
     cx_,cy_=(ax+bx)/2,(ay+by)/2

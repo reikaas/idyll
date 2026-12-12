@@ -109,7 +109,7 @@ function drawBoat(b){const T=BOATS[b.type],z=CAM.z,px=sx(b.x),py=sy(b.y);if(px<-
     if(b.cargo&&cargoN(b)){const f=cargoN(b)/T.cap;ctx.fillStyle="#9cc3cf";for(let k=0;k<Math.ceil(f*6);k++)ctx.fillRect(L*.1+(k%3)*L*.07,-B*.22+Math.floor(k/3)*B*.24,L*.055,B*.18)}}
   // a mast with the sail furled on its boom, for everything bigger than a launch
   if(b.type==="schooner"){for(const mx of [L*.3,-L*.12]){ctx.strokeStyle="#5a3e22";ctx.lineWidth=.4;ctx.beginPath();ctx.moveTo(mx,0);ctx.lineTo(mx-L*.3,0);ctx.stroke();ctx.fillStyle="#d8ccb0";ctx.beginPath();ctx.ellipse(mx-L*.15,0,L*.15,.55,0,0,6.28);ctx.fill();ctx.strokeStyle="#1a1210";ctx.lineWidth=.12;ctx.stroke();ctx.fillStyle="#3b2a18";ctx.beginPath();ctx.arc(mx,0,.6,0,6.28);ctx.fill()}ctx.strokeStyle="#5a3e22";ctx.lineWidth=.3;ctx.beginPath();ctx.moveTo(L*.5,0);ctx.lineTo(L*.75,0);ctx.stroke()}
-  if(T.len>=14&&!b.ship||b.type==="freighter"){const mx=L*.28;ctx.strokeStyle="#5a3e22";ctx.lineWidth=.4;ctx.beginPath();ctx.moveTo(mx,0);ctx.lineTo(mx-L*.28,0);ctx.stroke();ctx.fillStyle="#e8dcc0";ctx.beginPath();ctx.ellipse(mx-L*.14,0,L*.13,.45,0,0,6.28);ctx.fill();ctx.strokeStyle="#1a1210";ctx.lineWidth=.12;ctx.stroke();ctx.fillStyle="#3b2a18";ctx.beginPath();ctx.arc(mx,0,.5,0,6.28);ctx.fill()}
+  if(T.len>=14&&!b.ship||b.type==="freighter"||b.type==="sloop"){const mx=L*.28;ctx.strokeStyle="#5a3e22";ctx.lineWidth=.4;ctx.beginPath();ctx.moveTo(mx,0);ctx.lineTo(mx-L*.28,0);ctx.stroke();ctx.fillStyle="#e8dcc0";ctx.beginPath();ctx.ellipse(mx-L*.14,0,L*.13,.45,0,0,6.28);ctx.fill();ctx.strokeStyle="#1a1210";ctx.lineWidth=.12;ctx.stroke();ctx.fillStyle="#3b2a18";ctx.beginPath();ctx.arc(mx,0,.5,0,6.28);ctx.fill()}
   if(b.guns){ctx.fillStyle="#b8862f";ctx.fillRect(L*.3,-.25,L*.12,.5);ctx.fillStyle="#1a1210";ctx.beginPath();ctx.arc(L*.3,0,.5,0,6.28);ctx.fill()}
   // running lights after dark: red to port, green to starboard
   if(daylight()<.5&&!b.lightsOff&&b.state!=="moored"){ctx.fillStyle="#ff4a3a";ctx.beginPath();ctx.arc(L*.15,B*.45,.45,0,6.28);ctx.fill();ctx.fillStyle="#5aff7a";ctx.beginPath();ctx.arc(L*.15,-B*.45,.45,0,6.28);ctx.fill();ctx.fillStyle="#fff4c8";ctx.beginPath();ctx.arc(L*.05,0,.4,0,6.28);ctx.fill()}
@@ -179,13 +179,14 @@ function drawMe(){const m=S.me;if(!m||m.inside||m.aboard)return;const px=sx(m.x)
   const g=ctx.createRadialGradient(px,py,0,px,py,k*1.1);g.addColorStop(0,"rgba(255,213,106,.35)");g.addColorStop(1,"rgba(255,213,106,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,k*1.1,0,6.28);ctx.fill();
   figure(px,py,m.hd||0,L,performance.now()/110,walk,k,true);
   if(m.path&&m.path.length){ctx.strokeStyle="rgba(255,213,106,.6)";ctx.lineWidth=1.5;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(px,py);for(const [x,y] of m.path)ctx.lineTo(sx(x),sy(y));ctx.stroke();ctx.setLineDash([])}
-  ctx.font="600 12px Georgia,serif";ctx.textAlign="center";ctx.lineWidth=3;ctx.strokeStyle="rgba(20,14,8,.85)";const ty=py-k*2.1-6;ctx.strokeText(m.name.split(" ")[0],px,ty);ctx.fillStyle="#ffd56a";ctx.fillText(m.name.split(" ")[0],px,ty)}
+}
 // ---------- traffic at true scale ----------
 function wheel(x,y,r,w){ctx.fillStyle="#1a1210";ctx.fillRect(x-r,y-w/2,r*2,w)}
 function horse(x,phase){ctx.fillStyle="#6b4a2b";ctx.beginPath();ctx.ellipse(x,0,.95,.3,0,0,6.28);ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(x+1.05,0,.32,.16,0,0,6.28);ctx.fill();ctx.stroke();
   ctx.fillStyle="#3a2618";ctx.fillRect(x-.2,-.05,1,.1);const s=Math.sin(phase)*.25;ctx.fillStyle="#4a3018";ctx.beginPath();ctx.ellipse(x+.55+s,-.27,.12,.06,0,0,6.28);ctx.ellipse(x+.55-s,.27,.12,.06,0,0,6.28);ctx.ellipse(x-.6-s,-.25,.12,.06,0,0,6.28);ctx.ellipse(x-.6+s,.25,.12,.06,0,0,6.28);ctx.fill()}
-function drawVehicles(){if(CAM.z<.8)return;for(const v of W.veh.concat((W.amb||[]).filter(a=>a.veh))){if(v.hidden||(!v.path&&v.kind!=="tram"&&!v.task&&!v.veh))continue;const T=VEH[v.kind];const px=sx(v.x+Math.sin(v.h)*2),py=sy(v.y-Math.cos(v.h)*2);if(px<-60||px>VW+60||py<-60||py>VH+60)continue;
-  ctx.save();ctx.translate(px,py);ctx.rotate(-v.h);ctx.scale(CAM.z,CAM.z);ctx.lineWidth=Math.max(.05,.8/CAM.z);ctx.strokeStyle="#1a1210";const ph=S.t*2+v.id;
+const VSC=1.7;
+function drawVehicles(){if(CAM.z<.8)return;for(const v of W.veh.concat((W.amb||[]).filter(a=>a.veh))){if(v.hidden||(!v.path&&v.kind!=="tram"&&!v.task&&!v.veh))continue;const T=VEH[v.kind];const px=sx(v.x+Math.sin(v.h)*3),py=sy(v.y-Math.cos(v.h)*3);if(px<-60||px>VW+60||py<-60||py>VH+60)continue;
+  ctx.save();ctx.translate(px,py);ctx.rotate(-v.h);ctx.scale(CAM.z*VSC,CAM.z*VSC);ctx.lineWidth=Math.max(.05,.8/CAM.z);ctx.strokeStyle="#1a1210";const ph=S.t*2+v.id;
   ctx.fillStyle="rgba(20,14,8,.3)";ctx.fillRect(-T.len/2+.25,-T.w/2+.25,T.len,T.w);
   if(v.kind==="cart"){horse(1.9,v.v>.2?ph:0);ctx.strokeStyle="#3a2618";ctx.beginPath();ctx.moveTo(.4,-.45);ctx.lineTo(1.1,-.3);ctx.moveTo(.4,.45);ctx.lineTo(1.1,.3);ctx.stroke();ctx.strokeStyle="#1a1210";
     wheel(-1,-.82,.55,.14);wheel(-1,.82,.55,.14);ctx.fillStyle=v.owner?HOUSES[v.owner].col:"#8a6a42";ctx.fillRect(-2.2,-.75,2.6,1.5);ctx.strokeRect(-2.2,-.75,2.6,1.5);
@@ -218,14 +219,25 @@ function drawAirship(){const A=W.air;if(!A||A.state==="out")return;const z=CAM.z
   ctx.restore();if(A.state==="fly"&&rnd()<.1)puff(A.x-Math.cos(A.h)*26,A.y-Math.sin(A.h)*26,2,"#cfcfcf");
   // the mast
   const m=P("mast");ctx.strokeStyle="#4a3a28";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx(m.x),sy(m.y));ctx.lineTo(sx(m.x),sy(m.y)-14*z);ctx.stroke()}
-function drawPlaces(){if(CAM.z<.3)return;ctx.textAlign="center";
+function drawMapNames(){const z=CAM.z;ctx.textAlign="center";for(const [n,x,y,sz,water] of WD.labels){if(sz===2&&z>2.2||sz===1&&(z>4||z<.06)||sz===0&&(z<.6||z>6))continue;if(sz===2&&z<.04)continue;
+    const px=sx(x),py=sy(y);if(px<-120||px>VW+120||py<-30||py>VH+30)continue;const f=water?`italic ${sz===2?17:sz===1?14:12}px Georgia,serif`:`600 ${sz===2?17:sz===1?14:11}px Georgia,serif`;ctx.font=f;
+    const txt=water?n:n.toUpperCase().split("").join(String.fromCharCode(8202));ctx.lineWidth=3.5;ctx.strokeStyle=water?"rgba(20,40,50,.6)":"rgba(245,236,214,.75)";ctx.strokeText(txt,px,py);ctx.fillStyle=water?"#bfe0e6":"#2a1d12";ctx.fillText(txt,px,py)}}
+function drawPlaces(){drawMapNames();if(CAM.z<.3)return;ctx.textAlign="center";
   for(const p of Object.values(W.plc)){const px=sx(p.x),py=sy(p.y);if(px<-80||px>VW+80||py<-40||py>VH+40)continue;const bz=S.biz[p.id];
     if(p.kind==="plot"&&CAM.z<.7)continue;
     const label=p.kind==="plot"?(bz.owner?`${p.n}`:`${p.n} · for sale`):p.n;const col=p.kind==="plot"?(bz.owner?HOUSES[bz.owner].col:"#e6d7b0"):"#f3deaa";
     ctx.font=`${p.kind==="plot"?"italic ":"600 "}${p.kind==="plot"?11:12}px Georgia,serif`;const w=ctx.measureText(label).width+(p.icon?18:10);
     ctx.fillStyle="rgba(28,20,12,.78)";ctx.beginPath();ctx.roundRect(px-w/2,py-9,w,18,9);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=col;ctx.fillText((p.icon?p.icon+" ":"")+label,px,py+4);
     if(p.qx!==undefined&&CAM.z>1&&p.kind!=="mast"){ctx.strokeStyle="rgba(243,222,170,.45)";ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(sx(p.qx),sy(p.qy),10*CAM.z,0,6.28);ctx.stroke();ctx.setLineDash([])}}}
-let LAMPS=null;function setupLamps(){LAMPS=[];const seen=new Set();for(const k of ["pr","se","te","mi","tk"])for(const l of ROADS[k]||[])for(let i=1;i<l.length;i++){const [ax,ay]=l[i-1],[bx,by]=l[i],L=hyp(bx-ax,by-ay);for(let d=0;d<L;d+=38){const x=ax+(bx-ax)*d/L,y=ay+(by-ay)*d/L,key=Math.round(x/20)+","+Math.round(y/20);if(seen.has(key))continue;seen.add(key);LAMPS.push([x+((bx-ax)/L)*0-(by-ay)/L*5,y+(bx-ax)/L*5])}}}
+let LAMPS=null;function setupLamps(){LAMPS=[];const seen=new Set();const put=(x,y)=>{const k=Math.round(x/12)+","+Math.round(y/12);if(seen.has(k)||isWater(x,y)||bldAt(x,y))return;seen.add(k);LAMPS.push([x,y])};
+  for(const n of NODES){if(!n.car||n.e.length<3||isForest(n.x,n.y))continue;
+    // a lamp on the corner, set back from the middle of the crossing, away from the streets
+    let vx=0,vy=0;for(const e of n.e){const m=NODES[e.to],L=hyp(m.x-n.x,m.y-n.y)||1;vx+=(m.x-n.x)/L;vy+=(m.y-n.y)/L}let L=hyp(vx,vy);let ax,ay;if(L<.3){const e0=NODES[n.e[0].to],l0=hyp(e0.x-n.x,e0.y-n.y)||1;ax=-(e0.y-n.y)/l0;ay=(e0.x-n.x)/l0}else{ax=-vx/L;ay=-vy/L}
+    put(n.x+ax*6+ay*3,n.y+ay*6-ax*3)}
+  for(const k of ["pr","se","tk"])for(const l of ROADS[k]||[])for(let i=1;i<l.length;i++){const [ax,ay]=l[i-1],[bx,by]=l[i],L=hyp(bx-ax,by-ay);if(L<30)continue;const nx=-(by-ay)/L,ny=(bx-ax)/L;for(let d=22;d<L-10;d+=44){const s=(Math.floor(d/44)%2?1:-1)*6;put(ax+(bx-ax)*d/L+nx*s,ay+(by-ay)*d/L+ny*s)}}}
+function drawLampPosts(){if(CAM.z<2.2||!LAMPS)return;const dark=1-daylight(),x0=wx(-10),x1=wx(VW+10),y0=wy(VH+10),y1=wy(-10),r=Math.max(1.2,CAM.z*.18);
+  for(const [x,y] of LAMPS){if(x<x0||x>x1||y<y0||y>y1)continue;const px=sx(x),py=sy(y);ctx.fillStyle="rgba(20,14,8,.35)";ctx.beginPath();ctx.ellipse(px+r*2,py+r*.6,r*2.2,r*.8,0,0,6.28);ctx.fill();
+    ctx.strokeStyle="#1a1410";ctx.lineWidth=Math.max(1,r*.6);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px,py-r*7);ctx.stroke();ctx.fillStyle=dark>.3?"#ffd98a":"#3a3a36";ctx.beginPath();ctx.arc(px,py-r*7.6,r*1.3,0,6.28);ctx.fill();ctx.strokeStyle="#1a1410";ctx.lineWidth=1;ctx.stroke()}}
 const NIGHT=document.createElement("canvas"),NG_=NIGHT.getContext("2d");
 function drawNight(){const dl=daylight(),dark=1-dl;if(dark<.02)return;if(NIGHT.width!==cv.width||NIGHT.height!==cv.height){NIGHT.width=cv.width;NIGHT.height=cv.height}
   const g=NG_;g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="source-over";g.clearRect(0,0,NIGHT.width,NIGHT.height);g.fillStyle=`rgba(8,14,34,${.8*dark})`;g.fillRect(0,0,NIGHT.width,NIGHT.height);
@@ -253,8 +265,8 @@ function drawLighthouse(){const dark=1-daylight();if(dark<.15)return;const L=P("
   ctx.fillStyle=`rgba(255,240,190,${dark})`;ctx.beginPath();ctx.arc(px,py,Math.max(2.5,CAM.z*3),0,6.28);ctx.fill();ctx.restore()}
 let VIG=null;
 function draw(){FRAME++;ctx.setTransform(DPR,0,0,DPR,0,0);drawWater();drawShoals();drawMap();
-  for(const b of W.npcShips)drawBoat(b);for(const b of W.cutters||[])drawBoat(b);for(const b of S.boats)if(b.state!=="away")drawBoat(b);
-  drawVehicles();drawPeople();drawCopsV();drawMe();drawFx();drawSelection();drawPlaces();drawAirship();drawNight();drawCones();drawSearchlights();drawLighthouse();drawWeather();bubblesStep();drawBubbles();drawEye();drawSeaEye();
+  for(const b of W.moor||[])drawBoat(b);for(const b of W.npcShips)drawBoat(b);for(const b of W.cutters||[])drawBoat(b);for(const b of S.boats)if(b.state!=="away")drawBoat(b);
+  drawLampPosts();drawVehicles();drawPeople();drawCopsV();drawMe();drawFx();drawSelection();drawPlaces();drawAirship();drawNight();drawCones();drawSearchlights();drawLighthouse();drawWeather();bubblesStep();drawBubbles();drawEye();drawSeaEye();
   if(!VIG||VIG.w!==VW||VIG.h!==VH){const g=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.35,VW/2,VH/2,Math.max(VW,VH)*.75);g.addColorStop(0,"rgba(60,40,20,0)");g.addColorStop(1,"rgba(60,38,18,.38)");VIG={g,w:VW,h:VH}}ctx.fillStyle=VIG.g;ctx.fillRect(0,0,VW,VH);
   // smoke from funnels
   for(const b of S.boats.concat(W.npcShips))if(b.state!=="away"&&(Math.abs(b.v)>.4||b.state==="fish")&&rnd()<.25*Math.min(3,S.speed)){const T=BOATS[b.type];puff(b.x-Math.cos(b.h)*T.len*.08,b.y-Math.sin(b.h)*T.len*.08,T.beam*.25,T.len>25?"#5a5a5a":"#7a7a7a")}

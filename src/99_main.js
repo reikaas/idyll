@@ -32,7 +32,7 @@ cv.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(
 const endPtr=e=>{if(drag&&!drag.moved&&ptrs.size===1)tap(e.clientX,e.clientY);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)drag=null};
 cv.addEventListener("pointerup",endPtr);cv.addEventListener("pointercancel",e=>{ptrs.delete(e.pointerId);drag=null;pinch=null});
 cv.addEventListener("wheel",e=>{e.preventDefault();zoomAt(clamp(CAM.z*Math.pow(1.0015,-e.deltaY),.06,20),e.clientX,e.clientY)},{passive:false});
-function zoomAt(z,px,py){const x=wx(px),y=wy(py);CAM.z=z;CAM.x=x-(px-VW/2)/z;CAM.y=y+(py-VH/2)/z}
+function zoomAt(z,px,py){CAM.man=performance.now();const x=wx(px),y=wy(py);CAM.z=z;CAM.x=x-(px-VW/2)/z;CAM.y=y+(py-VH/2)/z}
 const KEYS=new Set();
 window.addEventListener("keydown",e=>{audioInit();if(e.target.tagName==="INPUT")return;const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==="s"){e.preventDefault();saveGame();toast("Saved");return}if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -80,11 +80,14 @@ function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;
   if(S.started){keysStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);
     if(!S.sel&&S.me&&!S.me.aboard&&S.follow!==false){}
     if(S.follow){const s=S.sel||{k:"me"};const o=s.k==="me"?(S.me.aboard?boatById(S.me.aboard):S.me):s.k==="boat"?(boatById(s.id)||W.npcShips.find(b=>b.id===s.id)):s.k==="person"?W.people[s.id]:s.k==="veh"?W.veh.find(v=>v.id===s.id):null;if(o&&o.state!=="away"){CAM.x+=(o.x-CAM.x)*Math.min(1,dt*4);CAM.y+=(o.y-CAM.y)*Math.min(1,dt*4)}}
+    // smart zoom: close on you on foot, pulling back with the size and speed of your boat; your own zooming wins for a while
+    if(S.follow&&S.me&&(!S.sel||S.sel.k==="me"||S.me.aboard&&S.sel.k==="boat"&&S.sel.id===S.me.aboard)&&performance.now()-(CAM.man||0)>10000){const b=S.me.aboard&&boatById(S.me.aboard);
+      const tz=b?clamp(380/(BOATS[b.type].len*5+Math.abs(b.v)*45),1.2,10):S.me.chased?11:16;CAM.z=Math.exp(lerp(Math.log(CAM.z),Math.log(tz),Math.min(1,dt*1.2)))}
     CAM.x=clamp(CAM.x,X0,X1);CAM.y=clamp(CAM.y,Y0,Y1)}
   draw();if(S.started)UI.refresh();requestAnimationFrame(loop)}
 function boot(){resize();addEventListener("resize",resize);
   setupPlaces();setupShoals();setupLamps();
-  const saved=localStorage.getItem(SAVEKEY);newGame();setupPeople();setupTraffic();setupCops();S.started=false;
+  const saved=localStorage.getItem(SAVEKEY);newGame();setupPeople();setupTraffic();setupCops();setupMoorings();S.started=false;
   if(saved){const d=loadGame();if(d){if(d.cam)Object.assign(CAM,d.cam);if(d.shoals)d.shoals.forEach((v,i)=>{if(W.shoals[i])W.shoals[i].d=v});
     for(const [id,emp,kind,job,boat] of d.people){const p=W.people[id];if(!p)continue;p.emp=emp;p.kind=kind;p.job=job;p.boat=boat}
     // rebuild the cached street path in progress etc.
@@ -98,7 +101,7 @@ function boot(){resize();addEventListener("resize",resize);
   document.querySelectorAll("#speeds button").forEach(b=>b.onclick=()=>{S.speed=+b.dataset.s;if(S.speed)S.lastSpeed=S.speed;UI.top()});
   $("#bLedger").onclick=()=>UI.open==="ledger"?UI.close():UI.modal("ledger");
   $("#bFleet").onclick=()=>{const mine=S.boats.filter(o=>o.owner==="you"&&o.state!=="away");if(!mine.length){toast("You don't own a boat yet.");return}const cur=S.sel&&S.sel.k==="boat"?mine.findIndex(o=>o.id===S.sel.id):-1;const n=mine[(cur+1)%mine.length];stopHelm();S.sel={k:"boat",id:n.id};CAM.x=n.x;CAM.y=n.y;if(CAM.z<1.2)CAM.z=1.8;UI.refresh(true)};
-  $("#bHelp").onclick=()=>UI.modal("help");$("#bSnd").textContent=AU.muted?"🔇":"🔊";$("#bSnd").onclick=()=>{audioInit();toggleMute()};document.addEventListener("pointerdown",audioInit,{passive:true});$("#bMe").onclick=()=>{if(!S.me)return;S.sel={k:"me"};S.follow=true;if(CAM.z<6)CAM.z=10;UI.refresh(true)};$("#obj").onclick=()=>{S.hideObj=true;UI.obj()};
+  $("#bHelp").onclick=()=>UI.modal("help");$("#bSnd").textContent=AU.muted?"🔇":"🔊";$("#bSnd").onclick=()=>{audioInit();toggleMute()};document.addEventListener("pointerdown",audioInit,{passive:true});$("#bMe").onclick=()=>{if(!S.me)return;S.sel={k:"me"};S.follow=true;if(CAM.z<10)CAM.z=16;CAM.man=0;UI.refresh(true)};$("#obj").onclick=()=>{S.hideObj=true;UI.obj()};
   $("#mini").addEventListener("pointerdown",e=>{e.preventDefault();if(e.target.id==="miniX"){miniClose(false,"You back away.");return}miniTap()});
   $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")UI.close()});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true)});

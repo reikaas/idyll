@@ -16,8 +16,8 @@ function goTo(b,dest,x,y,cl){const T=BOATS[b.type];if(b.owner==="you"&&!capAboar
   b.path=path;b.dest=dest;b.goal=[x,y,cl];b.state="move";b.at=null;b.manual=false;b.bumps=0;return true}
 function goQuay(b,id){const p=P(id);if(!p.qx&&p.qx!==0)return false;
   // pick a free spot along the quay
-  const k=S.boats.filter(o=>o!==b&&(o.at===id||o.dest&&o.dest.id===id)).length;const a=(b.id*2.3+k*1.9);const q=nearestWater(p.qx+Math.cos(a)*k*7,p.qy+Math.sin(a)*k*7,BOATS[b.type].beam/2+2);
-  return goTo(b,{k:"quay",id},q[0],q[1])}
+  const T=BOATS[b.type],others=S.boats.filter(o=>o!==b&&o.state!=="away"&&(o.state==="moored"||o.dest&&o.dest.k==="quay")).map(o=>o.state==="moored"?o:{x:o.goal?o.goal[0]:o.x,y:o.goal?o.goal[1]:o.y,type:o.type}).concat(W.moor||[]);
+  const sp=berthSpot(p.qx,p.qy,T.len,T.beam,others,b);if(!sp)return goTo(b,{k:"quay",id},p.qx,p.qy);b.berthH=sp.h;return goTo(b,{k:"quay",id},sp.x,sp.y)}
 function bestShoal(b){let best=null,bs=-1e9;for(const s of W.shoals){const taken=S.boats.filter(o=>o!==b&&o.state==="fish"&&o.shoal===s.i).length;const sc=s.d*100-taken*25-hyp(s.x-b.x,s.y-b.y)*.04+(b.id*7+s.i*13)%9;if(sc>bs){bs=sc;best=s}}return best}
 function goShoal(b,s){const a=(b.id*1.7)%6.28;const q=nearestWater(s.x+Math.cos(a)*s.r*.5,s.y+Math.sin(a)*s.r*.5,BOATS[b.type].beam+3);if(goTo(b,{k:"shoal",i:s.i},q[0],q[1])){b.shoal=s.i;return true}return false}
 function voyage(b,portId,back){const T=BOATS[b.type],pt=PORTS[portId];if(T.sea<pt.sz){toast(`The ${b.name} is too small for the crossing to ${pt.n}`);return false}
@@ -28,7 +28,7 @@ function shoalAt(x,y){return W.shoals.find(s=>hyp(s.x-x,s.y-y)<s.r+20)}
 
 function boatStep(b,gdt){const T=BOATS[b.type],dm=gdt*MK,wx=S.wx.w==="gale"?.85:1;
   if(b.state==="away"){if(S.t>=b.eta)returnFromVoyage(b);return}
-  if(b.state==="moored"){b.v=0;b.thr=0;const dx=b.berth[0]-b.x,dy=b.berth[1]-b.y;b.x+=dx*.1;b.y+=dy*.1;return}
+  if(b.state==="moored"){b.v=0;b.thr=0;const dx=b.berth[0]-b.x,dy=b.berth[1]-b.y;b.x+=dx*.1;b.y+=dy*.1;if(b.mh!==undefined){const dh=normA((b.mh-b.h)*R2D);b.h+=dh*D2R*.05}return}
   let tgt=0,rud=0;
   if(b.manual){tgt=b.thr*T.v*wx;rud=b.rud}
   else if(b.state==="move"&&b.path&&b.path.length){const wp=b.path[0],dx=wp[0]-b.x,dy=wp[1]-b.y,d=hyp(dx,dy),last=b.path.length===1;
@@ -58,7 +58,7 @@ function fishStep(b,gdt){const s=W.shoals[b.shoal];const T=BOATS[b.type];if(!s||
   b.log=cargoN(b)>=T.cap?"Holds full":`Fishing at ${s.n} · ${b.cargo.fish||0}/${T.cap}`}
 function arriveBoat(b){const d=b.dest;b.path=null;
   b.deliver=false;
-  if(d&&d.k==="quay"){b.state="moored";b.at=d.id;b.berth=[b.x,b.y];b.v=0;atQuay(b,d.id)}
+  if(d&&d.k==="quay"){b.state="moored";b.at=d.id;b.berth=b.goal?[b.goal[0],b.goal[1]]:[b.x,b.y];b.v=0;if(b.berthH!==undefined)b.mh=b.berthH;atQuay(b,d.id)}
   else if(d&&d.k==="shoal"){b.state="fish";b.hold=0;b.log=`Fishing at ${W.shoals[d.i].n}`}
   else if(d&&d.k==="exit"){b.state="away";const pt=PORTS[d.port];b.eta=S.t+pt.h*3600;b.port=d.port;b.back=d.back;b.leg="out";b.crewOut=b.crew;b.log=`At sea, bound for ${pt.n}`}
   else if(d&&d.k==="leave"){b.gone=true}
