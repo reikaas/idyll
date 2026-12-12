@@ -101,7 +101,7 @@ function boot(){resize();addEventListener("resize",resize);
   document.querySelectorAll("#speeds button").forEach(b=>b.onclick=()=>{S.speed=+b.dataset.s;if(S.speed)S.lastSpeed=S.speed;UI.top()});
   $("#bLedger").onclick=()=>UI.open==="ledger"?UI.close():UI.modal("ledger");
   $("#bFleet").onclick=()=>{const mine=S.boats.filter(o=>o.owner==="you"&&o.state!=="away");if(!mine.length){toast("You don't own a boat yet.");return}const cur=S.sel&&S.sel.k==="boat"?mine.findIndex(o=>o.id===S.sel.id):-1;const n=mine[(cur+1)%mine.length];stopHelm();S.sel={k:"boat",id:n.id};CAM.x=n.x;CAM.y=n.y;if(CAM.z<1.2)CAM.z=1.8;UI.refresh(true)};
-  $("#bHelp").onclick=()=>UI.modal("help");$("#bSnd").textContent=AU.muted?"🔇":"🔊";$("#bSnd").onclick=()=>{audioInit();toggleMute()};document.addEventListener("pointerdown",audioInit,{passive:true});$("#bMe").onclick=()=>{if(!S.me)return;S.sel={k:"me"};S.follow=true;if(CAM.z<10)CAM.z=16;CAM.man=0;UI.refresh(true)};$("#obj").onclick=()=>{S.hideObj=true;UI.obj()};
+  $("#bHelp").onclick=()=>UI.modal("help");$("#bSnd").innerHTML=SND_ICON(AU.muted);$("#bSnd").onclick=()=>{audioInit();toggleMute()};document.addEventListener("pointerdown",audioInit,{passive:true});$("#bMe").onclick=()=>{if(!S.me)return;S.sel={k:"me"};S.follow=true;if(CAM.z<10)CAM.z=16;CAM.man=0;UI.refresh(true)};$("#obj").onclick=()=>{S.hideObj=true;UI.obj()};
   $("#mini").addEventListener("pointerdown",e=>{e.preventDefault();if(e.target.id==="miniX"){miniClose(false,"You back away.");return}miniTap()});
   $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")UI.close()});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true)});

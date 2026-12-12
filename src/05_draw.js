@@ -225,9 +225,10 @@ function drawMapNames(){const z=CAM.z;ctx.textAlign="center";for(const [n,x,y,sz
 function drawPlaces(){drawMapNames();if(CAM.z<.3)return;ctx.textAlign="center";
   for(const p of Object.values(W.plc)){const px=sx(p.x),py=sy(p.y);if(px<-80||px>VW+80||py<-40||py>VH+40)continue;const bz=S.biz[p.id];
     if(p.kind==="plot"&&CAM.z<.7)continue;
-    const label=p.kind==="plot"?(bz.owner?`${p.n}`:`${p.n} · for sale`):p.n;const col=p.kind==="plot"?(bz.owner?HOUSES[bz.owner].col:"#e6d7b0"):"#f3deaa";
-    ctx.font=`${p.kind==="plot"?"italic ":"600 "}${p.kind==="plot"?11:12}px Georgia,serif`;const w=ctx.measureText(label).width+(p.icon?18:10);
-    ctx.fillStyle="rgba(28,20,12,.78)";ctx.beginPath();ctx.roundRect(px-w/2,py-9,w,18,9);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke();ctx.fillStyle=col;ctx.fillText((p.icon?p.icon+" ":"")+label,px,py+4);
+    const label=p.kind==="plot"?(bz.owner?`${p.n}`:`${p.n} · for sale`):p.n;const col=p.kind==="plot"?(bz.owner?HOUSES[bz.owner].col:"#7d6c55"):"#9c3424";
+    ctx.font=`${p.kind==="plot"?"italic ":"600 "}11px "Iowan Old Style",Palatino,Georgia,serif`;const w=ctx.measureText(label).width+14;
+    ctx.shadowColor="rgba(0,0,0,.3)";ctx.shadowBlur=4;ctx.shadowOffsetY=1;ctx.fillStyle="rgba(243,236,220,.94)";ctx.beginPath();ctx.roundRect(px-w/2,py-8,w,16,5);ctx.fill();ctx.shadowColor="transparent";
+    ctx.fillStyle=col;ctx.fillRect(px-w/2,py-5,2,10);ctx.fillStyle="#2b2219";ctx.fillText(label,px+1,py+3.8);
     if(p.qx!==undefined&&CAM.z>1&&p.kind!=="mast"){ctx.strokeStyle="rgba(243,222,170,.45)";ctx.setLineDash([3,3]);ctx.beginPath();ctx.arc(sx(p.qx),sy(p.qy),10*CAM.z,0,6.28);ctx.stroke();ctx.setLineDash([])}}}
 let LAMPS=null;function setupLamps(){LAMPS=[];const seen=new Set();const put=(x,y)=>{const k=Math.round(x/12)+","+Math.round(y/12);if(seen.has(k)||isWater(x,y)||bldAt(x,y))return;seen.add(k);LAMPS.push([x,y])};
   for(const n of NODES){if(!n.car||n.e.length<3||isForest(n.x,n.y))continue;

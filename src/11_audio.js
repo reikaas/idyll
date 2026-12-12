@@ -1,12 +1,13 @@
 /* ================= SOUND: everything is synthesised, nothing is downloaded ================= */
 const AU={ctx:null,muted:false,stepT:0,gullT:0,beatT:0,chugT:0};
+const SND_ICON=m=>m?"<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M4 9.5h3.5L12 6v12l-4.5-3.5H4z\"/><path d=\"M16 10l4 4M20 10l-4 4\"/></svg>":"<svg class=\"i\" viewBox=\"0 0 24 24\"><path d=\"M4 9.5h3.5L12 6v12l-4.5-3.5H4z\"/><path d=\"M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10\"/></svg>";
 try{AU.muted=localStorage.getItem("bb-mute")==="1"}catch(e){}
 function audioInit(){if(AU.ctx)return;let C;try{C=new (window.AudioContext||window.webkitAudioContext)()}catch(e){return}AU.ctx=C;
   AU.master=C.createGain();AU.master.gain.value=AU.muted?0:.9;AU.master.connect(C.destination);
   const len=C.sampleRate*2,buf=C.createBuffer(1,len,C.sampleRate),d=buf.getChannelData(0);let b=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;b=(b+.02*w)/1.02;d[i]=w*.5+b*3}AU.noise=buf;
   const loop=(f,type,q,g)=>{const s=C.createBufferSource();s.buffer=buf;s.loop=true;const fl=C.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const gn=C.createGain();gn.gain.value=0;s.connect(fl);fl.connect(gn);gn.connect(AU.master);s.start(0,Math.random()*2);return {g:gn,f:fl}};
   AU.waves=loop(420,"lowpass",.6);AU.wind=loop(900,"bandpass",.5);AU.town=loop(340,"bandpass",1.2);AU.inside=loop(220,"lowpass",.7)}
-function toggleMute(){AU.muted=!AU.muted;try{localStorage.setItem("bb-mute",AU.muted?"1":"0")}catch(e){}if(AU.master)AU.master.gain.value=AU.muted?0:.9;$("#bSnd").textContent=AU.muted?"🔇":"🔊"}
+function toggleMute(){AU.muted=!AU.muted;try{localStorage.setItem("bb-mute",AU.muted?"1":"0")}catch(e){}if(AU.master)AU.master.gain.value=AU.muted?0:.9;$("#bSnd").innerHTML=SND_ICON(AU.muted)}
 function env(g,t,a,peak,dec){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+dec)}
 function burst(freq,type,dur,vol,q){const C=AU.ctx,t=C.currentTime,s=C.createBufferSource();s.buffer=AU.noise;const f=C.createBiquadFilter();f.type=type||"bandpass";f.frequency.value=freq;f.Q.value=q||1;const g=C.createGain();s.connect(f);f.connect(g);g.connect(AU.master);env(g,t,.005,vol,dur);s.start(t,Math.random()*1.5);s.stop(t+dur+.1)}
 function tone(f0,f1,dur,vol,type,delay){const C=AU.ctx,t=C.currentTime+(delay||0),o=C.createOscillator();o.type=type||"sine";o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);const g=C.createGain();o.connect(g);g.connect(AU.master);env(g,t,.01,vol,dur);o.start(t);o.stop(t+dur+.1)}
