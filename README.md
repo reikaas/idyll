@@ -1,4 +1,6 @@
-# Brass & Brine
+# Idyll
+
+*Sørlandsidyll* on the surface: white houses, red roofs, gulls over the guest harbour. Underneath: stolen outboards, emptied lobster pots, contraband from Denmark and men who would sell their mothers for a good catch.
 
 A steampunk game of smuggling, seafaring and petty crime, set in an alternate 1889 Kristiansand
 and its archipelago. You start as a young nobody, scrape a living from odd jobs, get your hands on a boat,

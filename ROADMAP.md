@@ -1,4 +1,4 @@
-# Brass & Brine (working title; Tang & Tare?) — roadmap
+# Idyll — roadmap
 
 Sorted from Robin's playtest notes (12 Dec 2026). Each step is small enough to build, test and ship on its own.
 Items marked *(suggested)* were added by Claude and can be dropped.

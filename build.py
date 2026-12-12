@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Brass & Brine into one self-contained index.html (no network needed to play)."""
+"""Build Idyll into one self-contained index.html (no network needed to play)."""
 import glob,os
 root=os.path.dirname(os.path.abspath(__file__))
 src=sorted(glob.glob(os.path.join(root,"src","[0-9][0-9]_*.js")))

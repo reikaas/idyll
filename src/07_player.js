@@ -205,7 +205,7 @@ function jobsHtml(){const p=P(UI.jobAt);const jobs=Object.entries(JOBS).filter((
 function buyMaken(){if(S.money<150)return;const b=S.boats.find(o=>o.name==="Måken"&&o.owner==="npc");if(!b)return;S.money-=150;S.ev.jensSold=true;b.owner="you";b.routine=null;b.home="gjeste";S.flag=b.id;S.rep+=3;
   for(const p of W.people)if(p.boat===b.id&&p.emp==="npc"){p.boat=null;p.emp=null;p.kind="seeker";p.job={kind:"seeker",place:null,start:0,end:0}}
   note("Måken is yours! Board her at Gjestehavna. The sea is open to you now.","good");S.sel={k:"boat",id:b.id}}
-function charHtml(){const nm=S.me?S.me.name:"";return `<h2>Brass &amp; Brine</h2><p class="lead">Kristiansand, October 1889, a steam age. The nights are drawing in.</p>
+function charHtml(){const nm=S.me?S.me.name:"";return `<h2>Idyll</h2><p class="lead">Kristiansand, October 1889, a steam age. The nights are drawing in.</p>
 <p>Gaslight in Kvadraturen, steam trams to Lund, an airship moored on Odderøya. The town lives off the sea, and you're new in it: young, out of work, with a bed at the Sailors' Home and a few kroner in your pocket.</p>
 <p>Who are you?</p><p><input id="nmIn" value="${esc(nm)}" placeholder="Your name" maxlength="28"></p>
 <div class="btns">${btn("A young man",()=>startLife(false),"pri")}${btn("A young woman",()=>startLife(true),"pri")}</div>`}
