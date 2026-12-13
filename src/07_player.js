@@ -53,11 +53,7 @@ function meWalkTo(x,y){const m=S.me;if(m.working||m.aboard)return;const a=neares
   if(COMP[a.i]!==COMP[b.i]){toast("No road leads there from here. You'll need a boat.");return}const path=streetPath(a.i,b.i,false);if(!path){toast("You can't find a way there.");return}m.path=path.map(i=>[NODES[i].x,NODES[i].y]);if(hyp(m.x-a.x,m.y-a.y)<3)m.path.shift();
   if(!bldAt(x,y)&&!isWater(x,y)&&hyp(x-b.x,y-b.y)<60)m.path.push([x,y]);m.inside=false;W.fx.push({x,y,r:2,c:"#ffd56a",t:S.t,a:.9})}
 function meStep(gdt,dtReal){const m=S.me;if(m.working||m.aboard)return;
-  const k=KEYS,dx=(k.has("KeyD")||k.has("ArrowRight")?1:0)-(k.has("KeyA")||k.has("ArrowLeft")?1:0),dy=(k.has("KeyW")||k.has("ArrowUp")?1:0)-(k.has("KeyS")||k.has("ArrowDown")?1:0);
-  const run=k.has("ShiftLeft")||k.has("ShiftRight");m.moving=!!(dx||dy)||!!(m.path&&m.path.length);
-  if((dx||dy)&&!S.boats.some(b=>b.manual)){m.path=null;m.inside=false;const L=hyp(dx,dy),s=(m.sneak?.8:run||m.chased?2.6:1.5)*Math.max(dtReal*60,gdt)*MK*(S.speed?1:1);
-    const nx=m.x+dx/L*s,ny=m.y+dy/L*s;const inB=!!bldAt(m.x,m.y);const ok=(x,y)=>(onBridge(x,y)||!isWater(x,y))&&(inB||!bldAt(x,y));
-    if(ok(nx,ny)){m.x=nx;m.y=ny}else if(ok(nx,m.y))m.x=nx;else if(ok(m.x,ny))m.y=ny;m.hd=Math.atan2(dy,dx);m.energy=Math.max(0,m.energy-.0015*s);return}
+  if(m.path&&m.path.length)m.moving=true;
   if(m.path&&m.path.length){let d=(m.chased?2.25+lvl("agi")*.05:m.sneak?.85:1.6)*gdt*MK;m.walked=(m.walked||0)+d;while(d>0&&m.path.length){const [tx,ty]=m.path[0],ddx=tx-m.x,ddy=ty-m.y,L=hyp(ddx,ddy);if(L<=d){m.x=tx;m.y=ty;d-=L;m.path.shift()}else{m.x+=ddx/L*d;m.y+=ddy/L*d;d=0}m.hd=Math.atan2(ddy,ddx)}
     if(!m.path.length){m.path=null;const n=nearestNode(m.x,m.y);m.atN=n&&hyp(n.x-m.x,n.y-m.y)<6?n.i:null;UI.refresh(true)}}}
 // places close enough to deal with
@@ -198,7 +194,7 @@ function mePanel(){const m=S.me,j=JOBS[m.job];const here=nearPlaces(40);let h=`<
   }
   if(!m.aboard){const own=Object.keys(m.books).filter(k=>lvl(BOOKS[k].sk)<BOOKS[k].cap);for(const k of own)h+=btn(`📖 Read: ${BOOKS[k].n}`,()=>{if(!meetsReq({need:BOOKS[k].need}))return toast(`You need ${Object.entries(BOOKS[k].need).map(([s,v])=>STATS[s]+" "+v).join(", ")} to follow this book.`,"bad");startStudy("book",k)},"sm")}
   const myBoat=S.boats.find(b=>b.owner==="you"&&b.state==="moored"&&hyp(b.x-m.x,b.y-m.y)<70);if(myBoat&&!m.aboard)h+=btn(`Board the ${esc(myBoat.name)}`,()=>boardBoat(myBoat),"pri");
-  h+=`</div>`;if(!here.length&&!m.aboard)h+=`<p class="dim">Tap a street to walk there, or use WASD. Workplaces: Gjestehavna, Fiskebrygga, the Lund potato fields, Tangen, Torvet, the shipyard, the tavern.</p>`;
+  h+=`</div>`;if(!here.length&&!m.aboard)h+=`<p class="dim">Walk with the stick (or WASD, Shift to run), or tap a far street to walk there. Workplaces: Gjestehavna, Fiskebrygga, the Lund potato fields, Tangen, Torvet, the shipyard, the tavern.</p>`;
   return h}
 function jobsHtml(){const p=P(UI.jobAt);const jobs=Object.entries(JOBS).filter(([,j])=>j.place===p.id);
   return `<h2>Work at ${esc(p.n)}</h2>`+jobs.map(([id,j])=>{const ok=meetsReq(j);return `<div class="row"><div><b>${j.n}</b> · ${(j.pay*(j.end-j.start)).toFixed(1)} kr/shift${j.share?" + share":""}${j.tips?" + tips":""}<br><span class="dim">${esc(j.desc)}<br>${fmtH(j.start)}–${fmtH(j.end)} · needs ${Object.keys(j.req).length?Object.entries(j.req).map(([k,v])=>`<span class="${lvl(k)>=v?"":"warn"}">${STATS[k]} ${v}</span>`).join(", "):"nothing"} · trains ${Object.keys(j.xp).map(k=>STATS[k]).join(", ")}</span></div>${S.me.job===id?`<span class="tag">your job</span>`:btn(ok?"Apply":"🔒",()=>{applyJob(id);if(S.me.job===id)UI.close()},ok?"pri sm":"sm",!ok)}</div>`}).join("")}

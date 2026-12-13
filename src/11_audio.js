@@ -41,7 +41,7 @@ function audioStep(dt){if(!AU.ctx||!S.started)return;const C=AU.ctx,t=C.currentT
   const town=m&&inTown(CAM.x,CAM.y)?1:0;set(AU.town,town*zoomF*(day>.5?.05:.015)*(1-water)*(inside?.2:1));set(AU.inside,inside?.05:0);
   if(!AU.muted){
     // footsteps
-    if(m&&m.moving&&!m.inside&&!m.aboard&&CAM.z>1.5){AU.stepT-=dt;if(AU.stepT<=0){AU.stepT=m.sneak?.55:m.chased?.22:.36;sfx("step")}}
+    if(m&&m.moving&&!m.inside&&!m.aboard&&CAM.z>1.5){AU.stepT-=dt;if(AU.stepT<=0){AU.stepT=m.sneak?.55:m.chased||m.running?.24:.36;sfx("step")}}
     // gulls by day over the water
     if(day>.6&&water>.25){AU.gullT-=dt;if(AU.gullT<=0){AU.gullT=4+Math.random()*9;sfx("gull")}}
     // your heart when someone is looking your way
