@@ -24,19 +24,21 @@ function tap(px,py){if(S.me&&S.me.sleeping){wake();UI.refresh(true);return}const
     S.sel=null;S.follow=false;stopHelm();UI.refresh(true);return}
   if(h&&h.k==="boat"&&s&&s.k==="boat"&&s.id!==h.id)stopHelm();
   S.sel=h;if(!h){S.follow=false;stopHelm()}S.panelMin=false;UI.refresh(true)}
-cv.addEventListener("pointerdown",e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}if(stickDown(e))return;if(e.pointerType==="touch")MV.touch=true;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+cv.addEventListener("pointerdown",e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}if(SK.on){skPointerDown(e);return}if(stickDown(e))return;if(e.pointerType==="touch")MV.touch=true;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:hyp(a[0]-b[0],a[1]-b[1]),z:CAM.z};drag=null}else drag={x:e.clientX,y:e.clientY,cx:CAM.x,cy:CAM.y,moved:false,t:performance.now()}});
-cv.addEventListener("pointermove",e=>{if(stickMove(e))return;if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+cv.addEventListener("pointermove",e=>{if(SK.on){skPointerMove(e);return}if(stickMove(e))return;if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
   if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=hyp(a[0]-b[0],a[1]-b[1]);zoomAt(clamp(pinch.z*d/pinch.d,.06,20),(a[0]+b[0])/2,(a[1]+b[1])/2);return}
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(hyp(dx,dy)>7)drag.moved=true;if(drag.moved){CAM.x=drag.cx-dx/CAM.z;CAM.y=drag.cy+dy/CAM.z;S.follow=false}}});
-const endPtr=e=>{if(stickUp(e))return;if(drag&&!drag.moved&&ptrs.size===1)tap(e.clientX,e.clientY);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)drag=null};
-cv.addEventListener("pointerup",endPtr);cv.addEventListener("pointercancel",e=>{stickUp(e);ptrs.delete(e.pointerId);drag=null;pinch=null});
-cv.addEventListener("wheel",e=>{e.preventDefault();zoomAt(clamp(CAM.z*Math.pow(1.0015,-e.deltaY),.06,20),e.clientX,e.clientY)},{passive:false});
-function zoomAt(z,px,py){CAM.man=performance.now();const x=wx(px),y=wy(py);CAM.z=z;CAM.x=x-(px-VW/2)/z;CAM.y=y+(py-VH/2)/z}
+const endPtr=e=>{if(SK.on){skPointerUp(e);return}if(stickUp(e))return;if(drag&&!drag.moved&&ptrs.size===1)tap(e.clientX,e.clientY);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)drag=null};
+cv.addEventListener("pointerup",endPtr);cv.addEventListener("pointercancel",e=>{if(SK.on){skPointerUp(e);return}stickUp(e);ptrs.delete(e.pointerId);drag=null;pinch=null});
+cv.addEventListener("contextmenu",e=>e.preventDefault());cv.addEventListener("wheel",e=>{e.preventDefault();zoomAt(clamp(CAM.z*Math.pow(1.0015,-e.deltaY),.06,20),e.clientX,e.clientY)},{passive:false});
+function zoomMin(){return SK.on?9:S.started&&S.me&&!S.me.aboard?.35:.06}
+function zoomAt(z,px,py){CAM.man=performance.now();z=Math.max(z,zoomMin());const x=wx(px),y=wy(py);CAM.z=z;CAM.x=x-(px-VW/2)/z;CAM.y=y+(py-VH/2)/z}
 const KEYS=new Set();
 window.addEventListener("keydown",e=>{audioInit();if(e.target.tagName==="INPUT")return;const k=e.key.toLowerCase();if(CUT.on){e.preventDefault();cutKey(k);return}if(k==="n"&&!e.ctrlKey&&!e.metaKey){toggleMusic();return}
   if((e.ctrlKey||e.metaKey)&&k==="s"){e.preventDefault();saveGame();toast("Saved");return}if(e.ctrlKey||e.metaKey||e.altKey)return;
   KEYS.add(e.code);
+  if(SK.on){if(k==="escape"){location.reload();return}if(skKey(k))e.preventDefault();return}
   if(MINI.open&&(k===" "||k==="enter")){e.preventDefault();miniTap();return}
   if(k==="o"&&S.me&&S.me.aboard){const b=boatById(S.me.aboard);if(b){b.lightsOff=!b.lightsOff;toast(b.lightsOff?"Lights out":"Lights on");UI.refresh(true)}return}
   if(k==="c"&&S.me&&!S.me.aboard){S.me.sneak=!S.me.sneak;toast(S.me.sneak?"Sneaking":"Walking normally");UI.refresh(true);return}
@@ -87,7 +89,7 @@ function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;if(d.ca
   return S.started}
 /* ================= START ================= */
 let last=0;
-function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on)titleDrift(dt);if(S&&S.wx)skyStep(dt);if(CUT.on)cutStep(dt);
+function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on)titleDrift(dt);if(SK.on){skPad();skStep(dt);audioStep&&0}if(S&&S.wx)skyStep(dt);if(CUT.on)cutStep(dt);
   if(S.started){if(!CUT.on)keysStep(dt);moveStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);musicTick();if(ts-(W.lifeT||0)>500){W.lifeT=ts;errandsStep();fogStep();voiceStep()}
     if(!S.sel&&S.me&&!S.me.aboard&&S.follow!==false){}
     if(S.follow&&!CUT.on){const s=S.sel||{k:"me"};const o=s.k==="me"?(S.me.aboard?boatById(S.me.aboard):S.me):s.k==="boat"?(boatById(s.id)||W.npcShips.find(b=>b.id===s.id)):s.k==="person"?W.people[s.id]:s.k==="veh"?W.veh.find(v=>v.id===s.id):null;if(o&&o.state!=="away"){CAM.x+=(o.x-CAM.x)*Math.min(1,dt*4);CAM.y+=(o.y-CAM.y)*Math.min(1,dt*4)}}
@@ -101,7 +103,7 @@ function boot(){resize();addEventListener("resize",resize);
     UI.event={text:()=>`<h2>A newer game</h2><p>Your account has a more recent saved game than this browser (${dateStr(d.S.t)}, ${clockStr(d.S.t)}). Load it?</p>`,opts:[["Load the newer game",()=>location.reload()],["Keep playing this one",()=>saveGame(true)]]};UI.modal("event")};
   $("#cut .skip").onclick=()=>{if(CUT.armed&&performance.now()-CUT.armed<1500)cutEnd(true);else{CUT.armed=performance.now();toast("Tap again to skip")}};
   $("#cut .sb").addEventListener("click",()=>{});
-  setupPlaces();setupShoals();setupLamps();
+  setupPlaces();setupShoals();setupLamps();setupProps();
   newGame();setupPeople();setupTraffic();setupCops();setupMoorings();S.started=false;
   titleOpen();
   plotColours();spawnShip("freighter","tangen",15);

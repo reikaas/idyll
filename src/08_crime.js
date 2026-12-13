@@ -75,7 +75,7 @@ function buyTool(k){const g=FENCE_GOODS[k];if(S.money<g.p){toast("Not enough mon
 function heatStep(gdtH){const m=S.me;if(!m||m.heat<=0)return;const safe=m.inside&&(meNear("lodgeb")||meNear("lodge")||meNear("kettle"));m.safe=safe;m.heat=Math.max(0,m.heat-(safe?18:m.chased?0:6)*gdtH)}
 // speech bubbles
 function say(p,text){if(!W.bub)W.bub=[];W.bub=W.bub.filter(b=>b.p!==p);W.bub.push({p,text,t:performance.now()})}
-function bubblesStep(){if(!W.bub)W.bub=[];const now=performance.now();W.bub=W.bub.filter(b=>now-b.t<4200);if(CAM.z<3||W.bub.length>=3||now-(W.lastBub||0)<1600)return;W.lastBub=now;
+function bubblesStep(){if(!W.bub)W.bub=[];const now=performance.now();if(SK.on){W.bub=W.bub.filter(b=>now-b.t<4200);return}W.bub=W.bub.filter(b=>now-b.t<4200);if(CAM.z<3||W.bub.length>=3||now-(W.lastBub||0)<1600)return;W.lastBub=now;
   const vis=W.people.filter(p=>p.state!=="in"&&p.state!=="aboard"&&sx(p.x)>20&&sx(p.x)<VW-20&&sy(p.y)>120&&sy(p.y)<VH-200).concat((W.amb||[]).filter(a=>!a.veh&&sx(a.x)>20&&sx(a.x)<VW-20&&sy(a.y)>120&&sy(a.y)<VH-200),COPS.filter(c=>c.state!=="in"&&c.state!=="home"&&sx(c.x)>20&&sx(c.x)<VW-20&&sy(c.y)>120&&sy(c.y)<VH-200));
   if(!vis.length)return;const p=pick(vis);if(!p.traits&&p.id<5000)return;const h=hourOf(S.t),drunk=(h>=22||h<2)&&(hasT(p,"drunk")||rnd()<.3)&&p.kind!=="cop";
   if(p.kind!=="cop"&&rnd()<.18){say(p,gossipLine());return}const pool=drunk?LINES.drunk:(p.traits&&p.traits.find(t=>LINES[t]&&rnd()<.5)?LINES[p.traits.find(t=>LINES[t])]:LINES[p.kind]||LINES.home);say(p,pick(pool))}

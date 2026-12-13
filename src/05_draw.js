@@ -218,7 +218,7 @@ function shadeC(hex,k){if(!hex||hex[0]!=="#")return hex;return shade(hex,k)}
 function lookOf(p){if(p._look)return p._look;const base=LOOK[p.kind]||LOOK.home;const L=Object.assign({skin:SKIN[p.id%4],hair:["#3a2618","#7a5a30","#c9a35a","#2a1e14"][p.id%4]},base);
   if(p.fem){L.skirt=DRESS[p.id%6];L.b=p.kind==="fisher"||p.kind==="crew"?base.b:shade(DRESS[(p.id+2)%6],.1);if(!["sou"].includes(L.hat)){L.hat=p.id%2?"bonnet":"scarf";L.hc=["#efe6d2","#6a3a4a","#3a4a6a","#c9a24a"][p.id%4]}}
   return p._look=L}
-function drawPeople(){if(CAM.z<.9)return;const k=CAM.z*EXP,Q=[],x0=wx(-10),x1=wx(VW+10),y0=wy(VH+10),y1=wy(-10);
+function drawPeople(){if(CAM.z<.9||SK.on)return;const k=CAM.z*EXP,Q=[],x0=wx(-10),x1=wx(VW+10),y0=wy(VH+10),y1=wy(-10);
   for(const p of W.people){if(p.state==="in"||p.state==="aboard")continue;if(p.x<x0||p.x>x1||p.y<y0||p.y>y1)continue;
     const walk=p.state==="walk"||p.state==="loiter"&&p.tx!==undefined&&hyp(p.tx-p.x,p.ty-p.y)>.5,off=(p.state==="walk"?p.lane*1.3:0),hd=p.hd||0;
     const x=sx(p.x+Math.sin(hd)*off),y=sy(p.y-Math.cos(hd)*off);const sel=S.sel&&S.sel.k==="person"&&S.sel.id===p.id;
@@ -232,7 +232,7 @@ function drawMe(){const m=S.me;if(!m||m.inside||m.aboard)return;const px=sx(m.x)
   const walk=!!m.moving;
   // a soft gold pool of light marks you
   const g=ctx.createRadialGradient(px,py,0,px,py,k*1.1);g.addColorStop(0,"rgba(255,213,106,.35)");g.addColorStop(1,"rgba(255,213,106,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,k*1.1,0,6.28);ctx.fill();
-  figure(px,py,m.hd||0,L,performance.now()/110,walk,k,true);
+  figure(px,py,m.hd||0,L,(m.walked||0)*2.4,walk,k,true);
   if(m.path&&m.path.length){ctx.strokeStyle="rgba(255,213,106,.6)";ctx.lineWidth=1.5;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(px,py);for(const [x,y] of m.path)ctx.lineTo(sx(x),sy(y));ctx.stroke();ctx.setLineDash([])}
 }
 // ---------- traffic at true scale ----------
@@ -240,7 +240,7 @@ function wheel(x,y,r,w){ctx.fillStyle="#1a1210";ctx.fillRect(x-r,y-w/2,r*2,w)}
 function horse(x,phase){ctx.fillStyle="#6b4a2b";ctx.beginPath();ctx.ellipse(x,0,.95,.3,0,0,6.28);ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(x+1.05,0,.32,.16,0,0,6.28);ctx.fill();ctx.stroke();
   ctx.fillStyle="#3a2618";ctx.fillRect(x-.2,-.05,1,.1);const s=Math.sin(phase)*.25;ctx.fillStyle="#4a3018";ctx.beginPath();ctx.ellipse(x+.55+s,-.27,.12,.06,0,0,6.28);ctx.ellipse(x+.55-s,.27,.12,.06,0,0,6.28);ctx.ellipse(x-.6-s,-.25,.12,.06,0,0,6.28);ctx.ellipse(x-.6+s,.25,.12,.06,0,0,6.28);ctx.fill()}
 const VSC=1.7;
-function drawVehicles(){if(CAM.z<.8)return;for(const v of W.veh.concat((W.amb||[]).filter(a=>a.veh))){if(v.hidden||(!v.path&&v.kind!=="tram"&&!v.task&&!v.veh))continue;const T=VEH[v.kind];const px=sx(v.x+Math.sin(v.h)*3),py=sy(v.y-Math.cos(v.h)*3);if(px<-60||px>VW+60||py<-60||py>VH+60)continue;
+function drawVehicles(){if(CAM.z<.8||SK.on)return;for(const v of W.veh.concat((W.amb||[]).filter(a=>a.veh))){if(v.hidden||(!v.path&&v.kind!=="tram"&&!v.task&&!v.veh))continue;const T=VEH[v.kind];const px=sx(v.x+Math.sin(v.h)*3),py=sy(v.y-Math.cos(v.h)*3);if(px<-60||px>VW+60||py<-60||py>VH+60)continue;
   ctx.save();ctx.translate(px,py);ctx.rotate(-v.h);ctx.scale(CAM.z*VSC,CAM.z*VSC);ctx.lineWidth=Math.max(.05,.8/CAM.z);ctx.strokeStyle="#1a1210";const ph=S.t*2+v.id;
   ctx.fillStyle="rgba(20,14,8,.3)";ctx.fillRect(-T.len/2+.25,-T.w/2+.25,T.len,T.w);
   if(v.kind==="cart"){horse(1.9,v.v>.2?ph:0);ctx.strokeStyle="#3a2618";ctx.beginPath();ctx.moveTo(.4,-.45);ctx.lineTo(1.1,-.3);ctx.moveTo(.4,.45);ctx.lineTo(1.1,.3);ctx.stroke();ctx.strokeStyle="#1a1210";
@@ -277,7 +277,7 @@ function drawAirship(){const A=W.air;if(!A||A.state==="out")return;const z=CAM.z
 function drawMapNames(){const z=CAM.z;ctx.textAlign="center";for(const [n,x,y,sz,water] of WD.labels){if(sz===2&&z>2.2||sz===1&&(z>4||z<.06)||sz===0&&(z<.6||z>6))continue;if(sz===2&&z<.04)continue;
     const px=sx(x),py=sy(y);if(px<-120||px>VW+120||py<-30||py>VH+30)continue;const f=water?`italic ${sz===2?17:sz===1?14:12}px Georgia,serif`:`600 ${sz===2?17:sz===1?14:11}px Georgia,serif`;ctx.font=f;
     const txt=water?n:n.toUpperCase().split("").join(String.fromCharCode(8202));ctx.lineWidth=3.5;ctx.strokeStyle=water?"rgba(20,40,50,.6)":"rgba(245,236,214,.75)";ctx.strokeText(txt,px,py);ctx.fillStyle=water?"#bfe0e6":"#2a1d12";ctx.fillText(txt,px,py)}}
-function drawPlaces(){drawMapNames();if(CAM.z<.3||TITLE.on)return;ctx.textAlign="center";
+function drawPlaces(){drawMapNames();if(CAM.z<.3||TITLE.on||SK.on)return;ctx.textAlign="center";
   for(const p of Object.values(W.plc)){const px=sx(p.x),py=sy(p.y);if(px<-80||px>VW+80||py<-40||py>VH+40)continue;const bz=S.biz[p.id];
     if(p.kind==="plot"&&CAM.z<.7)continue;
     const label=p.kind==="plot"?(bz.owner?`${p.n}`:`${p.n} · for sale`):p.n;const col=p.kind==="plot"?(bz.owner?HOUSES[bz.owner].col:"#7d6c55"):"#9c3424";
@@ -322,7 +322,7 @@ function drawLighthouse(){const dark=1-daylight();if(dark<.15)return;const L=P("
 let VIG=null;
 function draw(){FRAME++;ctx.setTransform(DPR,0,0,DPR,0,0);drawWater();drawShoals();drawMap();
   for(const b of W.moor||[])drawBoat(b);for(const b of W.npcShips)drawBoat(b);for(const b of W.cutters||[])drawBoat(b);for(const b of S.boats)if(b.state!=="away")drawBoat(b);
-  drawLampPosts();drawVehicles();drawPeople();drawCopsV();drawMe();drawFx();drawCloudShadows();drawSkyOverlay();drawSelection();drawPlaces();drawAirship();drawFog();drawNight();drawClouds();drawCones();drawSearchlights();drawLighthouse();drawPrecip();drawStick();bubblesStep();drawBubbles();drawEye();drawSeaEye();
+  drawLampPosts();drawProps();drawVehicles();drawPeople();drawCopsV();drawSkirmish();drawMe();drawFx();drawCloudShadows();drawSkyOverlay();drawSelection();drawPlaces();drawAirship();drawFog();drawNight();drawClouds();drawCones();drawSearchlights();drawLighthouse();drawPrecip();drawStick();drawSkSticks();bubblesStep();drawBubbles();drawEye();drawSeaEye();
   if(!VIG||VIG.w!==VW||VIG.h!==VH){const g=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.35,VW/2,VH/2,Math.max(VW,VH)*.75);g.addColorStop(0,"rgba(60,40,20,0)");g.addColorStop(1,"rgba(60,38,18,.38)");VIG={g,w:VW,h:VH}}ctx.fillStyle=VIG.g;ctx.fillRect(0,0,VW,VH);
   // smoke from funnels
   for(const b of S.boats.concat(W.npcShips))if(b.state!=="away"&&(Math.abs(b.v)>.4||b.state==="fish")&&rnd()<.25*Math.min(3,S.speed)){const T=BOATS[b.type];puff(b.x-Math.cos(b.h)*T.len*.08,b.y-Math.sin(b.h)*T.len*.08,T.beam*.25,T.len>25?"#5a5a5a":"#7a7a7a")}

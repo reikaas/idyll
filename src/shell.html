@@ -148,6 +148,19 @@ body.cut .bar,body.cut #speeds,body.cut #mmap,body.cut .side,body.cut #obj,body.
 .ccb{display:flex;gap:8px;margin-top:10px}.ccb .tb{flex:1}.ccb .tb.back{color:var(--ink);border-color:var(--line)}
 body.title #modal{z-index:50}
 body.title .bar,body.title #speeds,body.title #mmap,body.title .side,body.title #obj,body.title #abil,body.title #panel,body.title #helm{display:none!important}
+
+/* ---------- skirmish ---------- */
+body.sk .bar,body.sk #speeds,body.sk #mmap,body.sk .side,body.sk #obj,body.sk #abil,body.sk #panel,body.sk #helm{display:none!important}
+#skhud{position:fixed;inset:0;pointer-events:none;z-index:6;display:none}
+.skme{position:absolute;left:8px;top:calc(8px + env(safe-area-inset-top));background:var(--paper);border-radius:10px;box-shadow:var(--sh);padding:6px 10px;min-width:180px}
+.skme .vb{height:8px}.skme .vb.hp span{background:linear-gradient(90deg,#9c3424,#e2715c)}.skn{font-size:11px;color:var(--dim)}.ska{display:block;font:13px var(--sans);letter-spacing:1px;color:var(--ink);margin-top:2px}.ska .emp{color:#0003}.ska i{font-size:12px;letter-spacing:0;color:var(--red)}
+.skgoons{position:absolute;left:8px;top:calc(76px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px}
+.skgoons>div{background:#f3ecdcde;border-radius:8px;padding:3px 8px;width:140px;box-shadow:var(--sh);font-size:12px;line-height:1.1}.skgoons small{display:block;font-size:10px;color:var(--dim)}.skgoons .vb{height:4px;margin-top:2px}.skgoons .vb.hp span{background:#4b6b3a}
+.skgoons .down{background:#f3d2c8de}.skgoons .dead{opacity:.45;text-decoration:line-through}
+.skfoe{position:absolute;right:8px;top:calc(8px + env(safe-area-inset-top));background:#1f2a33e6;color:#f3ecdc;border-radius:8px;padding:6px 10px;font-size:12px;border-left:3px solid #9c3424}
+.skbtns{position:absolute;right:8px;top:calc(48px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:5px;pointer-events:auto}
+.skbtns button{position:relative;width:64px;height:38px;border-radius:9px;border:1.5px solid #c9b48a88;background:linear-gradient(#2c3c48,#1b262e);color:var(--paper);font:600 11px var(--sans)}.skbtns em{position:absolute;top:1px;right:4px;font-size:8.5px;color:#c9b48a;font-style:normal}
+#skov{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;padding:16px;background:#0b111599}#skov .ccw{max-width:440px}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div class="bar"><div id="mecard"></div><div id="clock"></div></div><canvas id="mmap" width="192" height="192"></canvas><div id="abil"></div>
@@ -156,7 +169,7 @@ body.title .bar,body.title #speeds,body.title #mmap,body.title .side,body.title 
 <div id="obj"></div>
 <div id="helm"><div id="wheel"><span><b>◀ port</b><b>stbd ▶</b></span><div id="wheelK"></div></div><div id="thr"><div id="thrK"></div><div id="thrV">stop</div></div></div>
 <div id="mini"><div class="mbox"><div id="miniT"></div><canvas id="miniC" width="260" height="190"></canvas><div id="miniH" class="dim"></div><button id="miniX">Back off</button></div></div>
-<div id="title"><div class="logo"><b>Idyll</b><span>Kristiansand · 1889</span></div><div class="tm"></div></div><div id="cut"><div class="lb t"></div><div class="lb b"></div><div class="fade"></div><div class="tt"></div><div class="sb"></div><button class="skip">Skip ▸▸</button></div><div id="panel"></div><div id="modal"></div><div id="toast"></div>
+<div id="skhud"></div><div id="skov"></div><div id="title"><div class="logo"><b>Idyll</b><span>Kristiansand · 1889</span></div><div class="tm"></div></div><div id="cut"><div class="lb t"></div><div class="lb b"></div><div class="fade"></div><div class="tt"></div><div class="sb"></div><button class="skip">Skip ▸▸</button></div><div id="panel"></div><div id="modal"></div><div id="toast"></div>
 <script>const WORLD=__WORLD__;</script>
 <script>
 __CODE__

@@ -50,12 +50,15 @@ function newMe(name,fem){const at={agi:3,str:3,int:3,con:3,cha:3};for(let i=0;i<
     shifts:0,cards:0,noto:0,jail:0,hd:0,lodgePaid:-1,deckBoat:null,inside:false}}
 // walking: along the streets when tapped, or freely with the keys
 function meWalkTo(x,y){const m=S.me;if(m.working||m.aboard)return;const a=nearestNode(m.x,m.y),b=nearestNode(x,y);if(!a||!b)return;
-  if(COMP[a.i]!==COMP[b.i]){toast("No road leads there from here. You'll need a boat.");return}const path=streetPath(a.i,b.i,false);if(!path){toast("You can't find a way there.");return}m.path=path.map(i=>[NODES[i].x,NODES[i].y]);if(hyp(m.x-a.x,m.y-a.y)<3)m.path.shift();
-  if(!bldAt(x,y)&&!isWater(x,y)&&hyp(x-b.x,y-b.y)<60)m.path.push([x,y]);m.inside=false;W.fx.push({x,y,r:2,c:"#ffd56a",t:S.t,a:.9})}
+  const end=walkable(x,y)?[x,y]:null;m.inside=false;W.fx.push({x,y,r:2,c:"#ffd56a",t:S.t,a:.9});
+  // in plain sight: just walk there
+  if(end&&hyp(x-m.x,y-m.y)<90&&walkLOS(m.x,m.y,x,y)){m.path=[end];return}
+  if(COMP[a.i]!==COMP[b.i]){toast("No road leads there from here. You'll need a boat.");return}const path=streetPath(a.i,b.i,false);if(!path){toast("You can't find a way there.");return}
+  const pts=path.map(i=>[NODES[i].x,NODES[i].y]);if(end&&hyp(x-b.x,y-b.y)<60)pts.push(end);m.path=smoothPath(m.x,m.y,pts)}
+// cut the corners a person would cut: keep only the turns you can't see past
+function smoothPath(x,y,pts){const out=[];let cx=x,cy=y,i=0;while(i<pts.length){let j=Math.min(pts.length-1,i+12);while(j>i&&!walkLOS(cx,cy,pts[j][0],pts[j][1]))j--;out.push(pts[j]);[cx,cy]=pts[j];i=j+1}return out}
 function meStep(gdt,dtReal){const m=S.me;if(m.working||m.aboard)return;
-  if(m.path&&m.path.length)m.moving=true;
-  if(m.path&&m.path.length){let d=(m.chased?2.25+lvl("agi")*.05:m.sneak?.85:1.6)*gdt*MK;m.walked=(m.walked||0)+d;while(d>0&&m.path.length){const [tx,ty]=m.path[0],ddx=tx-m.x,ddy=ty-m.y,L=hyp(ddx,ddy);if(L<=d){m.x=tx;m.y=ty;d-=L;m.path.shift()}else{m.x+=ddx/L*d;m.y+=ddy/L*d;d=0}m.hd=Math.atan2(ddy,ddx)}
-    if(!m.path.length){m.path=null;const n=nearestNode(m.x,m.y);m.atN=n&&hyp(n.x-m.x,n.y-m.y)<6?n.i:null;UI.refresh(true)}}}
+}
 // places close enough to deal with
 function nearPlaces(r){const m=S.me;return Object.values(W.plc).filter(p=>{const d1=hyp(p.x-m.x,p.y-m.y),n=NODES[p.node],d2=n?hyp(n.x-m.x,n.y-m.y):1e9,d3=p.qx!==undefined?hyp(p.qx-m.x,p.qy-m.y):1e9;return Math.min(d1,d2,d3)<(r||32)})}
 const meNear=id=>nearPlaces(40).some(p=>p.id===id);
