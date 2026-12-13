@@ -17,8 +17,14 @@ function drawStatic(g,x0,y0,x1,y1,s){
   for(const k of ["res","ind","civic","grass","sand","rock","wood","lake"]){if(!CLS[k])continue;g.fillStyle=COL[k];g.beginPath();for(const p of CLS[k])if(vis(p))tracePoly(g,p);g.fill()}
   // the inland forest: soft blobs, with tree crowns when close enough
   {const fi0=Math.max(0,Math.floor((x0-X0)/FR)-1),fi1=Math.min(FW-1,Math.floor((x1-X0)/FR)+1),fj0=Math.max(0,Math.floor((Y1-y1)/FR)-1),fj1=Math.min(FH-1,Math.floor((Y1-y0)/FR)+1);
-    g.fillStyle="#5d7650";g.beginPath();for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]){const x=X0+(i+.5)*FR,y=Y1-(j+.5)*FR;g.moveTo(x+15,y);g.arc(x,y,15,0,6.28)}g.fill();
-    if(s>=.9){const T=[];for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i])for(let k=0;k<3;k++){const h=((i*73856093)^(j*19349663)^(k*83492791))>>>0;T.push([X0+i*FR+(h%997)/997*FR,Y1-j*FR-((h>>10)%991)/991*FR,3.2+(h%5),h])}
+    const fo=(i,j)=>i>=0&&j>=0&&i<FW&&j<FH&&FOREST[j*FW+i],edge=(i,j)=>!fo(i-1,j)||!fo(i+1,j)||!fo(i,j-1)||!fo(i,j+1);
+    // a soft halo of scrub and young trees where the forest gives way to fields
+    for(const [r,c] of [[24,"rgba(93,118,80,.16)"],[19,"rgba(93,118,80,.26)"]]){g.fillStyle=c;g.beginPath();for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]&&edge(i,j)){const h=((i*2654435761)^(j*40503))>>>0,x=X0+(i+.5)*FR+(h%9-4),y=Y1-(j+.5)*FR+((h>>5)%9-4);g.moveTo(x+r,y);g.arc(x,y,r,0,6.28)}g.fill()}
+    g.fillStyle="#5d7650";g.beginPath();for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]){const e=edge(i,j),h=((i*2654435761)^(j*40503))>>>0,r=e?10+h%4:15,x=X0+(i+.5)*FR+(e?(h%11-5):0),y=Y1-(j+.5)*FR+(e?((h>>6)%11-5):0);g.moveTo(x+r,y);g.arc(x,y,r,0,6.28)}g.fill();
+    if(s>=.9){const T=[];for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]){for(let k=0;k<3;k++){const h=((i*73856093)^(j*19349663)^(k*83492791))>>>0;T.push([X0+i*FR+(h%997)/997*FR,Y1-j*FR-((h>>10)%991)/991*FR,3.2+(h%5),h])}
+        // stray trees and bushes spilling out past the edge
+        if(edge(i,j))for(const [di,dj] of [[-1,0],[1,0],[0,-1],[0,1]])if(!fo(i+di,j+dj))for(let k=0;k<3;k++){const h=((i*92821)^(j*68917)^((k+di*3+dj*7+20)*83492791))>>>0,d=(h%1000)/1000;if(d>.7)continue;
+          const x=X0+(i+.5)*FR+di*FR*(.45+d*.7)+((h>>11)%13-6),y=Y1-(j+.5)*FR-dj*FR*(.45+d*.7)+((h>>15)%13-6);if(isWater(x,y)||bldAt(x,y))continue;T.push([x,y,(1.6+(h%3))*(1-d*.5),h])}}
       T.sort((a,b)=>b[1]-a[1]);
       g.fillStyle="rgba(25,35,20,.35)";g.beginPath();for(const [x,y,r] of T){g.moveTo(x+r+1.2,y-1.2);g.arc(x+1.2,y-1.2,r,0,6.28)}g.fill();
       for(const [x,y,r,h] of T){g.fillStyle=["#3e5a3a","#46633e","#355236","#4d6a40"][h%4];g.beginPath();g.arc(x,y,r,0,6.28);g.fill();if(s>=2){g.strokeStyle="rgba(20,18,10,.6)";g.lineWidth=.25;g.stroke()}
@@ -39,16 +45,22 @@ function drawStatic(g,x0,y0,x1,y1,s){
   // Sørlandet houses: white-painted wooden walls, red tile roofs, drawn slightly from the south
   bl.sort((a,b)=>b.y-a.y);
   g.fillStyle="rgba(40,30,20,.28)";g.beginPath();for(const b of bl){const hgt=bH(b);g.moveTo(b.p[0][0]+hgt*.45,b.p[0][1]-hgt*.25);for(let i=1;i<4;i++)g.lineTo(b.p[i][0]+hgt*.45,b.p[i][1]-hgt*.25);g.closePath()}g.fill();
-  for(const b of bl){const pl=PLOTB.get(b.i),hgt=bH(b),off=hgt*.32,big=b.area>900,boat=!big&&b.area<320&&clearance(b.x,b.y-6)<14&&clearance(b.x,b.y-6)>=0&&nearWaterB(b);
+  for(const b of bl){if(b.tag==="church"){drawCathedral(g,b,s);continue}const pl=PLOTB.get(b.i),hgt=bH(b),off=hgt*.32,wear=((b.i*2654435761)>>>0)%100,big=b.area>900,boat=!big&&b.area<320&&clearance(b.x,b.y-6)<14&&clearance(b.x,b.y-6)>=0&&nearWaterB(b);
     let wall=pl?pl:big?"#d9d2c4":boat?"#9b3b26":(b.hue%11===0?"#e9cf86":b.hue%13===0?"#a9c3c8":"#f4f0e6");
     let roof=COL.roof[b.hue%6];if(big)roof=["#5b6a6e","#6b5a52","#4e5a5e"][b.hue%3];if(boat)roof="#2f2a29";
+    if(wear<5&&!pl&&!b.tag&&!big){wall=shade(wall,-.18);roof=shade(roof,-.2)}else if(wear%7===0&&!pl&&wall[0]==="#")wall=shade(wall,-.07);
     if(b.tag==="lodge"){wall="#4a4038";roof="#4f7f6a"}else if(b.tag==="tower"){wall="#8f877a";roof="#3a3530"}else if(b.tag==="boathouse"||b.tag==="landing"){wall="#2f2a26";roof="#4a3a2c"}
     g.fillStyle=wall;g.beginPath();tracePoly(g,b.p);g.fill();g.strokeStyle=COL.ink;g.lineWidth=Math.max(.35,.9/s);g.stroke();
     // windows on the south face
     if(s>=2&&!big){let lo=0;for(let k=1;k<4;k++)if(b.p[k][1]<b.p[lo][1])lo=k;const a=b.p[lo],c=b.p[(lo+1)%4][1]<b.p[(lo+3)%4][1]?b.p[(lo+1)%4]:b.p[(lo+3)%4];const L=hyp(c[0]-a[0],c[1]-a[1]),n=Math.floor(L/3.2);
-      g.fillStyle="#2b3a44";for(let k=1;k<n;k++){const t=k/n,x=a[0]+(c[0]-a[0])*t,y=a[1]+(c[1]-a[1])*t;g.fillRect(x-.5,y+off*.25,1,Math.min(1.4,off*.45))}}
-    g.save();g.translate(0,off);g.fillStyle=roof;g.beginPath();tracePoly(g,b.p);g.fill();g.strokeStyle=COL.ink;g.lineWidth=Math.max(.35,.9/s);g.stroke();
-    if(s>=1){const [a,b2,c2,d]=b.p,long=b.w>=b.h;const m1=long?[(a[0]+d[0])/2,(a[1]+d[1])/2]:[(a[0]+b2[0])/2,(a[1]+b2[1])/2],m2=long?[(b2[0]+c2[0])/2,(b2[1]+c2[1])/2]:[(d[0]+c2[0])/2,(d[1]+c2[1])/2];
+      g.fillStyle=wear<5&&!pl?"#6b5236":"#2b3a44";for(let k=1;k<n;k++){const t=k/n,x=a[0]+(c[0]-a[0])*t,y=a[1]+(c[1]-a[1])*t;g.fillRect(x-.5,y+off*.25,1,Math.min(1.4,off*.45))}
+      // weather streaks and peeling paint under the windows
+      if(wear%3===0){g.strokeStyle="rgba(70,58,44,.22)";g.lineWidth=.25;g.beginPath();for(let k=1;k<n;k+=2){const t=k/n+.04,x=a[0]+(c[0]-a[0])*t,y=a[1]+(c[1]-a[1])*t;g.moveTo(x,y+off*.25);g.lineTo(x+.1,y-.1)}g.stroke()}}
+    // old roofs sag and sit a little crooked on their walls
+    const rp=wear<22&&!big?b.p.map(([x,y],k)=>{const h=((b.i+k*7919)*2654435761)>>>0;return [x+((h%100)/100-.5)*.9,y+(((h>>8)%100)/100-.5)*.9]}):b.p;
+    g.save();g.translate(0,off);g.fillStyle=roof;g.beginPath();tracePoly(g,rp);g.fill();g.strokeStyle=COL.ink;g.lineWidth=Math.max(.35,.9/s);g.stroke();
+    if(s>=2&&!big)roofWear(g,rp,roof,wear,b,s);
+    if(s>=1){const [a,b2,c2,d]=rp,long=b.w>=b.h;const m1=long?[(a[0]+d[0])/2,(a[1]+d[1])/2]:[(a[0]+b2[0])/2,(a[1]+b2[1])/2],m2=long?[(b2[0]+c2[0])/2,(b2[1]+c2[1])/2]:[(d[0]+c2[0])/2,(d[1]+c2[1])/2];
       g.fillStyle="rgba(255,235,200,.16)";g.beginPath();if(long){g.moveTo(a[0],a[1]);g.lineTo(b2[0],b2[1]);g.lineTo(m2[0],m2[1]);g.lineTo(m1[0],m1[1])}else{g.moveTo(a[0],a[1]);g.lineTo(d[0],d[1]);g.lineTo(m2[0],m2[1]);g.lineTo(m1[0],m1[1])}g.closePath();g.fill();
       // tile courses across the roof
       if(s>=2&&!big){g.strokeStyle="rgba(40,15,8,.28)";g.lineWidth=.18;const ux=(m2[0]-m1[0]),uy=(m2[1]-m1[1]),L=hyp(ux,uy);const n=Math.floor(L/.9);const ex=long?(a[0]-d[0])/2:(a[0]-b2[0])/2,ey=long?(a[1]-d[1])/2:(a[1]-b2[1])/2;
@@ -58,6 +70,49 @@ function drawStatic(g,x0,y0,x1,y1,s){
       if(!big&&b.area>40){const t=.3+(b.hue%5)*.1,x=m1[0]+(m2[0]-m1[0])*t,y=m1[1]+(m2[1]-m1[1])*t;g.fillStyle="#7d4030";g.fillRect(x-.6,y-.6,1.2,1.2);g.strokeStyle=COL.ink;g.lineWidth=.2;g.strokeRect(x-.6,y-.6,1.2,1.2)}}
     g.restore()}
 }
+// patched tiles, moss on the shady side, and here and there a hole with the rafters showing
+function roofWear(g,p,roof,wear,b,s){const [p0,p1,p2,p3]=p,at=(u,v)=>[p0[0]*(1-u)*(1-v)+p1[0]*u*(1-v)+p2[0]*u*v+p3[0]*(1-u)*v,p0[1]*(1-u)*(1-v)+p1[1]*u*(1-v)+p2[1]*u*v+p3[1]*(1-u)*v];
+  const quad=(u,v,du,dv)=>{const a=at(u,v),b_=at(u+du,v),c=at(u+du,v+dv),d=at(u,v+dv);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b_[0],b_[1]);g.lineTo(c[0],c[1]);g.lineTo(d[0],d[1]);g.closePath()};
+  const r=mulberry(b.i*31+7);
+  const np=wear%4+(wear<30?1:0);for(let i=0;i<np;i++){const u=.08+r()*.75,v=.08+r()*.75,du=.05+r()*.1,dv=.05+r()*.09;g.fillStyle=roof[0]==="#"?shade(roof,r()<.6?-.2:.08):"rgba(0,0,0,.15)";quad(u,v,du,dv);g.fill()}
+  if(wear%5===0||wear<12){g.fillStyle="rgba(86,108,52,.38)";for(let i=0;i<2+wear%3;i++){const [x,y]=at(.1+r()*.8,.55+r()*.4);g.beginPath();g.ellipse(x,y,.6+r()*1.2,.4+r()*.8,r()*3,0,6.28);g.fill()}}
+  if(wear<5&&!b.tag&&!PLOTB.get(b.i)){const u=.25+r()*.4,v=.2+r()*.4;g.fillStyle="#1d1611";quad(u,v,.18,.22);g.fill();g.strokeStyle="#6b5236";g.lineWidth=.3;g.beginPath();for(let k=1;k<4;k++){const a=at(u+.18*k/4,v),c=at(u+.18*k/4,v+.22);g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1])}g.stroke()}}
+// Domkirken: grey stone, slate roofs, buttresses, a transept and a tall west tower with its spire
+function drawCathedral(g,b,s){const r=b.a*D2R,c=Math.cos(r),sn=Math.sin(r),L=(u,v,h=0)=>[b.x+u*c-v*sn,b.y+u*sn+v*c+h*.4];
+  const poly=(pts,fill,stroke)=>{g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke!==false){g.strokeStyle=COL.ink;g.lineWidth=Math.max(.3,.8/s);g.stroke()}};
+  const rect=(u0,u1,v0,v1,h)=>[L(u0,v0,h),L(u1,v0,h),L(u1,v1,h),L(u0,v1,h)];
+  const STONE="#b8b2a6",STONE2="#9d968a",SLATE="#4b5560",SLATE2="#5f6b77";
+  // shadows: the body, then the long shadow of the spire
+  g.fillStyle="rgba(40,30,20,.3)";const sh=(pts,h)=>pts.map(([x,y])=>[x+h*.45,y-h*.25]);
+  poly(sh(rect(-20,26,-9,9),16),"rgba(40,30,20,.3)",false);poly(sh(rect(3,14,-15,15),16),"rgba(40,30,20,.3)",false);
+  {const base=rect(-31,-19,-6,6,0),tip=L(-25,0,0);const tp=[tip[0]+68*.45,tip[1]-68*.25];g.fillStyle="rgba(40,30,20,.32)";g.beginPath();g.moveTo(base[0][0],base[0][1]);g.lineTo(base[1][0],base[1][1]);g.lineTo(tp[0],tp[1]);g.lineTo(base[3][0],base[3][1]);g.closePath();g.fill();
+    poly(sh(base,34),"rgba(40,30,20,.3)",false)}
+  // walls at ground level
+  for(const q of [rect(-20,26,-9,9),rect(3,14,-15,15)])poly(q,STONE);
+  {const apse=[];for(let k=0;k<=6;k++){const a=-Math.PI/2+k*Math.PI/6;apse.push(L(26+Math.cos(a)*6,Math.sin(a)*8))}poly(apse,STONE)}
+  // buttresses along the aisles and the transept ends
+  for(let u=-17;u<=24;u+=5.5){if(u>1&&u<16)continue;for(const v of [-1,1])poly(rect(u-.8,u+.8,v*9,v*10.8,0),STONE2)}
+  for(const u of [3.4,13.6])for(const v of [-1,1])poly(rect(u-.7,u+.7,v*15,v*16.4,0),STONE2);
+  // tall lancet windows on the south walls
+  if(s>=1){g.fillStyle="#2d3a4a";for(let u=-14.2;u<=22;u+=5.5){if(u>1&&u<16)continue;const [x,y]=L(u,-9,0);g.beginPath();g.ellipse(x,y+1.2,.55,1.4,0,0,6.28);g.fill()}}
+  // roofs: nave and chancel, then the transept across it, then the apse
+  const ridge=(u0,u1,v,h,hr)=>{poly([L(u0,-v,h),L(u1,-v,h),L(u1,0,hr),L(u0,0,hr)],SLATE);poly([L(u0,0,hr),L(u1,0,hr),L(u1,v,h),L(u0,v,h)],SLATE2)};
+  ridge(-20,26,9,15,24);
+  {const t0=3,t1=14,v=15;poly([L(t0,-v,15),L(t1,-v,15),L((t0+t1)/2,-v+5,24),L((t0+t1)/2,0,24)],SLATE);poly([L((t0+t1)/2,0,24),L((t0+t1)/2,v-5,24),L(t1,v,15),L(t0,v,15)],SLATE2);
+    poly([L(t0,-v,15),L((t0+t1)/2,-v+5,24),L((t0+t1)/2,v-5,24),L(t0,v,15)],SLATE2);poly([L(t1,-v,15),L((t0+t1)/2,-v+5,24),L((t0+t1)/2,v-5,24),L(t1,v,15)],SLATE)}
+  {const tip=L(26,0,22);for(let k=0;k<6;k++){const a0=-Math.PI/2+k*Math.PI/6,a1=a0+Math.PI/6;poly([L(26+Math.cos(a0)*6,Math.sin(a0)*8,15),L(26+Math.cos(a1)*6,Math.sin(a1)*8,15),tip],k%2?SLATE:SLATE2)}}
+  // crossing flèche
+  {const fx=8.5,b0=[L(fx-1.2,-1.2,24),L(fx+1.2,-1.2,24),L(fx+1.2,1.2,24),L(fx-1.2,1.2,24)],t=L(fx,0,40);for(let k=0;k<4;k++)poly([b0[k],b0[(k+1)%4],t],k%2?SLATE2:SLATE)}
+  // the tower: south face rising from the ground, belfry top, four pinnacles and the spire
+  const T0=-31,T1=-19,TV=6,TH=34;
+  poly([L(T0,-TV,0),L(T1,-TV,0),L(T1,-TV,TH),L(T0,-TV,TH)],STONE2);poly([L(T1,-TV,0),L(T1,TV,0),L(T1,TV,TH),L(T1,-TV,TH)],"#a8a194");
+  if(s>=1){const [x,y]=L(-25,-TV,TH*.6);g.fillStyle="#2d3a4a";g.beginPath();g.ellipse(x,y,1.3,2.6,0,0,6.28);g.fill();const [cx,cy]=L(-25,-TV,TH*.85);g.fillStyle="#e8e0cc";g.beginPath();g.arc(cx,cy,1.3,0,6.28);g.fill();g.strokeStyle=COL.ink;g.lineWidth=.3;g.stroke();
+    g.beginPath();g.moveTo(cx,cy);g.lineTo(cx,cy+.9);g.moveTo(cx,cy);g.lineTo(cx+.7,cy);g.stroke();const [dx,dy]=L(-25,-TV,0);g.fillStyle="#3a2a1c";g.beginPath();g.ellipse(dx,dy+1,1.1,1.8,0,0,6.28);g.fill()}
+  poly(rect(T0,T1,-TV,TV,TH),STONE);
+  const oct=[];for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8;oct.push(L(-25+Math.cos(a)*5,Math.sin(a)*5,TH))}const sp=L(-25,0,80);
+  for(let k=0;k<8;k++){const a=oct[k],b_=oct[(k+1)%8];poly([a,b_,sp],[SLATE,SLATE2,"#56616c","#6a7682"][(k+2)%4])}
+  for(const [u,v] of [[T0+1,-TV+1],[T1-1,-TV+1],[T1-1,TV-1],[T0+1,TV-1]]){const b0=[L(u-.9,v-.9,TH),L(u+.9,v-.9,TH),L(u+.9,v+.9,TH),L(u-.9,v+.9,TH)],t=L(u,v,TH+9);for(let k=0;k<4;k++)poly([b0[k],b0[(k+1)%4],t],k%2?STONE2:STONE)}
+  {const [x,y]=sp;g.strokeStyle="#c9a24a";g.lineWidth=.5;g.beginPath();g.moveTo(x,y);g.lineTo(x,y+2.5);g.moveTo(x-.8,y+1.7);g.lineTo(x+.8,y+1.7);g.stroke()}}
 const bH=b=>Math.min(8,3+Math.sqrt(b.area)*.22);
 function nearWaterB(b){for(const [x,y] of b.p)if(clearance(x,y-8)>0||clearance(x+8,y)>0||clearance(x-8,y)>0)return true;return false}
 let PLOTB=new Map();
@@ -81,8 +136,8 @@ function drawMap(){const need=CAM.z*DPR;let level=0;while(level<LS.length-1&&LS[
 // October: dark from about half past seven in the evening to six in the morning
 function daylight(){const h=hourOf(S.t);if(h<6||h>19.6)return 0;if(h<7.4)return (h-6)/1.4;if(h>18.1)return (19.6-h)/1.5;return 1}
 function drawWater(){const dl=daylight();ctx.fillStyle=COL.water;ctx.fillRect(0,0,VW,VH);
-  // drifting ripples
-  if(CAM.z>.5){ctx.strokeStyle=`rgba(220,235,235,${.05+.05*dl})`;ctx.lineWidth=1;const step=34,t=S.t/40;const x0=Math.floor(wx(0)/step)*step,x1=wx(VW),y0=Math.floor(wy(VH)/step)*step,y1=wy(0);
+  drawWaves();
+  if(false){ctx.strokeStyle=`rgba(220,235,235,${.05+.05*dl})`;ctx.lineWidth=1;const step=34,t=S.t/40;const x0=Math.floor(wx(0)/step)*step,x1=wx(VW),y0=Math.floor(wy(VH)/step)*step,y1=wy(0);
     ctx.beginPath();for(let x=x0;x<x1;x+=step)for(let y=y0;y<y1;y+=step){const h=((x*7+y*13)&255)/255;const ox=x+Math.sin(t*.7+h*9)*6,oy=y+Math.cos(t*.5+h*7)*4;if(clearance(ox,oy)<6)continue;const px=sx(ox),py=sy(oy),L=(4+h*5)*Math.min(2,CAM.z);ctx.moveTo(px-L,py);ctx.quadraticCurveTo(px,py-2,px+L,py)}ctx.stroke()}}
 function drawShoals(){for(const s of W.shoals){if(s.d<.15)continue;const px=sx(s.x),py=sy(s.y),r=s.r*CAM.z;if(px<-r||px>VW+r||py<-r||py>VH+r)continue;
   const n=Math.round(10+s.d*14);for(let k=0;k<n;k++){const a=k*2.4+s.ph,rr=Math.sqrt((k+.5)/n)*r,tw=Math.sin(S.t/25+k*1.7);if(tw<.2)continue;ctx.fillStyle=`rgba(225,240,245,${.25*tw*s.d})`;
@@ -267,7 +322,7 @@ function drawLighthouse(){const dark=1-daylight();if(dark<.15)return;const L=P("
 let VIG=null;
 function draw(){FRAME++;ctx.setTransform(DPR,0,0,DPR,0,0);drawWater();drawShoals();drawMap();
   for(const b of W.moor||[])drawBoat(b);for(const b of W.npcShips)drawBoat(b);for(const b of W.cutters||[])drawBoat(b);for(const b of S.boats)if(b.state!=="away")drawBoat(b);
-  drawLampPosts();drawVehicles();drawPeople();drawCopsV();drawMe();drawFx();drawSelection();drawPlaces();drawAirship();drawNight();drawCones();drawSearchlights();drawLighthouse();drawWeather();bubblesStep();drawBubbles();drawEye();drawSeaEye();
+  drawLampPosts();drawVehicles();drawPeople();drawCopsV();drawMe();drawFx();drawCloudShadows();drawSkyOverlay();drawSelection();drawPlaces();drawAirship();drawNight();drawClouds();drawCones();drawSearchlights();drawLighthouse();drawPrecip();bubblesStep();drawBubbles();drawEye();drawSeaEye();
   if(!VIG||VIG.w!==VW||VIG.h!==VH){const g=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.35,VW/2,VH/2,Math.max(VW,VH)*.75);g.addColorStop(0,"rgba(60,40,20,0)");g.addColorStop(1,"rgba(60,38,18,.38)");VIG={g,w:VW,h:VH}}ctx.fillStyle=VIG.g;ctx.fillRect(0,0,VW,VH);
   // smoke from funnels
   for(const b of S.boats.concat(W.npcShips))if(b.state!=="away"&&(Math.abs(b.v)>.4||b.state==="fish")&&rnd()<.25*Math.min(3,S.speed)){const T=BOATS[b.type];puff(b.x-Math.cos(b.h)*T.len*.08,b.y-Math.sin(b.h)*T.len*.08,T.beam*.25,T.len>25?"#5a5a5a":"#7a7a7a")}

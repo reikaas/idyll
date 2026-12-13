@@ -76,7 +76,7 @@ function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVEKEY)||"null"
 
 /* ================= START ================= */
 let last=0;
-function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;
+function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(S&&S.wx)skyStep(dt);
   if(S.started){keysStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);
     if(!S.sel&&S.me&&!S.me.aboard&&S.follow!==false){}
     if(S.follow){const s=S.sel||{k:"me"};const o=s.k==="me"?(S.me.aboard?boatById(S.me.aboard):S.me):s.k==="boat"?(boatById(s.id)||W.npcShips.find(b=>b.id===s.id)):s.k==="person"?W.people[s.id]:s.k==="veh"?W.veh.find(v=>v.id===s.id):null;if(o&&o.state!=="away"){CAM.x+=(o.x-CAM.x)*Math.min(1,dt*4);CAM.y+=(o.y-CAM.y)*Math.min(1,dt*4)}}

@@ -54,7 +54,7 @@ const TOWNR=[-750,1950,-1450,1550];const inTown=(x,y)=>x>TOWNR[0]&&x<TOWNR[1]&&y
 function homeBuildings(){const used=new Set(Object.values(W.plc).map(p=>p.b));return BLD.filter(b=>b.area>=40&&b.area<=700&&!used.has(b)&&inTown(b.x,b.y)&&b.y>-1250&&!b.tag)}
 function setupPeople(){
   RND=mulberry(4321);W.people=[];TOWNC=COMP[P("lodge").node];TOWNNODES=NODES.filter(n=>WALKOK[n.i]&&COMP[n.i]===TOWNC).map(n=>n.i);
-  const homes=homeBuildings();const shops=BLD.filter(b=>b.x>-450&&b.x<350&&b.y>-350&&b.y<420&&b.area>80);
+  const homes=homeBuildings();const shops=BLD.filter(b=>!b.gone&&!b.tag&&b.x>-450&&b.x<350&&b.y>-350&&b.y<420&&b.area>80);
   const mk=(kind,place,start,end,extra)=>{const fem=rnd()<(kind==="fisher"||kind==="dock"||kind==="yard"?.06:.5);let b=pick(homes),hn=nearestNode(b.x,b.y,false,TOWNC);for(let t=0;t<6&&(!hn||hyp(hn.x-b.x,hn.y-b.y)>80);t++){b=pick(homes);hn=nearestNode(b.x,b.y,false,TOWNC)}
     const p={id:W.people.length,name:`${pick(FIRST.slice(fem?20:0,fem?40:20))} ${pick(LASTN)}`,fem,kind,home:b.i,homeN:hn.i,x:hn.x,y:hn.y,state:"in",where:"home",
       job:{kind,place,start,end},atN:hn.i,skill:1+Math.floor(rnd()*3),wage:3+Math.floor(rnd()*3),path:null,pi:0,off:Math.floor(rnd()*50)-20,emp:null,next:0,lane:rnd()<.5?-1:1,spd:.85+rnd()*.35,eve:null};

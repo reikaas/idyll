@@ -1,6 +1,6 @@
 /* ================= SNEAKING: vision cones, detection, doors and locks ================= */
 const CONE={day:{r:34,a:62},night:{r:22,a:48}};
-function exposure(m){if(m.inside||m.aboard||m.sleeping)return 0;const night=daylight()<.5;let e=night?(nearLamp(m.x,m.y)?1:.38):1;
+function exposure(m){if(m.inside||m.aboard||m.sleeping)return 0;const night=daylight()<.5;let e=night?(nearLamp(m.x,m.y)?1:.38):1;if(W.sky)e*=(1-W.sky.fog*.45)*(1-W.sky.rain*.2);
   for(const c of COPS)if(c.state!=="in"&&c.state!=="home"&&hyp(c.x-m.x,c.y-m.y)<10)e=1;
   if(m.sneak)e*=.5;if(m.moving&&!m.sneak&&(m.chased||KEYS.has("ShiftLeft")||KEYS.has("ShiftRight")))e*=1.3;if(m.hood)e*=.8;return e}
 function inCone(c,x,y){const night=daylight()<.5,K=night?CONE.night:CONE.day,dx=x-c.x,dy=y-c.y,d=hyp(dx,dy);if(d>K.r*1.6)return 0;

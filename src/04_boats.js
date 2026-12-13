@@ -166,7 +166,7 @@ function hireTo(p,role,owner){owner=owner||"you";p.emp=owner;p.kind=role.kind===
   if(owner==="you")S.hires[p.id]=role;else{const bz=role.biz&&S.biz[role.biz];if(bz)bz.workers.push(p.id)}
   if(p.state==="aboard"){const b=boatById(p.boat);if(b)b.crew=Math.max(0,b.crew-1);p.state="in"}p.next=0}
 function fire(p){delete S.hires[p.id];if(p.state==="aboard"){const b=boatById(p.boat);if(b)b.crew=Math.max(0,b.crew-1)}p.emp=null;p.kind="seeker";p.boat=null;p.job={kind:"seeker",place:null,start:0,end:0};p.state="in";p.next=0}
-function rollWeather(){const r=rnd();const w=r<.55?"fair":r<.85?"fresh":"gale";S.wx={w,wind:w==="fair"?3+rnd()*4:w==="fresh"?8+rnd()*5:15+rnd()*7,dir:180+rnd()*120}
+function rollWeather(){const r=rnd();const w=r<.55?"fair":r<.85?"fresh":"gale";S.wx={w,wind:w==="fair"?3+rnd()*4:w==="fresh"?8+rnd()*5:15+rnd()*7,dir:180+rnd()*120};S.wx.sky=skyFor(w)
   if(w==="gale")note("A gale is blowing in from the Skagerrak. Small boats stay home today.","bad")}
 
 /* ================= THE CLOCK ================= */

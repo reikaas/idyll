@@ -37,7 +37,7 @@ function audioStep(dt){if(!AU.ctx||!S.started)return;const C=AU.ctx,t=C.currentT
   const zoomF=clamp(CAM.z/3,.3,1),m=S.me,inside=m&&(m.inside||m.sleeping||m.working&&!m.aboard);
   const set=(g,v)=>g.g.gain.setTargetAtTime(AU.muted?0:v,t,.4);
   set(AU.waves,(.05+.13*water)*(1+Math.sin(t*.37)*.3+Math.sin(t*.11)*.2)*(inside?.3:1));
-  set(AU.wind,clamp(S.wx.wind/22,0,1)*.12*(1+Math.sin(t*.8)*.4)*(inside?.2:1));
+  set(AU.wind,(clamp(S.wx.wind/22,0,1)*.12+(W.sky?W.sky.rain*.08:0))*(1+Math.sin(t*.8)*.4)*(inside?.2:1));
   const town=m&&inTown(CAM.x,CAM.y)?1:0;set(AU.town,town*zoomF*(day>.5?.05:.015)*(1-water)*(inside?.2:1));set(AU.inside,inside?.05:0);
   if(!AU.muted){
     // footsteps

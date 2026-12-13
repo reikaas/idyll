@@ -18,11 +18,11 @@ Items marked *(suggested)* were added by Claude and can be dropped.
 Also fixed in step 1: sea pathfinding had a rounding bug that made searches run 400 000 steps and fail (boats stuck, game stalling); it now finds a 10 km route in tens of milliseconds and impossible trips fail instantly.
 
 ## Step 2 — Graphics pass
-- [ ] Moving ocean waves
-- [ ] Weather system: clouds and their shadows, rain, snow, fog
-- [ ] Buildings with wear: crooked roofs, patched tiles, moss, missing planks
-- [ ] Domkirken drawn as the iconic cathedral (spire, nave, buttresses)
-- [ ] Softer forest edge
+- [x] Moving ocean waves
+- [x] Weather system: clouds and their shadows, rain, snow, fog
+- [x] Buildings with wear: crooked roofs, patched tiles, moss, missing planks
+- [x] Domkirken drawn as the iconic cathedral (spire, nave, buttresses)
+- [x] Softer forest edge
 
 ## Step 3 — UI overhaul (Beyond the Veil style)
 - [ ] Character portrait in the top-left with health/energy

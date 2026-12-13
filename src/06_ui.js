@@ -9,7 +9,7 @@ const ACT={};let actN=0;const btn=(label,f,cls,dis)=>{const k="a"+(actN++);ACT[k
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const f=ACT[b.dataset.a];if(f){e.stopPropagation();f();UI.refresh(true)}});
 const UI={
   open:null,
-  top(){$("#clock").innerHTML=`<b>${clockStr(S.t)}</b><span>${dateStr(S.t).replace(/^(\w{3})\w*/,"$1").replace(/ \d{4}$/,"")} · ${{fair:"fair",fresh:"breezy",gale:"gale"}[S.wx.w]}</span>`;
+  top(){$("#clock").innerHTML=`<b>${clockStr(S.t)}</b><span>${dateStr(S.t).replace(/^(\w{3})\w*/,"$1").replace(/ \d{4}$/,"")} · ${WXN()}</span>`;
     $("#purse").innerHTML=`<b class="${S.money<0?"neg":""}">${S.money<100?S.money.toFixed(2).replace(/\.00$/,"")+" kr":kr(S.money)}</b><span>${S.me?(S.me.job?JOBS[S.me.job].n:"out of work")+` · ⚡${Math.round(S.me.energy)}%`+(S.me.heat>0?` · <b style="color:#9c3424;display:inline;font-size:10.5px">heat ${Math.round(S.me.heat)}</b>`:""):""}${S.title?" · "+TITLES[S.title].n:""}</span>`;
     document.querySelectorAll("#speeds button").forEach(b=>b.classList.toggle("on",+b.dataset.s===S.speed))},
   refresh(force){if(!force&&performance.now()-(UI.lastR||0)<400)return;UI.lastR=performance.now();actN=0;for(const k in ACT)delete ACT[k];UI.top();UI.panel();if(UI.open)UI.modal(UI.open,true);UI.obj()},

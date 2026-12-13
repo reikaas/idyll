@@ -119,7 +119,11 @@ ROADS.tr=(ROADS.tr||[]).concat(CUSTOM.roads.map(r=>r.map(p=>[p[0],p[1]])));for(c
 const BLD=[];{const b=WD.bld;for(let i=0;i<b.length;i+=5){const [x,y,w,h,a]=b.slice(i,i+5);const r=a*D2R,c=Math.cos(r),s=Math.sin(r);
   BLD.push({i:BLD.length,x,y,w,h,a,area:w*h,p:[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([u,v])=>[x+u*c-v*s,y+u*s+v*c]),hue:((x*73856093)^(y*19349663))>>>0})}}
 for(const c of CUSTOM.bld)if(c[5]){const b=BLD.find(b=>b.x===c[0]&&b.y===c[1]);if(b)b.tag=c[5]}
-const BCELL=60,BGRID=new Map();for(const b of BLD){const k=Math.floor(b.x/BCELL)+","+Math.floor(b.y/BCELL);(BGRID.get(k)||BGRID.set(k,[]).get(k)).push(b)}
+// Domkirken (1885): a neo-gothic cathedral fills its block by Torvet, tower to the south-west
+{const cx=72,cy=136,w=62,h=24,a=46.5,r=a*D2R,c=Math.cos(r),s=Math.sin(r),inside=(x,y)=>{const u=(x-cx)*c+(y-cy)*s,v=-(x-cx)*s+(y-cy)*c;return Math.abs(u)<w/2+3&&Math.abs(v)<h/2+5};
+  let ch=null;for(const b of BLD)if(inside(b.x,b.y)||b.p.filter(([x,y])=>inside(x,y)).length>=2){if(!ch)ch=b;else b.gone=true}
+  if(ch)Object.assign(ch,{x:cx,y:cy,w,h,a,area:w*h,tag:"church",p:[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([u,v])=>[cx+u*c-v*s,cy+u*s+v*c])})}
+const BCELL=60,BGRID=new Map();for(const b of BLD){if(b.gone)continue;const k=Math.floor(b.x/BCELL)+","+Math.floor(b.y/BCELL);(BGRID.get(k)||BGRID.set(k,[]).get(k)).push(b)}
 function bldNear(x,y,r){const out=[];const c0=Math.floor((x-r)/BCELL),c1=Math.floor((x+r)/BCELL),d0=Math.floor((y-r)/BCELL),d1=Math.floor((y+r)/BCELL);
   for(let i=c0;i<=c1;i++)for(let j=d0;j<=d1;j++){const g=BGRID.get(i+","+j);if(g)for(const b of g)if(hyp(b.x-x,b.y-y)<r)out.push(b)}return out}
 function inPoly(p,x,y){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
@@ -388,7 +392,7 @@ const TOWNR=[-750,1950,-1450,1550];const inTown=(x,y)=>x>TOWNR[0]&&x<TOWNR[1]&&y
 function homeBuildings(){const used=new Set(Object.values(W.plc).map(p=>p.b));return BLD.filter(b=>b.area>=40&&b.area<=700&&!used.has(b)&&inTown(b.x,b.y)&&b.y>-1250&&!b.tag)}
 function setupPeople(){
   RND=mulberry(4321);W.people=[];TOWNC=COMP[P("lodge").node];TOWNNODES=NODES.filter(n=>WALKOK[n.i]&&COMP[n.i]===TOWNC).map(n=>n.i);
-  const homes=homeBuildings();const shops=BLD.filter(b=>b.x>-450&&b.x<350&&b.y>-350&&b.y<420&&b.area>80);
+  const homes=homeBuildings();const shops=BLD.filter(b=>!b.gone&&!b.tag&&b.x>-450&&b.x<350&&b.y>-350&&b.y<420&&b.area>80);
   const mk=(kind,place,start,end,extra)=>{const fem=rnd()<(kind==="fisher"||kind==="dock"||kind==="yard"?.06:.5);let b=pick(homes),hn=nearestNode(b.x,b.y,false,TOWNC);for(let t=0;t<6&&(!hn||hyp(hn.x-b.x,hn.y-b.y)>80);t++){b=pick(homes);hn=nearestNode(b.x,b.y,false,TOWNC)}
     const p={id:W.people.length,name:`${pick(FIRST.slice(fem?20:0,fem?40:20))} ${pick(LASTN)}`,fem,kind,home:b.i,homeN:hn.i,x:hn.x,y:hn.y,state:"in",where:"home",
       job:{kind,place,start,end},atN:hn.i,skill:1+Math.floor(rnd()*3),wage:3+Math.floor(rnd()*3),path:null,pi:0,off:Math.floor(rnd()*50)-20,emp:null,next:0,lane:rnd()<.5?-1:1,spd:.85+rnd()*.35,eve:null};
@@ -683,7 +687,7 @@ function hireTo(p,role,owner){owner=owner||"you";p.emp=owner;p.kind=role.kind===
   if(owner==="you")S.hires[p.id]=role;else{const bz=role.biz&&S.biz[role.biz];if(bz)bz.workers.push(p.id)}
   if(p.state==="aboard"){const b=boatById(p.boat);if(b)b.crew=Math.max(0,b.crew-1);p.state="in"}p.next=0}
 function fire(p){delete S.hires[p.id];if(p.state==="aboard"){const b=boatById(p.boat);if(b)b.crew=Math.max(0,b.crew-1)}p.emp=null;p.kind="seeker";p.boat=null;p.job={kind:"seeker",place:null,start:0,end:0};p.state="in";p.next=0}
-function rollWeather(){const r=rnd();const w=r<.55?"fair":r<.85?"fresh":"gale";S.wx={w,wind:w==="fair"?3+rnd()*4:w==="fresh"?8+rnd()*5:15+rnd()*7,dir:180+rnd()*120}
+function rollWeather(){const r=rnd();const w=r<.55?"fair":r<.85?"fresh":"gale";S.wx={w,wind:w==="fair"?3+rnd()*4:w==="fresh"?8+rnd()*5:15+rnd()*7,dir:180+rnd()*120};S.wx.sky=skyFor(w)
   if(w==="gale")note("A gale is blowing in from the Skagerrak. Small boats stay home today.","bad")}
 
 /* ================= THE CLOCK ================= */
@@ -726,8 +730,14 @@ function drawStatic(g,x0,y0,x1,y1,s){
   for(const k of ["res","ind","civic","grass","sand","rock","wood","lake"]){if(!CLS[k])continue;g.fillStyle=COL[k];g.beginPath();for(const p of CLS[k])if(vis(p))tracePoly(g,p);g.fill()}
   // the inland forest: soft blobs, with tree crowns when close enough
   {const fi0=Math.max(0,Math.floor((x0-X0)/FR)-1),fi1=Math.min(FW-1,Math.floor((x1-X0)/FR)+1),fj0=Math.max(0,Math.floor((Y1-y1)/FR)-1),fj1=Math.min(FH-1,Math.floor((Y1-y0)/FR)+1);
-    g.fillStyle="#5d7650";g.beginPath();for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]){const x=X0+(i+.5)*FR,y=Y1-(j+.5)*FR;g.moveTo(x+15,y);g.arc(x,y,15,0,6.28)}g.fill();
-    if(s>=.9){const T=[];for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i])for(let k=0;k<3;k++){const h=((i*73856093)^(j*19349663)^(k*83492791))>>>0;T.push([X0+i*FR+(h%997)/997*FR,Y1-j*FR-((h>>10)%991)/991*FR,3.2+(h%5),h])}
+    const fo=(i,j)=>i>=0&&j>=0&&i<FW&&j<FH&&FOREST[j*FW+i],edge=(i,j)=>!fo(i-1,j)||!fo(i+1,j)||!fo(i,j-1)||!fo(i,j+1);
+    // a soft halo of scrub and young trees where the forest gives way to fields
+    for(const [r,c] of [[24,"rgba(93,118,80,.16)"],[19,"rgba(93,118,80,.26)"]]){g.fillStyle=c;g.beginPath();for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]&&edge(i,j)){const h=((i*2654435761)^(j*40503))>>>0,x=X0+(i+.5)*FR+(h%9-4),y=Y1-(j+.5)*FR+((h>>5)%9-4);g.moveTo(x+r,y);g.arc(x,y,r,0,6.28)}g.fill()}
+    g.fillStyle="#5d7650";g.beginPath();for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]){const e=edge(i,j),h=((i*2654435761)^(j*40503))>>>0,r=e?10+h%4:15,x=X0+(i+.5)*FR+(e?(h%11-5):0),y=Y1-(j+.5)*FR+(e?((h>>6)%11-5):0);g.moveTo(x+r,y);g.arc(x,y,r,0,6.28)}g.fill();
+    if(s>=.9){const T=[];for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]){for(let k=0;k<3;k++){const h=((i*73856093)^(j*19349663)^(k*83492791))>>>0;T.push([X0+i*FR+(h%997)/997*FR,Y1-j*FR-((h>>10)%991)/991*FR,3.2+(h%5),h])}
+        // stray trees and bushes spilling out past the edge
+        if(edge(i,j))for(const [di,dj] of [[-1,0],[1,0],[0,-1],[0,1]])if(!fo(i+di,j+dj))for(let k=0;k<3;k++){const h=((i*92821)^(j*68917)^((k+di*3+dj*7+20)*83492791))>>>0,d=(h%1000)/1000;if(d>.7)continue;
+          const x=X0+(i+.5)*FR+di*FR*(.45+d*.7)+((h>>11)%13-6),y=Y1-(j+.5)*FR-dj*FR*(.45+d*.7)+((h>>15)%13-6);if(isWater(x,y)||bldAt(x,y))continue;T.push([x,y,(1.6+(h%3))*(1-d*.5),h])}}
       T.sort((a,b)=>b[1]-a[1]);
       g.fillStyle="rgba(25,35,20,.35)";g.beginPath();for(const [x,y,r] of T){g.moveTo(x+r+1.2,y-1.2);g.arc(x+1.2,y-1.2,r,0,6.28)}g.fill();
       for(const [x,y,r,h] of T){g.fillStyle=["#3e5a3a","#46633e","#355236","#4d6a40"][h%4];g.beginPath();g.arc(x,y,r,0,6.28);g.fill();if(s>=2){g.strokeStyle="rgba(20,18,10,.6)";g.lineWidth=.25;g.stroke()}
@@ -748,16 +758,22 @@ function drawStatic(g,x0,y0,x1,y1,s){
   // Sørlandet houses: white-painted wooden walls, red tile roofs, drawn slightly from the south
   bl.sort((a,b)=>b.y-a.y);
   g.fillStyle="rgba(40,30,20,.28)";g.beginPath();for(const b of bl){const hgt=bH(b);g.moveTo(b.p[0][0]+hgt*.45,b.p[0][1]-hgt*.25);for(let i=1;i<4;i++)g.lineTo(b.p[i][0]+hgt*.45,b.p[i][1]-hgt*.25);g.closePath()}g.fill();
-  for(const b of bl){const pl=PLOTB.get(b.i),hgt=bH(b),off=hgt*.32,big=b.area>900,boat=!big&&b.area<320&&clearance(b.x,b.y-6)<14&&clearance(b.x,b.y-6)>=0&&nearWaterB(b);
+  for(const b of bl){if(b.tag==="church"){drawCathedral(g,b,s);continue}const pl=PLOTB.get(b.i),hgt=bH(b),off=hgt*.32,wear=((b.i*2654435761)>>>0)%100,big=b.area>900,boat=!big&&b.area<320&&clearance(b.x,b.y-6)<14&&clearance(b.x,b.y-6)>=0&&nearWaterB(b);
     let wall=pl?pl:big?"#d9d2c4":boat?"#9b3b26":(b.hue%11===0?"#e9cf86":b.hue%13===0?"#a9c3c8":"#f4f0e6");
     let roof=COL.roof[b.hue%6];if(big)roof=["#5b6a6e","#6b5a52","#4e5a5e"][b.hue%3];if(boat)roof="#2f2a29";
+    if(wear<5&&!pl&&!b.tag&&!big){wall=shade(wall,-.18);roof=shade(roof,-.2)}else if(wear%7===0&&!pl&&wall[0]==="#")wall=shade(wall,-.07);
     if(b.tag==="lodge"){wall="#4a4038";roof="#4f7f6a"}else if(b.tag==="tower"){wall="#8f877a";roof="#3a3530"}else if(b.tag==="boathouse"||b.tag==="landing"){wall="#2f2a26";roof="#4a3a2c"}
     g.fillStyle=wall;g.beginPath();tracePoly(g,b.p);g.fill();g.strokeStyle=COL.ink;g.lineWidth=Math.max(.35,.9/s);g.stroke();
     // windows on the south face
     if(s>=2&&!big){let lo=0;for(let k=1;k<4;k++)if(b.p[k][1]<b.p[lo][1])lo=k;const a=b.p[lo],c=b.p[(lo+1)%4][1]<b.p[(lo+3)%4][1]?b.p[(lo+1)%4]:b.p[(lo+3)%4];const L=hyp(c[0]-a[0],c[1]-a[1]),n=Math.floor(L/3.2);
-      g.fillStyle="#2b3a44";for(let k=1;k<n;k++){const t=k/n,x=a[0]+(c[0]-a[0])*t,y=a[1]+(c[1]-a[1])*t;g.fillRect(x-.5,y+off*.25,1,Math.min(1.4,off*.45))}}
-    g.save();g.translate(0,off);g.fillStyle=roof;g.beginPath();tracePoly(g,b.p);g.fill();g.strokeStyle=COL.ink;g.lineWidth=Math.max(.35,.9/s);g.stroke();
-    if(s>=1){const [a,b2,c2,d]=b.p,long=b.w>=b.h;const m1=long?[(a[0]+d[0])/2,(a[1]+d[1])/2]:[(a[0]+b2[0])/2,(a[1]+b2[1])/2],m2=long?[(b2[0]+c2[0])/2,(b2[1]+c2[1])/2]:[(d[0]+c2[0])/2,(d[1]+c2[1])/2];
+      g.fillStyle=wear<5&&!pl?"#6b5236":"#2b3a44";for(let k=1;k<n;k++){const t=k/n,x=a[0]+(c[0]-a[0])*t,y=a[1]+(c[1]-a[1])*t;g.fillRect(x-.5,y+off*.25,1,Math.min(1.4,off*.45))}
+      // weather streaks and peeling paint under the windows
+      if(wear%3===0){g.strokeStyle="rgba(70,58,44,.22)";g.lineWidth=.25;g.beginPath();for(let k=1;k<n;k+=2){const t=k/n+.04,x=a[0]+(c[0]-a[0])*t,y=a[1]+(c[1]-a[1])*t;g.moveTo(x,y+off*.25);g.lineTo(x+.1,y-.1)}g.stroke()}}
+    // old roofs sag and sit a little crooked on their walls
+    const rp=wear<22&&!big?b.p.map(([x,y],k)=>{const h=((b.i+k*7919)*2654435761)>>>0;return [x+((h%100)/100-.5)*.9,y+(((h>>8)%100)/100-.5)*.9]}):b.p;
+    g.save();g.translate(0,off);g.fillStyle=roof;g.beginPath();tracePoly(g,rp);g.fill();g.strokeStyle=COL.ink;g.lineWidth=Math.max(.35,.9/s);g.stroke();
+    if(s>=2&&!big)roofWear(g,rp,roof,wear,b,s);
+    if(s>=1){const [a,b2,c2,d]=rp,long=b.w>=b.h;const m1=long?[(a[0]+d[0])/2,(a[1]+d[1])/2]:[(a[0]+b2[0])/2,(a[1]+b2[1])/2],m2=long?[(b2[0]+c2[0])/2,(b2[1]+c2[1])/2]:[(d[0]+c2[0])/2,(d[1]+c2[1])/2];
       g.fillStyle="rgba(255,235,200,.16)";g.beginPath();if(long){g.moveTo(a[0],a[1]);g.lineTo(b2[0],b2[1]);g.lineTo(m2[0],m2[1]);g.lineTo(m1[0],m1[1])}else{g.moveTo(a[0],a[1]);g.lineTo(d[0],d[1]);g.lineTo(m2[0],m2[1]);g.lineTo(m1[0],m1[1])}g.closePath();g.fill();
       // tile courses across the roof
       if(s>=2&&!big){g.strokeStyle="rgba(40,15,8,.28)";g.lineWidth=.18;const ux=(m2[0]-m1[0]),uy=(m2[1]-m1[1]),L=hyp(ux,uy);const n=Math.floor(L/.9);const ex=long?(a[0]-d[0])/2:(a[0]-b2[0])/2,ey=long?(a[1]-d[1])/2:(a[1]-b2[1])/2;
@@ -767,6 +783,49 @@ function drawStatic(g,x0,y0,x1,y1,s){
       if(!big&&b.area>40){const t=.3+(b.hue%5)*.1,x=m1[0]+(m2[0]-m1[0])*t,y=m1[1]+(m2[1]-m1[1])*t;g.fillStyle="#7d4030";g.fillRect(x-.6,y-.6,1.2,1.2);g.strokeStyle=COL.ink;g.lineWidth=.2;g.strokeRect(x-.6,y-.6,1.2,1.2)}}
     g.restore()}
 }
+// patched tiles, moss on the shady side, and here and there a hole with the rafters showing
+function roofWear(g,p,roof,wear,b,s){const [p0,p1,p2,p3]=p,at=(u,v)=>[p0[0]*(1-u)*(1-v)+p1[0]*u*(1-v)+p2[0]*u*v+p3[0]*(1-u)*v,p0[1]*(1-u)*(1-v)+p1[1]*u*(1-v)+p2[1]*u*v+p3[1]*(1-u)*v];
+  const quad=(u,v,du,dv)=>{const a=at(u,v),b_=at(u+du,v),c=at(u+du,v+dv),d=at(u,v+dv);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b_[0],b_[1]);g.lineTo(c[0],c[1]);g.lineTo(d[0],d[1]);g.closePath()};
+  const r=mulberry(b.i*31+7);
+  const np=wear%4+(wear<30?1:0);for(let i=0;i<np;i++){const u=.08+r()*.75,v=.08+r()*.75,du=.05+r()*.1,dv=.05+r()*.09;g.fillStyle=roof[0]==="#"?shade(roof,r()<.6?-.2:.08):"rgba(0,0,0,.15)";quad(u,v,du,dv);g.fill()}
+  if(wear%5===0||wear<12){g.fillStyle="rgba(86,108,52,.38)";for(let i=0;i<2+wear%3;i++){const [x,y]=at(.1+r()*.8,.55+r()*.4);g.beginPath();g.ellipse(x,y,.6+r()*1.2,.4+r()*.8,r()*3,0,6.28);g.fill()}}
+  if(wear<5&&!b.tag&&!PLOTB.get(b.i)){const u=.25+r()*.4,v=.2+r()*.4;g.fillStyle="#1d1611";quad(u,v,.18,.22);g.fill();g.strokeStyle="#6b5236";g.lineWidth=.3;g.beginPath();for(let k=1;k<4;k++){const a=at(u+.18*k/4,v),c=at(u+.18*k/4,v+.22);g.moveTo(a[0],a[1]);g.lineTo(c[0],c[1])}g.stroke()}}
+// Domkirken: grey stone, slate roofs, buttresses, a transept and a tall west tower with its spire
+function drawCathedral(g,b,s){const r=b.a*D2R,c=Math.cos(r),sn=Math.sin(r),L=(u,v,h=0)=>[b.x+u*c-v*sn,b.y+u*sn+v*c+h*.4];
+  const poly=(pts,fill,stroke)=>{g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke!==false){g.strokeStyle=COL.ink;g.lineWidth=Math.max(.3,.8/s);g.stroke()}};
+  const rect=(u0,u1,v0,v1,h)=>[L(u0,v0,h),L(u1,v0,h),L(u1,v1,h),L(u0,v1,h)];
+  const STONE="#b8b2a6",STONE2="#9d968a",SLATE="#4b5560",SLATE2="#5f6b77";
+  // shadows: the body, then the long shadow of the spire
+  g.fillStyle="rgba(40,30,20,.3)";const sh=(pts,h)=>pts.map(([x,y])=>[x+h*.45,y-h*.25]);
+  poly(sh(rect(-20,26,-9,9),16),"rgba(40,30,20,.3)",false);poly(sh(rect(3,14,-15,15),16),"rgba(40,30,20,.3)",false);
+  {const base=rect(-31,-19,-6,6,0),tip=L(-25,0,0);const tp=[tip[0]+68*.45,tip[1]-68*.25];g.fillStyle="rgba(40,30,20,.32)";g.beginPath();g.moveTo(base[0][0],base[0][1]);g.lineTo(base[1][0],base[1][1]);g.lineTo(tp[0],tp[1]);g.lineTo(base[3][0],base[3][1]);g.closePath();g.fill();
+    poly(sh(base,34),"rgba(40,30,20,.3)",false)}
+  // walls at ground level
+  for(const q of [rect(-20,26,-9,9),rect(3,14,-15,15)])poly(q,STONE);
+  {const apse=[];for(let k=0;k<=6;k++){const a=-Math.PI/2+k*Math.PI/6;apse.push(L(26+Math.cos(a)*6,Math.sin(a)*8))}poly(apse,STONE)}
+  // buttresses along the aisles and the transept ends
+  for(let u=-17;u<=24;u+=5.5){if(u>1&&u<16)continue;for(const v of [-1,1])poly(rect(u-.8,u+.8,v*9,v*10.8,0),STONE2)}
+  for(const u of [3.4,13.6])for(const v of [-1,1])poly(rect(u-.7,u+.7,v*15,v*16.4,0),STONE2);
+  // tall lancet windows on the south walls
+  if(s>=1){g.fillStyle="#2d3a4a";for(let u=-14.2;u<=22;u+=5.5){if(u>1&&u<16)continue;const [x,y]=L(u,-9,0);g.beginPath();g.ellipse(x,y+1.2,.55,1.4,0,0,6.28);g.fill()}}
+  // roofs: nave and chancel, then the transept across it, then the apse
+  const ridge=(u0,u1,v,h,hr)=>{poly([L(u0,-v,h),L(u1,-v,h),L(u1,0,hr),L(u0,0,hr)],SLATE);poly([L(u0,0,hr),L(u1,0,hr),L(u1,v,h),L(u0,v,h)],SLATE2)};
+  ridge(-20,26,9,15,24);
+  {const t0=3,t1=14,v=15;poly([L(t0,-v,15),L(t1,-v,15),L((t0+t1)/2,-v+5,24),L((t0+t1)/2,0,24)],SLATE);poly([L((t0+t1)/2,0,24),L((t0+t1)/2,v-5,24),L(t1,v,15),L(t0,v,15)],SLATE2);
+    poly([L(t0,-v,15),L((t0+t1)/2,-v+5,24),L((t0+t1)/2,v-5,24),L(t0,v,15)],SLATE2);poly([L(t1,-v,15),L((t0+t1)/2,-v+5,24),L((t0+t1)/2,v-5,24),L(t1,v,15)],SLATE)}
+  {const tip=L(26,0,22);for(let k=0;k<6;k++){const a0=-Math.PI/2+k*Math.PI/6,a1=a0+Math.PI/6;poly([L(26+Math.cos(a0)*6,Math.sin(a0)*8,15),L(26+Math.cos(a1)*6,Math.sin(a1)*8,15),tip],k%2?SLATE:SLATE2)}}
+  // crossing flèche
+  {const fx=8.5,b0=[L(fx-1.2,-1.2,24),L(fx+1.2,-1.2,24),L(fx+1.2,1.2,24),L(fx-1.2,1.2,24)],t=L(fx,0,40);for(let k=0;k<4;k++)poly([b0[k],b0[(k+1)%4],t],k%2?SLATE2:SLATE)}
+  // the tower: south face rising from the ground, belfry top, four pinnacles and the spire
+  const T0=-31,T1=-19,TV=6,TH=34;
+  poly([L(T0,-TV,0),L(T1,-TV,0),L(T1,-TV,TH),L(T0,-TV,TH)],STONE2);poly([L(T1,-TV,0),L(T1,TV,0),L(T1,TV,TH),L(T1,-TV,TH)],"#a8a194");
+  if(s>=1){const [x,y]=L(-25,-TV,TH*.6);g.fillStyle="#2d3a4a";g.beginPath();g.ellipse(x,y,1.3,2.6,0,0,6.28);g.fill();const [cx,cy]=L(-25,-TV,TH*.85);g.fillStyle="#e8e0cc";g.beginPath();g.arc(cx,cy,1.3,0,6.28);g.fill();g.strokeStyle=COL.ink;g.lineWidth=.3;g.stroke();
+    g.beginPath();g.moveTo(cx,cy);g.lineTo(cx,cy+.9);g.moveTo(cx,cy);g.lineTo(cx+.7,cy);g.stroke();const [dx,dy]=L(-25,-TV,0);g.fillStyle="#3a2a1c";g.beginPath();g.ellipse(dx,dy+1,1.1,1.8,0,0,6.28);g.fill()}
+  poly(rect(T0,T1,-TV,TV,TH),STONE);
+  const oct=[];for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8;oct.push(L(-25+Math.cos(a)*5,Math.sin(a)*5,TH))}const sp=L(-25,0,80);
+  for(let k=0;k<8;k++){const a=oct[k],b_=oct[(k+1)%8];poly([a,b_,sp],[SLATE,SLATE2,"#56616c","#6a7682"][(k+2)%4])}
+  for(const [u,v] of [[T0+1,-TV+1],[T1-1,-TV+1],[T1-1,TV-1],[T0+1,TV-1]]){const b0=[L(u-.9,v-.9,TH),L(u+.9,v-.9,TH),L(u+.9,v+.9,TH),L(u-.9,v+.9,TH)],t=L(u,v,TH+9);for(let k=0;k<4;k++)poly([b0[k],b0[(k+1)%4],t],k%2?STONE2:STONE)}
+  {const [x,y]=sp;g.strokeStyle="#c9a24a";g.lineWidth=.5;g.beginPath();g.moveTo(x,y);g.lineTo(x,y+2.5);g.moveTo(x-.8,y+1.7);g.lineTo(x+.8,y+1.7);g.stroke()}}
 const bH=b=>Math.min(8,3+Math.sqrt(b.area)*.22);
 function nearWaterB(b){for(const [x,y] of b.p)if(clearance(x,y-8)>0||clearance(x+8,y)>0||clearance(x-8,y)>0)return true;return false}
 let PLOTB=new Map();
@@ -790,8 +849,8 @@ function drawMap(){const need=CAM.z*DPR;let level=0;while(level<LS.length-1&&LS[
 // October: dark from about half past seven in the evening to six in the morning
 function daylight(){const h=hourOf(S.t);if(h<6||h>19.6)return 0;if(h<7.4)return (h-6)/1.4;if(h>18.1)return (19.6-h)/1.5;return 1}
 function drawWater(){const dl=daylight();ctx.fillStyle=COL.water;ctx.fillRect(0,0,VW,VH);
-  // drifting ripples
-  if(CAM.z>.5){ctx.strokeStyle=`rgba(220,235,235,${.05+.05*dl})`;ctx.lineWidth=1;const step=34,t=S.t/40;const x0=Math.floor(wx(0)/step)*step,x1=wx(VW),y0=Math.floor(wy(VH)/step)*step,y1=wy(0);
+  drawWaves();
+  if(false){ctx.strokeStyle=`rgba(220,235,235,${.05+.05*dl})`;ctx.lineWidth=1;const step=34,t=S.t/40;const x0=Math.floor(wx(0)/step)*step,x1=wx(VW),y0=Math.floor(wy(VH)/step)*step,y1=wy(0);
     ctx.beginPath();for(let x=x0;x<x1;x+=step)for(let y=y0;y<y1;y+=step){const h=((x*7+y*13)&255)/255;const ox=x+Math.sin(t*.7+h*9)*6,oy=y+Math.cos(t*.5+h*7)*4;if(clearance(ox,oy)<6)continue;const px=sx(ox),py=sy(oy),L=(4+h*5)*Math.min(2,CAM.z);ctx.moveTo(px-L,py);ctx.quadraticCurveTo(px,py-2,px+L,py)}ctx.stroke()}}
 function drawShoals(){for(const s of W.shoals){if(s.d<.15)continue;const px=sx(s.x),py=sy(s.y),r=s.r*CAM.z;if(px<-r||px>VW+r||py<-r||py>VH+r)continue;
   const n=Math.round(10+s.d*14);for(let k=0;k<n;k++){const a=k*2.4+s.ph,rr=Math.sqrt((k+.5)/n)*r,tw=Math.sin(S.t/25+k*1.7);if(tw<.2)continue;ctx.fillStyle=`rgba(225,240,245,${.25*tw*s.d})`;
@@ -976,7 +1035,7 @@ function drawLighthouse(){const dark=1-daylight();if(dark<.15)return;const L=P("
 let VIG=null;
 function draw(){FRAME++;ctx.setTransform(DPR,0,0,DPR,0,0);drawWater();drawShoals();drawMap();
   for(const b of W.moor||[])drawBoat(b);for(const b of W.npcShips)drawBoat(b);for(const b of W.cutters||[])drawBoat(b);for(const b of S.boats)if(b.state!=="away")drawBoat(b);
-  drawLampPosts();drawVehicles();drawPeople();drawCopsV();drawMe();drawFx();drawSelection();drawPlaces();drawAirship();drawNight();drawCones();drawSearchlights();drawLighthouse();drawWeather();bubblesStep();drawBubbles();drawEye();drawSeaEye();
+  drawLampPosts();drawVehicles();drawPeople();drawCopsV();drawMe();drawFx();drawCloudShadows();drawSkyOverlay();drawSelection();drawPlaces();drawAirship();drawNight();drawClouds();drawCones();drawSearchlights();drawLighthouse();drawPrecip();bubblesStep();drawBubbles();drawEye();drawSeaEye();
   if(!VIG||VIG.w!==VW||VIG.h!==VH){const g=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.35,VW/2,VH/2,Math.max(VW,VH)*.75);g.addColorStop(0,"rgba(60,40,20,0)");g.addColorStop(1,"rgba(60,38,18,.38)");VIG={g,w:VW,h:VH}}ctx.fillStyle=VIG.g;ctx.fillRect(0,0,VW,VH);
   // smoke from funnels
   for(const b of S.boats.concat(W.npcShips))if(b.state!=="away"&&(Math.abs(b.v)>.4||b.state==="fish")&&rnd()<.25*Math.min(3,S.speed)){const T=BOATS[b.type];puff(b.x-Math.cos(b.h)*T.len*.08,b.y-Math.sin(b.h)*T.len*.08,T.beam*.25,T.len>25?"#5a5a5a":"#7a7a7a")}
@@ -993,7 +1052,7 @@ const ACT={};let actN=0;const btn=(label,f,cls,dis)=>{const k="a"+(actN++);ACT[k
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const f=ACT[b.dataset.a];if(f){e.stopPropagation();f();UI.refresh(true)}});
 const UI={
   open:null,
-  top(){$("#clock").innerHTML=`<b>${clockStr(S.t)}</b><span>${dateStr(S.t).replace(/^(\w{3})\w*/,"$1").replace(/ \d{4}$/,"")} · ${{fair:"fair",fresh:"breezy",gale:"gale"}[S.wx.w]}</span>`;
+  top(){$("#clock").innerHTML=`<b>${clockStr(S.t)}</b><span>${dateStr(S.t).replace(/^(\w{3})\w*/,"$1").replace(/ \d{4}$/,"")} · ${WXN()}</span>`;
     $("#purse").innerHTML=`<b class="${S.money<0?"neg":""}">${S.money<100?S.money.toFixed(2).replace(/\.00$/,"")+" kr":kr(S.money)}</b><span>${S.me?(S.me.job?JOBS[S.me.job].n:"out of work")+` · ⚡${Math.round(S.me.energy)}%`+(S.me.heat>0?` · <b style="color:#9c3424;display:inline;font-size:10.5px">heat ${Math.round(S.me.heat)}</b>`:""):""}${S.title?" · "+TITLES[S.title].n:""}</span>`;
     document.querySelectorAll("#speeds button").forEach(b=>b.classList.toggle("on",+b.dataset.s===S.speed))},
   refresh(force){if(!force&&performance.now()-(UI.lastR||0)<400)return;UI.lastR=performance.now();actN=0;for(const k in ACT)delete ACT[k];UI.top();UI.panel();if(UI.open)UI.modal(UI.open,true);UI.obj()},
@@ -1496,7 +1555,7 @@ function lodgeDoor(){const m=S.me;if(!S.ev.lodgeMember){if(m.noto<2&&(S.stats.ar
 
 /* ================= SNEAKING: vision cones, detection, doors and locks ================= */
 const CONE={day:{r:34,a:62},night:{r:22,a:48}};
-function exposure(m){if(m.inside||m.aboard||m.sleeping)return 0;const night=daylight()<.5;let e=night?(nearLamp(m.x,m.y)?1:.38):1;
+function exposure(m){if(m.inside||m.aboard||m.sleeping)return 0;const night=daylight()<.5;let e=night?(nearLamp(m.x,m.y)?1:.38):1;if(W.sky)e*=(1-W.sky.fog*.45)*(1-W.sky.rain*.2);
   for(const c of COPS)if(c.state!=="in"&&c.state!=="home"&&hyp(c.x-m.x,c.y-m.y)<10)e=1;
   if(m.sneak)e*=.5;if(m.moving&&!m.sneak&&(m.chased||KEYS.has("ShiftLeft")||KEYS.has("ShiftRight")))e*=1.3;if(m.hood)e*=.8;return e}
 function inCone(c,x,y){const night=daylight()<.5,K=night?CONE.night:CONE.day,dx=x-c.x,dy=y-c.y,d=hyp(dx,dy);if(d>K.r*1.6)return 0;
@@ -1707,7 +1766,7 @@ function audioStep(dt){if(!AU.ctx||!S.started)return;const C=AU.ctx,t=C.currentT
   const zoomF=clamp(CAM.z/3,.3,1),m=S.me,inside=m&&(m.inside||m.sleeping||m.working&&!m.aboard);
   const set=(g,v)=>g.g.gain.setTargetAtTime(AU.muted?0:v,t,.4);
   set(AU.waves,(.05+.13*water)*(1+Math.sin(t*.37)*.3+Math.sin(t*.11)*.2)*(inside?.3:1));
-  set(AU.wind,clamp(S.wx.wind/22,0,1)*.12*(1+Math.sin(t*.8)*.4)*(inside?.2:1));
+  set(AU.wind,(clamp(S.wx.wind/22,0,1)*.12+(W.sky?W.sky.rain*.08:0))*(1+Math.sin(t*.8)*.4)*(inside?.2:1));
   const town=m&&inTown(CAM.x,CAM.y)?1:0;set(AU.town,town*zoomF*(day>.5?.05:.015)*(1-water)*(inside?.2:1));set(AU.inside,inside?.05:0);
   if(!AU.muted){
     // footsteps
@@ -1718,6 +1777,78 @@ function audioStep(dt){if(!AU.ctx||!S.started)return;const C=AU.ctx,t=C.currentT
     if(m&&(m.det>.3||m.chased)){AU.beatT-=dt;if(AU.beatT<=0){AU.beatT=m.chased?.45:clamp(1-m.det*.6,.45,1);sfx("beat")}}
     // the engine of the boat you're aboard
     const b=m&&m.aboard&&boatById(m.aboard);if(b&&BOATS[b.type].coal&&Math.abs(b.v)>.2){AU.chugT-=dt;if(AU.chugT<=0){AU.chugT=clamp(.5-Math.abs(b.v)*.07,.16,.5);sfx("chug")}}}}
+
+/* ================= SEA AND SKY: waves, clouds, rain, snow, fog ================= */
+// --- weather state: gameplay keeps S.wx.w (fair / fresh / gale); the sky adds cloud, rain, fog and snow on top
+function skyFor(w){const r=rnd();const cold=dayOf(S.t)>=44;
+  const sky=w==="gale"?{cloud:.95,rain:.75+rnd()*.25,fog:0,shower:0}:w==="fresh"?{cloud:.55+rnd()*.35,rain:r<.45?.35+rnd()*.4:0,fog:0,shower:r<.45?1:0}:
+    {cloud:r<.35?.05+rnd()*.2:r<.75?.25+rnd()*.35:.65+rnd()*.25,rain:r>.85?.25+rnd()*.3:0,fog:r<.22?.55+rnd()*.4:0,shower:r>.85?1:0};
+  sky.snow=cold&&sky.rain>0?1:0;return sky}
+const WXN=()=>{const k=W.sky||{};if(k.fog>.35)return "fog";if(k.rain>.15)return k.snow?"snow":k.rain>.6?"heavy rain":"rain";if(S.wx.w==="gale")return "gale";if(k.cloud>.7)return "overcast";if(k.cloud>.35)return "cloudy";return S.wx.w==="fresh"?"breezy":"fair"};
+// the sky eases toward the day's weather: showers come and go, morning fog burns off before noon
+function skyStep(dt){if(!S.wx.sky)S.wx.sky=skyFor(S.wx.w);const T=S.wx.sky,h=hourOf(S.t),k=W.sky||(W.sky={cloud:T.cloud,rain:0,fog:0,snow:T.snow});
+  const shower=T.shower?Math.max(0,Math.sin(S.t/2600)+Math.sin(S.t/1130+1.3)*.6-.2):1;
+  const tr={cloud:T.cloud,rain:T.rain*Math.min(1,shower*1.6),fog:T.fog*(h<10?1:h<12.5?(12.5-h)/2.5:0)*(h>4?1:.7)};
+  const a=Math.min(1,dt*S.speed*.02+dt*.05);for(const q in tr)k[q]+=(tr[q]-k[q])*a;k.snow=T.snow;
+  W.wt=(W.wt||0)+dt*(S.speed?1:.35)}
+
+// --- waves: tiling crest patterns, rotated to the wind and drifting downwind
+function wavePat(size,n,seed,minL,maxL,lw,kind){const c=document.createElement("canvas");c.width=c.height=size;const g=c.getContext("2d");const r=mulberry(seed);g.lineCap="round";
+  for(let i=0;i<n;i++){const x=r()*size,y=r()*size,L=minL+r()*(maxL-minL),a=.35+r()*.65;
+    for(const ox of [-size,0,size])for(const oy of [-size,0,size]){const X=x+ox,Y=y+oy;if(X<-maxL*2||X>size+maxL*2||Y<-maxL||Y>size+maxL)continue;
+      if(kind==="dot"){g.fillStyle=`rgba(255,255,255,${a})`;g.beginPath();g.arc(X,Y,lw*(.5+r()*.8),0,6.28);g.fill()}
+      else if(kind==="cap"){g.fillStyle=`rgba(255,255,255,${a*.9})`;g.beginPath();g.ellipse(X,Y,L,L*.28,0,0,6.28);g.fill()}
+      else if(kind==="soft"){for(const [m,al] of [[5,.06],[3.2,.09],[2,.13],[1,.2]]){g.strokeStyle=`rgba(255,255,255,${a*al})`;g.lineWidth=lw*m;g.beginPath();g.moveTo(X-L,Y+L*.1);g.quadraticCurveTo(X,Y-L*.18,X+L,Y+L*.1);g.stroke()}
+        for(const [m,al] of [[3,.06],[1.6,.1]]){g.strokeStyle=`rgba(0,25,35,${a*al})`;g.lineWidth=lw*m;g.beginPath();g.moveTo(X-L*.9,Y+lw*3);g.quadraticCurveTo(X,Y-L*.18+lw*3,X+L*.9,Y+lw*3);g.stroke()}}
+      else{g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=lw;g.beginPath();g.moveTo(X-L,Y+L*.12);g.quadraticCurveTo(X,Y-L*.32,X+L,Y+L*.12);g.stroke();
+        g.strokeStyle=`rgba(0,20,30,${a*.5})`;g.lineWidth=lw*.8;g.beginPath();g.moveTo(X-L*.8,Y+lw*1.6);g.quadraticCurveTo(X,Y-L*.32+lw*1.6,X+L*.8,Y+lw*1.6);g.stroke()}}}
+  return ctx.createPattern(c,"repeat")}
+let WAVES=null;
+function wavesInit(){WAVES={fine:wavePat(512,150,11,10,26,2.4),fine2:wavePat(512,110,23,8,20,2),swell:wavePat(512,55,37,50,110,6,"soft"),glint:wavePat(256,90,51,0,0,1.6,"dot"),cap:wavePat(512,40,67,8,16,0,"cap")}}
+function drawWaves(){if(!WAVES)wavesInit();const z=CAM.z,t=W.wt||0,dl=daylight(),wind=S.wx.wind||5,wn=clamp(wind/20,0,1);
+  const trav=(90-(S.wx.dir+180))*D2R,ux=Math.cos(trav),uy=Math.sin(trav),phi=Math.PI/2-trav;
+  const layer=(pat,Ls,ang,speed,alpha)=>{if(alpha<.01)return;const k=z*Ls/512,d=t*speed,c=Math.cos(phi+ang),s=Math.sin(phi+ang);
+    pat.setTransform(new DOMMatrix([k*c,k*s,-k*s,k*c,sx(ux*d),sy(uy*d)]));ctx.globalAlpha=alpha;ctx.fillStyle=pat;ctx.fillRect(0,0,VW,VH)};
+  const fineA=clamp((z-.5)/1.2,0,1);
+  layer(WAVES.swell,420,0,1.4+wn*2,(.1+.4*wn)*(1-fineA*.5)*clamp(z/.45,.35,1));
+  layer(WAVES.fine,55,0,1.1+wn*2.2,(.08+.22*wn)*fineA);
+  layer(WAVES.fine2,38,.45,.7+wn,(.05+.12*wn)*fineA);
+  if(wind>9)layer(WAVES.cap,70,.2,2+wn*2,clamp((wind-9)/10,0,1)*.55*Math.max(fineA,.4));
+  if(dl>.3&&(W.sky?W.sky.cloud:0)<.7){const gk=z*30/256,gp=WAVES.glint;gp.setTransform(new DOMMatrix([gk,0,0,gk,sx(Math.sin(t*.3)*2),sy(Math.cos(t*.23)*2)]));ctx.globalAlpha=fineA*dl*(.12+.1*Math.sin(t*2.1))*(1-(W.sky?W.sky.cloud:0));ctx.fillStyle=gp;ctx.fillRect(0,0,VW,VH)}
+  ctx.globalAlpha=1}
+
+// --- clouds: soft puffs drifting with the wind; seen from above when zoomed out, as moving shadows when close
+let CSPR=null;
+function cloudSprites(){CSPR=[];for(let s=0;s<4;s++){const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d"),r=mulberry(91+s*7);
+    for(let i=0;i<26;i++){const a=r()*6.28,d=r()*70*(1-i/40),x=128+Math.cos(a)*d*1.3,y=128+Math.sin(a)*d*.8,R=30+r()*38;const gr=g.createRadialGradient(x,y,0,x,y,R);gr.addColorStop(0,"rgba(255,255,255,.55)");gr.addColorStop(.6,"rgba(250,250,250,.3)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(x-R,y-R,R*2,R*2)}
+    const sh=document.createElement("canvas");sh.width=sh.height=256;const h=sh.getContext("2d");h.drawImage(c,0,0);h.globalCompositeOperation="source-in";h.fillStyle="#0c1418";h.fillRect(0,0,256,256);
+    CSPR.push({c,sh})}}
+const CC=900;
+function cloudsIn(fn){const k=W.sky;if(!k||k.cloud<.03)return;const t=S.t*(S.wx.wind||5)*.05,trav=(90-(S.wx.dir+180))*D2R,dx=Math.cos(trav)*t,dy=Math.sin(trav)*t;
+  const x0=wx(-600)-dx,x1=wx(VW+600)-dx,y0=wy(VH+600)-dy,y1=wy(-600)-dy,M=700;
+  for(let i=Math.floor((x0-M)/CC);i<=Math.floor((x1+M)/CC);i++)for(let j=Math.floor((y0-M)/CC);j<=Math.floor((y1+M)/CC);j++){const h=((i*73856093)^(j*19349663))>>>0,q=(h%1000)/1000;
+    const a=clamp((k.cloud-q)*6,0,1);if(a<=0)continue;const cx=(i+.5)*CC+((h>>10)%400-200)+dx,cy=(j+.5)*CC+((h>>18)%400-200)+dy,R=330+(h>>4)%320;fn(cx,cy,R,a,CSPR[h%4])}}
+function drawCloudShadows(){if(!CSPR)cloudSprites();const dl=daylight();if(dl<.05||!W.sky)return;const al=.2*dl*(1-(W.sky.fog||0));
+  cloudsIn((x,y,R,a,s)=>{const px=sx(x+R*.25),py=sy(y-R*.15),r=R*CAM.z*1.25;if(px+r<0||px-r>VW||py+r<0||py-r>VH)return;ctx.globalAlpha=a*al;ctx.drawImage(s.sh,px-r,py-r,r*2,r*2)});ctx.globalAlpha=1}
+function drawClouds(){const vis=clamp((.75-CAM.z)/.6,0,1);if(vis<=0)return;const dl=daylight(),k=.25+.75*dl;
+  cloudsIn((x,y,R,a,s)=>{const px=sx(x),py=sy(y),r=R*CAM.z*1.25;if(px+r<0||px-r>VW||py+r<0||py-r>VH)return;ctx.globalAlpha=a*vis*.6*k;ctx.drawImage(s.c,px-r,py-r,r*2,r*2)});ctx.globalAlpha=1}
+
+// --- precipitation, fog and the odd flash of lightning
+function drawSkyOverlay(){const k=W.sky;if(!k)return;const dl=daylight();const grey=k.cloud*.12+k.rain*.12;if(grey>.01){ctx.fillStyle=`rgba(${k.snow?90:55},${k.snow?100:66},${k.snow?110:78},${grey})`;ctx.fillRect(0,0,VW,VH)}}
+function drawPrecip(){const k=W.sky;if(!k)return;const t=W.wt||0,dl=daylight();
+  if(k.rain>.03){const area=VW*VH/(390*844),trav=(90-(S.wx.dir+180))*D2R,slant=Math.cos(trav)*clamp((S.wx.wind||5)/14,0,1.2);
+    if(!k.snow){const n=Math.min(500,Math.round(k.rain*260*area)),L=12+k.rain*10;ctx.strokeStyle=`rgba(${dl>.4?205:150},${dl>.4?215:165},${dl>.4?228:190},${.22+.2*k.rain})`;ctx.lineWidth=1;ctx.beginPath();
+      for(let i=0;i<n;i++){const sp=900+(i%5)*120,x=((i*97.31+t*sp*slant*.5)%(VW+80)+VW+80)%(VW+80)-40,y=((i*53.77+t*sp)%(VH+60))-30;ctx.moveTo(x,y);ctx.lineTo(x-slant*L*.6,y-L)}ctx.stroke();
+      // rings where drops hit the water
+      if(CAM.z>1.2){W.spl=W.spl||[];for(let i=0;i<k.rain*5;i++){const px=rnd()*VW,py=rnd()*VH;if(clearance(wx(px),wy(py))>0)W.spl.push({x:px,y:py,t:t})}W.spl=W.spl.filter(s=>t-s.t<.6);
+        ctx.strokeStyle=`rgba(220,235,240,${.12+.23*dl})`;ctx.lineWidth=.8;ctx.beginPath();for(const s of W.spl){const r=(t-s.t)*9+1;ctx.moveTo(s.x+r,s.y);ctx.ellipse(s.x,s.y,r,r*.5,0,0,6.28)}ctx.stroke()}}
+    else{const n=Math.min(600,Math.round(k.rain*320*area));ctx.fillStyle=`rgba(250,252,255,${.55+.3*k.rain})`;ctx.beginPath();
+      for(let i=0;i<n;i++){const sp=40+(i%7)*9,x=((i*97.31+t*sp*slant+Math.sin(t*1.3+i)*14)%(VW+40)+VW+40)%(VW+40)-20,y=((i*53.77+t*sp)%(VH+40))-20,r=.8+(i%4)*.45;ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,6.28)}ctx.fill()}}
+  if(k.fog>.02){const c=dl>.4?"214,220,222":"70,78,88";ctx.fillStyle=`rgba(${c},${k.fog*.42})`;ctx.fillRect(0,0,VW,VH);
+    const ft=S.t*.6;for(let i=0;i<7;i++){const x=sx(((i*577)%1600)-800+CAM.x+((ft+i*300)%1600)-800),y=sy(CAM.y+((i*331)%1000)-500),r=Math.max(120,260*CAM.z);if(x<-r||x>VW+r||y<-r||y>VH+r)continue;
+      const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${c},${k.fog*.35})`);g.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}}
+  if(S.wx.w==="gale"&&k.rain>.5&&!k.snow&&S.speed&&rnd()<.0025){W.flash=1;setTimeout(()=>typeof sfx==="function"&&sfx("thud"),900)}
+  if(W.flash>.02){ctx.fillStyle=`rgba(235,240,255,${W.flash*.55})`;ctx.fillRect(0,0,VW,VH);W.flash*=.82}}
 
 /* ================= INPUT ================= */
 const ptrs=new Map();let drag=null,pinch=null;
@@ -1797,7 +1928,7 @@ function loadGame(){try{const d=JSON.parse(localStorage.getItem(SAVEKEY)||"null"
 
 /* ================= START ================= */
 let last=0;
-function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;
+function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(S&&S.wx)skyStep(dt);
   if(S.started){keysStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);
     if(!S.sel&&S.me&&!S.me.aboard&&S.follow!==false){}
     if(S.follow){const s=S.sel||{k:"me"};const o=s.k==="me"?(S.me.aboard?boatById(S.me.aboard):S.me):s.k==="boat"?(boatById(s.id)||W.npcShips.find(b=>b.id===s.id)):s.k==="person"?W.people[s.id]:s.k==="veh"?W.veh.find(v=>v.id===s.id):null;if(o&&o.state!=="away"){CAM.x+=(o.x-CAM.x)*Math.min(1,dt*4);CAM.y+=(o.y-CAM.y)*Math.min(1,dt*4)}}
