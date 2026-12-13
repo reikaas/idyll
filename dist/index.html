@@ -153,7 +153,7 @@ body.title .bar,body.title #speeds,body.title #mmap,body.title .side,body.title 
 body.sk .bar,body.sk #speeds,body.sk #mmap,body.sk .side,body.sk #obj,body.sk #abil,body.sk #panel,body.sk #helm{display:none!important}
 #skhud{position:fixed;inset:0;pointer-events:none;z-index:6;display:none}
 .skme{position:absolute;left:8px;top:calc(8px + env(safe-area-inset-top));background:var(--paper);border-radius:10px;box-shadow:var(--sh);padding:6px 10px;min-width:180px}
-.skme .vb{height:8px}.skme .vb.hp span{background:linear-gradient(90deg,#9c3424,#e2715c)}.skn{font-size:11px;color:var(--dim)}.ska{display:block;font:13px var(--sans);letter-spacing:1px;color:var(--ink);margin-top:2px}.ska .emp{color:#0003}.ska i{font-size:12px;letter-spacing:0;color:var(--red)}
+.skme .vb{height:8px}.skme .vb.hp span{background:linear-gradient(90deg,#9c3424,#e2715c)}.skn{font-size:11px;color:var(--dim)}.ska{display:block;font:13px var(--sans);letter-spacing:1px;color:var(--ink);margin-top:2px}.ska .emp{color:#0003}.skc{display:block;font-size:11.5px;color:#4b6b3a;font-weight:700;min-height:0}.ska i{font-size:12px;letter-spacing:0;color:var(--red)}
 .skgoons{position:absolute;left:8px;top:calc(76px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:4px}
 .skgoons>div{background:#f3ecdcde;border-radius:8px;padding:3px 8px;width:140px;box-shadow:var(--sh);font-size:12px;line-height:1.1}.skgoons small{display:block;font-size:10px;color:var(--dim)}.skgoons .vb{height:4px;margin-top:2px}.skgoons .vb.hp span{background:#4b6b3a}
 .skgoons .down{background:#f3d2c8de}.skgoons .dead{opacity:.45;text-decoration:line-through}
@@ -2327,7 +2327,7 @@ const ago=ms=>{const s=(Date.now()-ms)/1000;return !ms?"":s<90?"just now":s<5400
 function slotPor(k,i,meta){const o={id:"slot"+i+(meta.real||0),fem:meta.fem};return porImg(o,meta.look||(meta.fem?{b:"#3f6f8f",hat:"scarf",hc:"#c9a24a",skin:"#f0d3b4",hair:"#7a4a24"}:{b:"#7a3a22",hat:"cap",hc:"#3a2a1a",skin:"#e9c9a6",hair:"#5a3a1e"}))}
 
 // ---------- the title screen: the harbour drifting by behind ----------
-function titleOpen(view){TITLE.on=true;S.started=false;S.speed=1;S.sel=null;S.follow=false;document.body.classList.add("title");const el=$("#title");el.style.display="flex";CAM.z=Math.max(CAM.z,.5);titleRender(view||"main")}
+function titleOpen(view){if(location.hash==="#skirmish"){history.replaceState(null,"",location.pathname+location.search);setTimeout(skStart,50)}TITLE.on=true;S.started=false;S.speed=1;S.sel=null;S.follow=false;document.body.classList.add("title");const el=$("#title");el.style.display="flex";CAM.z=Math.max(CAM.z,.5);titleRender(view||"main")}
 function titleClose(){TITLE.on=false;document.body.classList.remove("title");$("#title").style.display="none"}
 function titleDrift(dt){TITLE.t+=dt;const t=TITLE.t*.025;CAM.x=150+Math.sin(t)*700;CAM.y=-650+Math.cos(t*.8)*450;CAM.z=.42+Math.sin(t*1.3)*.08;CAM.man=performance.now()}
 function titleRender(view){TACT.clear();const el=$("#title .tm"),infos=SLOTS.map(slotInfo),last=infos.map((m,i)=>[m,i]).filter(x=>x[0]).sort((a,b)=>(b[0].real||0)-(a[0].real||0))[0];let h="";
@@ -2336,7 +2336,7 @@ function titleRender(view){TACT.clear();const el=$("#title .tm"),infos=SLOTS.map
     if(last)h+=B("Continue",()=>{titleStart(SLOTS[last[1]])},"pri",`${esc(last[0].name)} · ${dateStr(last[0].t)} · ${ago(last[0].real)}`);
     h+=B("New game",()=>{const free=infos.findIndex(x=>!x);if(free>=0)ccOpen(SLOTS[free]);else titleRender("newslot")},last?"":"pri");
     if(last)h+=B("Load game",()=>titleRender("load"));
-    h+=B("Skirmish",skStart,"",`You, a rifle and three goons against the Gravane Gang`);
+    h+=B("Skirmish",skStart,"",`You, a rifle and three goons against the Gravane Gang on Torvet`);
     h+=B("Settings",()=>titleRender("settings"))+B("How to play",()=>{UI.modal("help")});
     h+=`<p class="sn">${storeNote()}</p>`}
   else if(view==="load"||view==="newslot"){h+=`<h3>${view==="load"?"Load a game":"Every slot is taken. Overwrite which?"}</h3>`;
@@ -2402,26 +2402,34 @@ function skUnit(team,kind,x,y,o){const w=WPN[o.wpn];return Object.assign({id:SKI
   look:skLook(team,SKID),down:false,dead:false,bleed:0,flash:0,seen:0,strafe:rnd()<.5?1:-1,strafeT:0},o)}
 
 // ---------- start and finish ----------
-function skStart(){audioInit();titleClose();Object.assign(SK,{on:true,u:[],fx:[],smoke:[],bodies:[],t:0,wave:0,over:null,stats:{shots:0,hits:0,kills:0,t0:performance.now()}});
+function skStart(){if(SK.started){location.hash="skirmish";location.reload();return}SK.started=true;audioInit();titleClose();Object.assign(SK,{on:true,u:[],fx:[],smoke:[],bodies:[],t:0,wave:0,over:null,stats:{shots:0,hits:0,kills:0,t0:performance.now()}});
   document.body.classList.add("sk");S.started=false;S.t=Math.floor(S.t/DAY)*DAY+18.75*3600;S.wx.w="fair";S.wx.wind=5;S.wx.sky={cloud:.45,rain:0,fog:.15,snow:0,shower:0};W.sky=Object.assign({},S.wx.sky);
-  const f=P("fiske"),n=NODES[f.node];SK.home=n;const me=skUnit("us","me",n.x,n.y,{name:"You",wpn:"rifle",hp:100,band:3});me.look=Object.assign({},meLookFor());SK.me=me;SK.u.push(me);
+  const f=P("torvet"),n=NODES[f.node];SK.home=n;const me=skUnit("us","me",n.x,n.y,{name:"You",wpn:"rifle",hp:100,band:3});me.look=Object.assign({},meLookFor());SK.me=me;SK.u.push(me);
   [["Kåre","revolver",80],["Torsk","shotgun",85],["Lillebror","cudgel",130]].forEach(([nm,w,hp],i)=>{const a=i*2.1;SK.u.push(skUnit("us","goon",n.x+Math.cos(a)*2,n.y+Math.sin(a)*2,{name:nm,wpn:w,hp}))});
-  skWave(1);CAM.x=n.x;CAM.y=n.y;CAM.z=innerWidth<700?17:22;S.follow=false;skHud(true);
-  setTimeout(()=>{skBark(SK.u[1],"Gravane boys, up by the sheds. Say the word.");toast("Clear Fiskebrygga of the Gravane Gang")},600)}
+  skDress();skWave(1);CAM.x=n.x;CAM.y=n.y;CAM.z=innerWidth<700?24:26;S.follow=false;skHud(true);
+  setTimeout(()=>{skBark(SK.u[1],"Gravane boys, all over the market. Say the word.");toast("Drive the Gravane Gang off Torvet")},600)}
+// lay out a fighting ground: cover round your start, cover in front of every gang spot, and clutter in between
+function skDress(){const h=SK.home,r=mulberry(4242),pk=a=>a[Math.floor(r()*a.length)];SK.spots=skSpots(h.x,h.y,32,70,8);SK.spots2=skSpots(h.x,h.y,60,110,6);
+  const ring=(x,y,n,r0,r1,types)=>{let k=0;for(let i=0;i<n*6&&k<n;i++){const a=r()*6.283,d=r0+r()*(r1-r0),px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;if(!walkable(px,py))continue;if(addProp(pk(types),px,py,r()*Math.PI))k++}};
+  ring(h.x,h.y,5,3,7,["crates","barrel","cart","crate","wagon"]);
+  // market day on Torvet and in the park: rows of stalls, carts and crates
+  for(let i=0;i<40;i++){const a=r()*6.283,d=6+r()*55,px=h.x+Math.cos(a)*d,py=h.y+Math.sin(a)*d;if(walkable(px,py)&&propNear(px,py,4).length===0)addProp(pk(["stall","stall","stall","cart","crates","barrel"]),px,py,Math.round(r()*4)*Math.PI/4)}
+  for(const s of SK.spots.concat(SK.spots2)){const dx=h.x-s.x,dy=h.y-s.y,L=hyp(dx,dy)||1;for(let j=0;j<2;j++){const px=s.x+dx/L*(2.2+j*2)+(-dy/L)*(r()-.5)*5,py=s.y+dy/L*(2.2+j*2)+(dx/L)*(r()-.5)*5;if(walkable(px,py))addProp(pk(["crates","barrel","crate","cart","fishbox"]),px,py,Math.atan2(dy,dx)+Math.PI/2)}}
+  for(let i=0;i<70;i++){const a=r()*6.283,d=8+r()*70,px=h.x+Math.cos(a)*d,py=h.y+Math.sin(a)*d;if(walkable(px,py)&&propNear(px,py,3.5).length===0)addProp(pk(["crates","barrel","barrel","crate","cart","wagon","steamcar","fishbox","bin"]),px,py,r()*Math.PI)}}
 function meLookFor(){return S.me&&S.me.look||{b:"#7a3a22",hat:"cap",hc:"#3a2a1a",skin:"#e9c9a6",hair:"#5a3a1e"}}
 function skSpots(cx,cy,r0,r1,n){const c=COMP[nearestNode(cx,cy).i],cand=NODES.filter(o=>WALKOK[o.i]&&COMP[o.i]===c&&hyp(o.x-cx,o.y-cy)>r0&&hyp(o.x-cx,o.y-cy)<r1&&walkable(o.x,o.y));
   const out=[];for(const o of cand.sort(()=>rnd()-.5)){if(out.every(p=>hyp(p.x-o.x,p.y-o.y)>9))out.push(o);if(out.length>=n)break}return out}
 function skWave(w){SK.wave=w;const h=SK.home;
-  if(w===1){const sp=skSpots(h.x,h.y,32,70,6);const roster=[["thug","knife",70],["thug","cudgel",70],["thug","knife",70],["shooter","pistol",60],["shooter","pistol",60],["brute","shotgun",190]];
+  if(w===1){const sp=SK.spots.length>=6?SK.spots:skSpots(h.x,h.y,32,70,6);const roster=[["thug","knife",70],["thug","cudgel",70],["thug","knife",70],["shooter","pistol",60],["shooter","pistol",60],["brute","shotgun",190]];
     roster.forEach(([k,wp,hp],i)=>{const s=sp[i%sp.length];if(!s)return;SK.u.push(skUnit("them",k,s.x+rnd()*2,s.y+rnd()*2,{name:k==="brute"?"Store-Knut":pick(["Gravane lad","Gravane tough","Gravane man"]),wpn:wp,hp,hd:rnd()*6.28,role:i===4?"flank":null}))})}
-  else{const me=SK.me,sp=skSpots(me.x,me.y,70,120,5);const roster=[["thug","knife",70],["thug","cudgel",70],["shooter","pistol",60],["shooter","revolver",60],["boss","revolver",280]];
+  else{const me=SK.me,sp=SK.spots2.length>=5?SK.spots2:skSpots(me.x,me.y,70,120,5);const roster=[["thug","knife",70],["thug","cudgel",70],["shooter","pistol",60],["shooter","revolver",60],["boss","revolver",280]];
     roster.forEach(([k,wp,hp],i)=>{const s=sp[i%Math.max(1,sp.length)];if(!s)return;const u=skUnit("them",k,s.x+rnd()*3,s.y+rnd()*3,{name:k==="boss"?"Svarte-Ola":"Gravane man",wpn:wp,hp,state:"hunt",role:i===2||i===3?"flank":null});if(k==="boss")u.look=Object.assign({},GANG,{hat:"top",hc:"#1a1410",b:"#1f1b18",band:"#9c3424"});SK.u.push(u)});
     toast("Svarte-Ola comes with the rest of his boys!","bad");skBark(SK.u.find(u=>u.kind==="boss"),"Who's shooting up MY quay?!")}}
 function skEnd(win){if(SK.over)return;SK.over=win?"win":"lose";const s=SK.stats,secs=Math.round((performance.now()-s.t0)/1000),goons=SK.u.filter(u=>u.kind==="goon"&&!u.dead&&!u.down).length;
-  setTimeout(()=>{const el=$("#skov");el.style.display="flex";el.innerHTML=`<div class="ccw"><h3>${win?"Fiskebrygga is yours":"You go down in the fish guts"}</h3>
+  setTimeout(()=>{const el=$("#skov");el.style.display="flex";el.innerHTML=`<div class="ccw"><h3>${win?"Torvet is yours":"You go down among the cabbages"}</h3>
     <p class="lead">${win?"The Gravane Gang scatters into the dark. Svarte-Ola won't forget this, and neither will the quay.":"The last thing you hear is Svarte-Ola laughing. You wake up in the gutter, purse gone, ribs singing."}</p>
     <p>${s.kills} down · ${s.shots} shots, ${s.hits} hits (${s.shots?Math.round(s.hits/s.shots*100):0}%) · ${goons} of 3 goons standing · ${Math.floor(secs/60)}:${String(secs%60).padStart(2,"0")}</p>
-    <div class="ccb"><button class="tb back" onclick="location.reload()">Main menu</button><button class="tb pri" onclick="document.getElementById('skov').style.display='none';skStart()">Fight again</button></div></div>`},win?900:1400)}
+    <div class="ccb"><button class="tb back" onclick="location.reload()">Main menu</button><button class="tb pri" onclick="location.hash='skirmish';location.reload()">Fight again</button></div></div>`},win?900:1400)}
 
 // ---------- the simulation ----------
 const skAlive=u=>!u.dead&&!u.down;
@@ -2445,7 +2453,7 @@ function skFire(u,ang,spread){const w=WPN[u.wpn];u.cool=w.cyc;if(!w.melee){u.amm
   SK.smoke.push({x:mx,y:my,r:w.snd==="rifle"?1.4:.9,t:0,vx:Math.cos(ang)*1.2,vy:Math.sin(ang)*1.2});SK.fx.push({k:"flash",x:mx,y:my,a:ang,t:0});
   for(let p=0;p<w.pel;p++){const a=ang+(rnd()+rnd()-1)*spread*D2R;const dx=Math.cos(a),dy=Math.sin(a);let best=null,bd=w.rng;
     for(const o of SK.u){if(o.team===u.team||!skAlive(o))continue;const rx=o.x-mx,ry=o.y-my,t=rx*dx+ry*dy;if(t<0||t>bd)continue;const perp=Math.abs(rx*dy-ry*dx);if(perp<.42){bd=t;best=o}}
-    let wall=bd;for(let s=.5;s<bd;s+=.4){const x=mx+dx*s,y=my+dy*s;if(bldAt(x,y)){wall=s;best=null;break}const pr=propAt(x,y);if(pr&&!pr.soft&&s>1.2){if(pr.hi){wall=s;best=null;break}if(best&&hyp(best.x-x,best.y-y)<2.3&&rnd()<.75){wall=s;best=null;break}}}
+    let wall=bd;for(let s=.5;s<bd;s+=.4){const x=mx+dx*s,y=my+dy*s;if(bldAt(x,y)){wall=s;best=null;break}const pr=propAt(x,y);if(pr&&!pr.soft&&s>1.2){if(pr.hi){wall=s;best=null;break}if(best&&hyp(best.x-x,best.y-y)<2.3&&rnd()<((best.crouch||best===SK.me&&SK.inCover)?.85:.45)){wall=s;best=null;break}}}
     for(const o of SK.u){if(o.team===u.team||!skAlive(o)||o===best)continue;const rx=o.x-mx,ry=o.y-my,t=rx*dx+ry*dy;if(t<0||t>wall)continue;if(Math.abs(rx*dy-ry*dx)<2.2){o.supp=Math.min(2,(o.supp||0)+.5);if(o.team==="them"&&o.state==="idle"){o.state="hunt";o.tgt=u}}}
     const ex=mx+dx*wall,ey=my+dy*wall;SK.fx.push({k:"tracer",x:mx,y:my,x2:ex,y2:ey,t:0,c:u.team==="us"?"255,226,150":"255,170,130"});
     if(best){const fall=wall>w.rng*.6?.7:1;skHit(best,w.dmg*fall,a,u,w.pel>1?1.5:2.5)}else SK.fx.push({k:"spark",x:ex,y:ey,t:0})}
@@ -2468,6 +2476,7 @@ function skStep(dt){if(!SK.on)return;SK.t+=dt;const me=SK.me;
     // aim: mouse, right stick, pad
     let aimA=null;const g=SK.padAim;if(SK.aimStick)aimA=SK.aimStick.a;else if(g)aimA=g;else if(!MV.touch)aimA=Math.atan2(wy(SK.my)-me.y,wx(SK.mx)-me.x);
     if(aimA===null&&MV.touch){const t=skTarget(me,40);aimA=t?Math.atan2(t.y-me.y,t.x-me.x):me.hd}
+    SK.coverT=(SK.coverT||0)-dt;if(SK.coverT<=0){SK.coverT=.15;const p=propNear(me.x,me.y,1.3).filter(p=>!p.soft&&inProp(p,me.x,me.y,1.1))[0];SK.cover=p||null}SK.inCover=!!SK.cover&&hyp(me.vx,me.vy)<1.2&&!me.roll;
     me.aim=aimA;me.aiming=true;me.hd=turn(me.hd,aimA,dt*16);
     const holding=SK.rmb||(SK.aimStick&&SK.aimStick.far);SK.steady=holding?Math.min(1,(SK.steady||0)+dt/.6):Math.max(0,(SK.steady||0)-dt*2);
     me.cool-=dt;if(me.rel>0){me.rel-=dt;if(me.rel<=0){me.ammo=WPN.rifle.mag;skSound("reload",me)}}
@@ -2506,20 +2515,21 @@ function skGang(u,w,dt){u.aiming=false;
   // a flanker swings wide to come at you from the side before he opens up
   if(u.role==="flank"&&!u.flanked){const fa=Math.atan2(u.y-t.y,u.x-t.x)+u.strafe*1.3,fx=t.x+Math.cos(fa)*14,fy=t.y+Math.sin(fa)*14;if(hyp(fx-u.x,fy-u.y)>3&&walkable(fx,fy)&&!u.flankT){u.flankGoal=[fx,fy];u.flankT=1;skBark(u,pick(["Going round!","I'll take the side!","Keep him busy!"]))}
     if(u.flankGoal){skGo(u,u.flankGoal[0],u.flankGoal[1],6.2,dt);if(hyp(u.flankGoal[0]-u.x,u.flankGoal[1]-u.y)<2||u.stuck>1.5)u.flanked=true;return}}
-  if(!los&&u.lkp&&hyp(u.lkp[0]-u.x,u.lkp[1]-u.y)>2){skGo(u,u.lkp[0],u.lkp[1],5.6,dt);return}
   skShooter(u,w,dt,t,null,0)}
 // cover: a spot behind something solid, out of the threat's line, within reach of the fight
-function coverSpot(u,t,w,anchor,leash){let best=null,bs=1e9;const taken=SK.u.filter(o=>o!==u&&o.cover).map(o=>o.cover);
-  for(const p of propNear(anchor?anchor[0]:u.x,anchor?anchor[1]:u.y,anchor?leash:16)){if(p.soft)continue;const pr=p.r||Math.max(p.w,p.h)/2,dx=p.x-t.x,dy=p.y-t.y,dl=hyp(dx,dy)||1;
-    const sx_=p.x+dx/dl*(pr+.7),sy_=p.y+dy/dl*(pr+.7),dT=hyp(sx_-t.x,sy_-t.y);if(dT<6||dT>w.rng*(p.hi?1.1:.95))continue;if(!walkable(sx_,sy_))continue;if(taken.some(c=>hyp(c[0]-sx_,c[1]-sy_)<1.4))continue;
-    const s=hyp(sx_-u.x,sy_-u.y)*1.2+Math.abs(dT-w.rng*.6)*.4-(p.hi?0:3);if(s<bs){bs=s;best=[sx_,sy_,p]}}return best}
+function coverSpot(u,t,w,anchor,leash){if(!t)return null;let best=null,bs=1e9;const taken=SK.u.filter(o=>o!==u&&o.cover).map(o=>o.cover);
+  for(const p of propNear(anchor?anchor[0]:u.x,anchor?anchor[1]:u.y,anchor?leash:24)){if(p.soft)continue;const pr=p.r||Math.max(p.w,p.h)/2,dx=p.x-t.x,dy=p.y-t.y,dl=hyp(dx,dy)||1;
+    const sx_=p.x+dx/dl*(pr+.7),sy_=p.y+dy/dl*(pr+.7),dT=hyp(sx_-t.x,sy_-t.y);if(dT<6||dT>w.rng)continue;if(!walkable(sx_,sy_))continue;if(taken.some(c=>hyp(c[0]-sx_,c[1]-sy_)<1.4))continue;
+    if(!anchor&&hyp(sx_-u.x,sy_-u.y)>26)continue;const s=hyp(sx_-u.x,sy_-u.y)*1.2+Math.abs(dT-w.rng*.6)*.4-(p.hi?0:3);if(s<bs){bs=s;best=[sx_,sy_,p]}}return best}
 function shielded(u,t){const c=u.cover;if(!c)return false;const p=c[2],pr=p.r||Math.max(p.w,p.h)/2,dx=u.x-t.x,dy=u.y-t.y,L=hyp(dx,dy)||1,px=p.x-t.x,py=p.y-t.y,tt=(px*dx+py*dy)/L;return tt>0&&tt<L&&Math.abs(px*dy-py*dx)/L<pr+.4}
 function skShooter(u,w,dt,t,anchor,leash){const d=hyp(t.x-u.x,t.y-u.y),a=Math.atan2(t.y-u.y,t.x-u.x),los=skLOS(u.x,u.y,t.x,t.y);u.supp=Math.max(0,(u.supp||0)-dt*.5);
   // find cover when the fight starts, when flanked, and now and then to keep moving
-  u.coverT=(u.coverT||0)-dt;if(u.coverT<=0||(u.cover&&!shielded(u,t)&&hyp(u.cover[0]-u.x,u.cover[1]-u.y)<1)){u.coverT=4+rnd()*4;const c=coverSpot(u,t,w,anchor,leash);if(c&&(!u.cover||hyp(c[0]-u.cover[0],c[1]-u.cover[1])>1.5)){u.cover=c;if(rnd()<.3)skBark(u,pick(u.team==="us"?["Taking cover!","Behind the cart!","Got you covered, boss!"]:["Get behind something!","Cover, you idiots!","Flank him!"]))}else if(!c)u.cover=null}
-  const inCover=u.cover&&hyp(u.cover[0]-u.x,u.cover[1]-u.y)<.9;
+  u.coverT=(u.coverT||0)-dt;const here=u.cover&&hyp(u.cover[0]-u.x,u.cover[1]-u.y)<1.3;if(here)u.inT=(u.inT||0)+dt;else u.inT=0;
+  if(u.coverT<=0||(here&&u.inT>1.5&&!shielded(u,t))){u.coverT=4+rnd()*4;const c=coverSpot(u,t,w,anchor,leash);if(c&&(!u.cover||hyp(c[0]-u.cover[0],c[1]-u.cover[1])>1.5)){u.cover=c;if(rnd()<.3)skBark(u,pick(u.team==="us"?["Taking cover!","Behind the cart!","Got you covered, boss!"]:["Get behind something!","Cover, you idiots!","Flank him!"]))}else if(!c)u.cover=null}
+  const inCover=here;u.crouch=inCover;
   if(u.cover&&!inCover){skGo(u,u.cover[0],u.cover[1],u.supp>.5?6.5:5.8,dt);u.aiming=los;if(los){u.hd=turn(u.hd,a,dt*6)}}
-  else if(!los||d>w.rng*.95){u.cover=null;skGo(u,t.x,t.y,5.4,dt);return}
+  else if(!inCover&&(!los||d>w.rng*.95)){u.cover=null;skGo(u,t.x,t.y,5.4,dt);return}
+  else if(inCover&&(!los||d>w.rng*1.05)){skMove(u,0,0,0,dt);u.waitT=(u.waitT||0)+dt;if(u.waitT>3){u.waitT=0;u.cover=null;u.coverT=0}return}
   else{skMove(u,0,0,0,dt);if(!inCover){u.strafeT-=dt;if(u.strafeT<=0){u.strafeT=.8+rnd()*1.4;u.strafe*=-1}skMove(u,-Math.sin(a)*u.strafe,Math.cos(a)*u.strafe,2.2,dt)}}
   if(!los)return;u.aiming=true;u.hd=turn(u.hd,a,dt*(u.kind==="boss"?7:5));
   // pinned down: keep your head low and shoot wild
@@ -2534,7 +2544,8 @@ function drawSkirmish(){if(!SK.on)return;const k=CAM.z*EXP;
     if(u.down){ctx.save();ctx.translate(px,py);ctx.rotate(1.3);figure(0,-k*.2,0,u.look,0,false,k,false);ctx.restore();ctx.fillStyle="#ffd56a";ctx.font="bold 11px Georgia,serif";ctx.textAlign="center";ctx.fillText(u.rev?`helping up… ${Math.round(u.rev/2*100)}%`:`${u.name} is down · ${Math.ceil(u.bleed)}s`,px,py-k*1.2);continue}
     const walk=hyp(u.vx,u.vy)>.4;
     if(u.team==="them"&&u.state==="idle"){}
-    figure(px,py,u.hd,u.look,u.walked*2.4,walk,k,u===SK.me);
+    const cr=u.crouch||u===SK.me&&SK.inCover;if(cr){ctx.save();ctx.translate(px,py);ctx.scale(1,.74);figure(0,0,u.hd,u.look,u.walked*2.4,false,k,u===SK.me);ctx.restore()}else figure(px,py,u.hd,u.look,u.walked*2.4,walk,k,u===SK.me);
+    if(cr){ctx.fillStyle=u.team==="us"?"rgba(143,191,106,.9)":"rgba(226,113,92,.9)";ctx.font=`bold ${Math.max(9,k*.45)}px Georgia,serif`;ctx.textAlign="center";ctx.fillText("⛉",px+k*.55,py-k*1.3)}
     if(u.hurt>0){ctx.fillStyle=`rgba(255,80,60,${u.hurt*2})`;ctx.beginPath();ctx.arc(px,py-k*.9,k*.55,0,6.28);ctx.fill()}
     // the weapon, held out in the aim direction (screen space: y flips)
     const w=WPN[u.wpn],ax=Math.cos(u.hd),ay=-Math.sin(u.hd),hx=px+ax*k*.18,hy=py-k*.78+ay*k*.1;ctx.strokeStyle=w.melee?"#5a3a1e":"#1d1611";ctx.lineWidth=Math.max(2,k*(w.melee?.09:.07));ctx.lineCap="round";
@@ -2557,19 +2568,26 @@ function drawSkirmish(){if(!SK.on)return;const k=CAM.z*EXP;
   // powder smoke: 1889 cartridges are black powder, and every shot leaves a cloud
   for(const s of SK.smoke){const px=sx(s.x),py=sy(s.y)-k*.7,r=s.r*k,a=.42*(1-s.t/3.5);const g=ctx.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,`rgba(225,222,215,${a})`);g.addColorStop(1,"rgba(225,222,215,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,r,0,6.28);ctx.fill()}
   // your aim: a cone that narrows as you steady
-  const me=SK.me;if(skAlive(me)){const w=WPN.rifle,mv=hyp(me.vx,me.vy)/5.6,sp=lerp(w.sp[1],w.sp[0],clamp(.25+mv*.75-(SK.steady||0),0,1))*D2R,px=sx(me.x),py=sy(me.y)-k*.75,L=Math.min(22,w.rng)*CAM.z;
-    ctx.fillStyle=`rgba(255,213,106,${me.rel>0?.05:.12})`;ctx.beginPath();ctx.moveTo(px,py);ctx.arc(px,py,L,-me.hd-sp,-me.hd+sp);ctx.closePath();ctx.fill();
-    ctx.strokeStyle=`rgba(255,213,106,${me.rel>0?.2:.55})`;ctx.lineWidth=1;ctx.setLineDash([4,6]);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px+Math.cos(-me.hd)*L,py+Math.sin(-me.hd)*L);ctx.stroke();ctx.setLineDash([])}
+  const me=SK.me;if(skAlive(me)){const w=WPN.rifle,mv=hyp(me.vx,me.vy)/5.6,sp=lerp(w.sp[1],w.sp[0],clamp(.25+mv*.75-(SK.steady||0),0,1))*D2R,px=sx(me.x),py=sy(me.y)-k*.75;
+    // how far the shot would actually fly before a wall or tall cover stops it
+    let reach=Math.min(40,w.rng);for(let s=1;s<reach;s+=.5){const x=me.x+Math.cos(me.hd)*s,y=me.y+Math.sin(me.hd)*s;const pr=propAt(x,y);if(bldAt(x,y)||pr&&pr.hi&&s>1.2){reach=s;break}}const L=reach*CAM.z,ok=me.rel<=0&&me.cool<=0,ca=Math.cos(-me.hd),sa=Math.sin(-me.hd);
+    ctx.fillStyle=`rgba(255,213,106,${ok?.16+.14*(SK.steady||0):.06})`;ctx.beginPath();ctx.moveTo(px,py);ctx.arc(px,py,L,-me.hd-sp,-me.hd+sp);ctx.closePath();ctx.fill();
+    ctx.lineCap="round";ctx.strokeStyle="rgba(0,0,0,.55)";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(px+ca*k*.6,py+sa*k*.6);ctx.lineTo(px+ca*L,py+sa*L);ctx.stroke();
+    ctx.strokeStyle=ok?"#ffd56a":"rgba(255,213,106,.45)";ctx.lineWidth=2;ctx.setLineDash([7,5]);ctx.beginPath();ctx.moveTo(px+ca*k*.6,py+sa*k*.6);ctx.lineTo(px+ca*L,py+sa*L);ctx.stroke();ctx.setLineDash([]);
+    // the reticle where it lands; red when it would hit someone
+    const ex=px+ca*L,ey=py+sa*L,hit=SK.u.some(o=>o.team==="them"&&skAlive(o)&&(()=>{const rx=o.x-me.x,ry=o.y-me.y,t=rx*Math.cos(me.hd)+ry*Math.sin(me.hd);return t>0&&t<reach&&Math.abs(rx*Math.sin(me.hd)-ry*Math.cos(me.hd))<.5})());
+    ctx.strokeStyle="rgba(0,0,0,.6)";ctx.lineWidth=4;ctx.beginPath();ctx.arc(ex,ey,9,0,6.28);ctx.stroke();ctx.strokeStyle=hit?"#ff6a4a":"#ffd56a";ctx.lineWidth=2;ctx.beginPath();ctx.arc(ex,ey,9,0,6.28);ctx.moveTo(ex-14,ey);ctx.lineTo(ex-5,ey);ctx.moveTo(ex+5,ey);ctx.lineTo(ex+14,ey);ctx.moveTo(ex,ey-14);ctx.lineTo(ex,ey-5);ctx.moveTo(ex,ey+5);ctx.lineTo(ex,ey+14);ctx.stroke()}
   if(SK.aimStick)skDrawAimStick()}
 
 // ---------- HUD and touch ----------
 function skHud(build){const el=$("#skhud");if(!SK.on){el.style.display="none";return}el.style.display="block";const me=SK.me,w=WPN.rifle,them=SK.u.filter(u=>u.team==="them"&&!u.dead).length;
-  if(build||!el.dataset.b){el.dataset.b=1;el.innerHTML=`<div class="skme"><div class="vb hp"><span></span></div><b class="skn"></b><span class="ska"></span></div><div class="skgoons"></div><div class="skfoe"></div>
+  if(build||!el.dataset.b){el.dataset.b=1;el.innerHTML=`<div class="skme"><div class="vb hp"><span></span></div><b class="skn"></b><span class="ska"></span><span class="skc"></span></div><div class="skgoons"></div><div class="skfoe"></div>
     <div class="skbtns"><button data-k="r">Reload<em>R</em></button><button data-k="q">Bandage<em>Q</em></button><button data-k="f">Hold<em>F</em></button><button data-k=" ">Roll<em>␣</em></button></div>`;
     el.querySelector(".skbtns").onclick=e=>{const b=e.target.closest("button[data-k]");if(b)skKey(b.dataset.k)}}
   el.querySelector(".hp span").style.width=`${Math.max(0,me.hp/me.max*100)}%`;el.querySelector(".skn").textContent=`${Math.max(0,Math.round(me.hp))} / ${me.max}`;
   el.querySelector(".ska").innerHTML=`${me.rel>0?`<i>reloading… ${me.rel.toFixed(1)}s</i>`:"▮".repeat(me.ammo)+`<span class="emp">${"▯".repeat(w.mag-me.ammo)}</span>`} · ✚${me.band}`;
   el.querySelector(".skgoons").innerHTML=SK.u.filter(u=>u.kind==="goon").map(u=>`<div class="${u.dead?"dead":u.down?"down":""}"><b>${u.name}</b><small>${WPN[u.wpn].n}</small><div class="vb hp"><span style="width:${u.dead?0:Math.max(0,u.hp/u.max*100)}%"></span></div></div>`).join("");
+  el.querySelector(".skc").textContent=SK.inCover?`⛉ In cover behind the ${SK.cover.type.replace("steamcar","steam car").replace("crates","crate stack")}`:"";
   el.querySelector(".skfoe").textContent=SK.over?"":`Gravane Gang: ${them} left${SK.wave===2?" · Svarte-Ola is here":""}`;
   el.querySelector('[data-k="f"]').firstChild.textContent=SK.hold?"Follow":"Hold"}
 function skKey(k){const me=SK.me;if(!SK.on||SK.over||!skAlive(me))return false;
@@ -2601,7 +2619,7 @@ const PROPS=[],PCELL=24,PGRID=new Map();
 const PT={
   steamcar:{w:4.4,h:1.9,hi:true,col:"#2f4a3a"},lorry:{w:6.2,h:2.3,hi:true,col:"#5a3a24"},wagon:{w:4.6,h:2,hi:true,col:"#7a5a34"},cart:{w:2.6,h:1.3,hi:false,col:"#8a6a42"},
   crates:{w:1.5,h:1.5,hi:true,col:"#a07a48"},crate:{w:1.1,h:1.1,hi:false,col:"#a8824e"},barrel:{r:.38,hi:false,col:"#6a4a2a"},bin:{r:.32,hi:false,col:"#4a4f52"},
-  fishbox:{w:1.4,h:.9,hi:false,col:"#9a8a6a"},nets:{r:.8,hi:false,soft:true,col:"#6a5a3a"},bench:{w:1.8,h:.5,hi:false,soft:true,col:"#6b5236"},pump:{r:.25,hi:false,col:"#3a4044"}};
+  fishbox:{w:1.4,h:.9,hi:false,col:"#9a8a6a"},stall:{w:3,h:1.6,hi:false,col:"#8a6a42"},nets:{r:.8,hi:false,soft:true,col:"#6a5a3a"},bench:{w:1.8,h:.5,hi:false,soft:true,col:"#6b5236"},pump:{r:.25,hi:false,col:"#3a4044"}};
 function addProp(type,x,y,a){const T=PT[type],p={type,x,y,a:a||0,hi:T.hi,soft:!!T.soft};if(T.r){p.r=T.r}else{p.w=T.w;p.h=T.h;const c=Math.cos(p.a),s=Math.sin(p.a);p.p=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+u*T.w/2*c-v*T.h/2*s,y+u*T.w/2*s+v*T.h/2*c])}
   // never on water, in a house, or on top of another prop
   const pts=p.p||[[x+p.r,y],[x-p.r,y],[x,y+p.r],[x,y-p.r]];for(const [px,py] of pts.concat([[x,y]]))if(isWater(px,py)||bldAt(px,py))return null;if(propNear(x,y,(p.r||Math.max(p.w,p.h)/2)+.6).length)return null;
@@ -2613,13 +2631,13 @@ function propAt(x,y,pad){const L=PGRID.get(Math.floor(x/PCELL)+","+Math.floor(y/
 function kerb(x,y,nx,ny){for(let d=1;d<14;d+=.5){if(bldAt(x+nx*d,y+ny*d)||isWater(x+nx*d,y+ny*d))return d}return 14}
 const PROP_R=1400,PROP_C=[120,-150];// props only in and around the old town, to keep start-up quick
 function setupProps(){const r=mulberry(1889),done=new Set(),pick2=a=>a[Math.floor(r()*a.length)];
-  for(const n of NODES){if(!inTown(n.x,n.y)||hyp(n.x-PROP_C[0],n.y-PROP_C[1])>PROP_R)continue;for(const e of n.e){const m=NODES[e.to];if(m.i<n.i)continue;const k=n.i+"-"+m.i;if(done.has(k))continue;done.add(k);
+  for(const n of NODES){if(!inTown(n.x,n.y)||hyp(n.x-PROP_C[0],n.y-PROP_C[1])>PROP_R)continue;for(const e of n.e){const m=NODES[e.to];if(m.i<n.i||e.cls==="park"||n.park||m.park)continue;const k=n.i+"-"+m.i;if(done.has(k))continue;done.add(k);
     const L=hyp(m.x-n.x,m.y-n.y);if(L<14)continue;const ux=(m.x-n.x)/L,uy=(m.y-n.y)/L,a=Math.atan2(uy,ux);
     for(let d=6;d<L-6;d+=4+r()*7){const x=n.x+ux*d,y=n.y+uy*d;
       for(const side of [1,-1]){const nx=-uy*side,ny=ux*side,kb=kerb(x,y,nx,ny),q=r();
         if(kb>=6.5&&q<.24){const t=pick2(e.car?["steamcar","steamcar","wagon","cart","lorry"]:["cart","wagon","crates"]),T=PT[t],o=Math.min(kb-T.h/2-.5,3.2+T.h/2);addProp(t,x+nx*o,y+ny*o,a+(r()<.5?0:Math.PI));d+=T.w*.6}
         else if(kb>=3&&kb<11&&q<.6){const t=pick2(["bin","bin","barrel","barrel","crate","crates","bench","pump","barrel"]),T=PT[t],o=(T.r||T.h/2)+.25;addProp(t,x+nx*(kb-o),y+ny*(kb-o),a);if(r()<.35)addProp(pick2(["barrel","crate","bin"]),x+nx*(kb-o)+ux*1.1,y+ny*(kb-o)+uy*1.1,a)}
-        else if(kb>=11&&q<.75){const t=pick2(["barrel","crates","crate","cart"]),o=3+r()*4;addProp(t,x+nx*o,y+ny*o,r()*3)}}}}}
+        else if(kb>=11&&e.car&&q<.3){const t=pick2(["barrel","crates","crate","cart"]),o=3+r()*4;addProp(t,x+nx*o,y+ny*o,r()*3)}}}}}
   // the quays: fish boxes, barrels, nets and a cart or two
   for(const pl of Object.values(W.plc)){if(pl.qx===undefined)continue;const ax=pl.qx,ay=pl.qy;for(let i=0;i<70;i++){const x=ax+(r()-.5)*80,y=ay+(r()-.5)*70;if(clearance(x,y)>0)continue;
       let near=false;for(let k=1;k<=6&&!near;k++)if(clearance(x+k*2,y)>0||clearance(x-k*2,y)>0||clearance(x,y+k*2)>0||clearance(x,y-k*2)>0)near=true;if(!near&&r()<.6)continue;
@@ -2629,9 +2647,9 @@ const PROP_DRAW_R=160;
 function drawProps(){if(CAM.z<1.6||!PROPS.length)return;const x0=wx(-30),x1=wx(VW+30),y0=wy(VH+30),y1=wy(-30),k=CAM.z,seen=new Set(),L=[];
   for(let cx=Math.floor(x0/PCELL);cx<=Math.floor(x1/PCELL);cx++)for(let cy=Math.floor(y0/PCELL);cy<=Math.floor(y1/PCELL);cy++){const G=PGRID.get(cx+","+cy);if(G)for(const p of G)if(!seen.has(p)){seen.add(p);L.push(p)}}
   L.sort((a,b)=>b.y-a.y);for(const p of L)if(hyp(p.x-CAM.x,p.y-CAM.y)<PROP_DRAW_R)drawProp(p,k)}
-function drawProp(p,k){const px=sx(p.x),py=sy(p.y),T=PT[p.type],ink="#1d1611";ctx.save();ctx.translate(px,py);ctx.rotate(-p.a);ctx.lineWidth=Math.max(1,k*.05);ctx.strokeStyle=ink;
-  const box=(w,h,c,lift)=>{ctx.fillStyle="rgba(20,14,8,.28)";ctx.fillRect(-w/2*k+lift*.3*k,-h/2*k+lift*.15*k,w*k,h*k);ctx.fillStyle=c;ctx.fillRect(-w/2*k,-h/2*k-lift*.3*k,w*k,h*k);ctx.strokeRect(-w/2*k,-h/2*k-lift*.3*k,w*k,h*k)};
-  const disc=(r,c,lift)=>{ctx.fillStyle="rgba(20,14,8,.28)";ctx.beginPath();ctx.arc(lift*.3*k,lift*.15*k,r*k,0,6.28);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.arc(0,-lift*.3*k,r*k,0,6.28);ctx.fill();ctx.stroke()};
+function drawProp(p,k){const px=sx(p.x),py=sy(p.y),T=PT[p.type],ink="#1d1611";ctx.save();ctx.translate(px,py);ctx.rotate(-p.a);ctx.lineWidth=Math.max(1.3,k*.07);ctx.strokeStyle=ink;
+  const box=(w,h,c,lift)=>{ctx.fillStyle="rgba(20,14,8,.4)";ctx.fillRect(-w/2*k+lift*.3*k,-h/2*k+lift*.15*k,w*k,h*k);ctx.fillStyle=c;ctx.fillRect(-w/2*k,-h/2*k-lift*.3*k,w*k,h*k);ctx.strokeRect(-w/2*k,-h/2*k-lift*.3*k,w*k,h*k)};
+  const disc=(r,c,lift)=>{ctx.fillStyle="rgba(20,14,8,.4)";ctx.beginPath();ctx.arc(lift*.3*k,lift*.15*k,r*k,0,6.28);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.arc(0,-lift*.3*k,r*k,0,6.28);ctx.fill();ctx.stroke()};
   const wheel=(x,y,r)=>{ctx.fillStyle="#1d1611";ctx.beginPath();ctx.ellipse(x*k,y*k,r*k,r*.35*k,0,0,6.28);ctx.fill()};
   switch(p.type){
     case "steamcar":case "lorry":{const w=T.w,h=T.h;for(const sx_ of [-.32,.32])for(const sy_ of [-.5,.5])wheel(sx_*w,sy_*h,.42);box(w,h,T.col,1.1);
@@ -2649,7 +2667,9 @@ function drawProp(p,k){const px=sx(p.x),py=sy(p.y),T=PT[p.type],ink="#1d1611";ct
     case "pump":disc(.22,T.col,1.3);ctx.strokeStyle=ink;ctx.lineWidth=k*.06;ctx.beginPath();ctx.moveTo(0,-.4*k);ctx.lineTo(.5*k,-.5*k);ctx.stroke();break;
     case "nets":ctx.fillStyle="rgba(20,14,8,.2)";ctx.beginPath();ctx.ellipse(.1*k,.05*k,.85*k,.6*k,0,0,6.28);ctx.fill();ctx.fillStyle=T.col;ctx.beginPath();ctx.ellipse(0,-.1*k,.8*k,.55*k,0,0,6.28);ctx.fill();ctx.strokeStyle="rgba(30,20,10,.5)";ctx.lineWidth=1;
       for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(i*.2*k,-.6*k);ctx.lineTo(i*.2*k+.15*k,.4*k);ctx.stroke()}ctx.fillStyle="#c9a24a";ctx.beginPath();ctx.arc(.5*k,-.2*k,.1*k,0,6.28);ctx.fill();break;
-    case "bench":box(1.8,.5,T.col,.4);break}
+    case "bench":box(1.8,.5,T.col,.4);break;
+    case "stall":{box(3,1.6,T.col,.8);ctx.fillStyle=["#9c3424","#2f5a7a","#4f6a3a"][p.i%3];ctx.globalAlpha=.85;ctx.fillRect(-1.6*k,-1.1*k-.6*k,3.2*k,1.1*k);ctx.globalAlpha=1;ctx.fillStyle="#f3ecdc";for(let i=0;i<4;i++)ctx.fillRect((-1.6+i*.8)*k,-1.1*k-.6*k,.4*k,1.1*k);ctx.strokeStyle=ink;ctx.strokeRect(-1.6*k,-1.1*k-.6*k,3.2*k,1.1*k);
+      ctx.fillStyle="#d8b56a";for(let i=0;i<5;i++){ctx.beginPath();ctx.arc((-1.1+i*.55)*k,.35*k-.24*k,.16*k,0,6.28);ctx.fill()}break}}
   ctx.restore()}
 
 /* ================= INPUT ================= */

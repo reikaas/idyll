@@ -6,7 +6,7 @@ const PROPS=[],PCELL=24,PGRID=new Map();
 const PT={
   steamcar:{w:4.4,h:1.9,hi:true,col:"#2f4a3a"},lorry:{w:6.2,h:2.3,hi:true,col:"#5a3a24"},wagon:{w:4.6,h:2,hi:true,col:"#7a5a34"},cart:{w:2.6,h:1.3,hi:false,col:"#8a6a42"},
   crates:{w:1.5,h:1.5,hi:true,col:"#a07a48"},crate:{w:1.1,h:1.1,hi:false,col:"#a8824e"},barrel:{r:.38,hi:false,col:"#6a4a2a"},bin:{r:.32,hi:false,col:"#4a4f52"},
-  fishbox:{w:1.4,h:.9,hi:false,col:"#9a8a6a"},nets:{r:.8,hi:false,soft:true,col:"#6a5a3a"},bench:{w:1.8,h:.5,hi:false,soft:true,col:"#6b5236"},pump:{r:.25,hi:false,col:"#3a4044"}};
+  fishbox:{w:1.4,h:.9,hi:false,col:"#9a8a6a"},stall:{w:3,h:1.6,hi:false,col:"#8a6a42"},nets:{r:.8,hi:false,soft:true,col:"#6a5a3a"},bench:{w:1.8,h:.5,hi:false,soft:true,col:"#6b5236"},pump:{r:.25,hi:false,col:"#3a4044"}};
 function addProp(type,x,y,a){const T=PT[type],p={type,x,y,a:a||0,hi:T.hi,soft:!!T.soft};if(T.r){p.r=T.r}else{p.w=T.w;p.h=T.h;const c=Math.cos(p.a),s=Math.sin(p.a);p.p=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+u*T.w/2*c-v*T.h/2*s,y+u*T.w/2*s+v*T.h/2*c])}
   // never on water, in a house, or on top of another prop
   const pts=p.p||[[x+p.r,y],[x-p.r,y],[x,y+p.r],[x,y-p.r]];for(const [px,py] of pts.concat([[x,y]]))if(isWater(px,py)||bldAt(px,py))return null;if(propNear(x,y,(p.r||Math.max(p.w,p.h)/2)+.6).length)return null;
@@ -18,13 +18,13 @@ function propAt(x,y,pad){const L=PGRID.get(Math.floor(x/PCELL)+","+Math.floor(y/
 function kerb(x,y,nx,ny){for(let d=1;d<14;d+=.5){if(bldAt(x+nx*d,y+ny*d)||isWater(x+nx*d,y+ny*d))return d}return 14}
 const PROP_R=1400,PROP_C=[120,-150];// props only in and around the old town, to keep start-up quick
 function setupProps(){const r=mulberry(1889),done=new Set(),pick2=a=>a[Math.floor(r()*a.length)];
-  for(const n of NODES){if(!inTown(n.x,n.y)||hyp(n.x-PROP_C[0],n.y-PROP_C[1])>PROP_R)continue;for(const e of n.e){const m=NODES[e.to];if(m.i<n.i)continue;const k=n.i+"-"+m.i;if(done.has(k))continue;done.add(k);
+  for(const n of NODES){if(!inTown(n.x,n.y)||hyp(n.x-PROP_C[0],n.y-PROP_C[1])>PROP_R)continue;for(const e of n.e){const m=NODES[e.to];if(m.i<n.i||e.cls==="park"||n.park||m.park)continue;const k=n.i+"-"+m.i;if(done.has(k))continue;done.add(k);
     const L=hyp(m.x-n.x,m.y-n.y);if(L<14)continue;const ux=(m.x-n.x)/L,uy=(m.y-n.y)/L,a=Math.atan2(uy,ux);
     for(let d=6;d<L-6;d+=4+r()*7){const x=n.x+ux*d,y=n.y+uy*d;
       for(const side of [1,-1]){const nx=-uy*side,ny=ux*side,kb=kerb(x,y,nx,ny),q=r();
         if(kb>=6.5&&q<.24){const t=pick2(e.car?["steamcar","steamcar","wagon","cart","lorry"]:["cart","wagon","crates"]),T=PT[t],o=Math.min(kb-T.h/2-.5,3.2+T.h/2);addProp(t,x+nx*o,y+ny*o,a+(r()<.5?0:Math.PI));d+=T.w*.6}
         else if(kb>=3&&kb<11&&q<.6){const t=pick2(["bin","bin","barrel","barrel","crate","crates","bench","pump","barrel"]),T=PT[t],o=(T.r||T.h/2)+.25;addProp(t,x+nx*(kb-o),y+ny*(kb-o),a);if(r()<.35)addProp(pick2(["barrel","crate","bin"]),x+nx*(kb-o)+ux*1.1,y+ny*(kb-o)+uy*1.1,a)}
-        else if(kb>=11&&q<.75){const t=pick2(["barrel","crates","crate","cart"]),o=3+r()*4;addProp(t,x+nx*o,y+ny*o,r()*3)}}}}}
+        else if(kb>=11&&e.car&&q<.3){const t=pick2(["barrel","crates","crate","cart"]),o=3+r()*4;addProp(t,x+nx*o,y+ny*o,r()*3)}}}}}
   // the quays: fish boxes, barrels, nets and a cart or two
   for(const pl of Object.values(W.plc)){if(pl.qx===undefined)continue;const ax=pl.qx,ay=pl.qy;for(let i=0;i<70;i++){const x=ax+(r()-.5)*80,y=ay+(r()-.5)*70;if(clearance(x,y)>0)continue;
       let near=false;for(let k=1;k<=6&&!near;k++)if(clearance(x+k*2,y)>0||clearance(x-k*2,y)>0||clearance(x,y+k*2)>0||clearance(x,y-k*2)>0)near=true;if(!near&&r()<.6)continue;
@@ -34,9 +34,9 @@ const PROP_DRAW_R=160;
 function drawProps(){if(CAM.z<1.6||!PROPS.length)return;const x0=wx(-30),x1=wx(VW+30),y0=wy(VH+30),y1=wy(-30),k=CAM.z,seen=new Set(),L=[];
   for(let cx=Math.floor(x0/PCELL);cx<=Math.floor(x1/PCELL);cx++)for(let cy=Math.floor(y0/PCELL);cy<=Math.floor(y1/PCELL);cy++){const G=PGRID.get(cx+","+cy);if(G)for(const p of G)if(!seen.has(p)){seen.add(p);L.push(p)}}
   L.sort((a,b)=>b.y-a.y);for(const p of L)if(hyp(p.x-CAM.x,p.y-CAM.y)<PROP_DRAW_R)drawProp(p,k)}
-function drawProp(p,k){const px=sx(p.x),py=sy(p.y),T=PT[p.type],ink="#1d1611";ctx.save();ctx.translate(px,py);ctx.rotate(-p.a);ctx.lineWidth=Math.max(1,k*.05);ctx.strokeStyle=ink;
-  const box=(w,h,c,lift)=>{ctx.fillStyle="rgba(20,14,8,.28)";ctx.fillRect(-w/2*k+lift*.3*k,-h/2*k+lift*.15*k,w*k,h*k);ctx.fillStyle=c;ctx.fillRect(-w/2*k,-h/2*k-lift*.3*k,w*k,h*k);ctx.strokeRect(-w/2*k,-h/2*k-lift*.3*k,w*k,h*k)};
-  const disc=(r,c,lift)=>{ctx.fillStyle="rgba(20,14,8,.28)";ctx.beginPath();ctx.arc(lift*.3*k,lift*.15*k,r*k,0,6.28);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.arc(0,-lift*.3*k,r*k,0,6.28);ctx.fill();ctx.stroke()};
+function drawProp(p,k){const px=sx(p.x),py=sy(p.y),T=PT[p.type],ink="#1d1611";ctx.save();ctx.translate(px,py);ctx.rotate(-p.a);ctx.lineWidth=Math.max(1.3,k*.07);ctx.strokeStyle=ink;
+  const box=(w,h,c,lift)=>{ctx.fillStyle="rgba(20,14,8,.4)";ctx.fillRect(-w/2*k+lift*.3*k,-h/2*k+lift*.15*k,w*k,h*k);ctx.fillStyle=c;ctx.fillRect(-w/2*k,-h/2*k-lift*.3*k,w*k,h*k);ctx.strokeRect(-w/2*k,-h/2*k-lift*.3*k,w*k,h*k)};
+  const disc=(r,c,lift)=>{ctx.fillStyle="rgba(20,14,8,.4)";ctx.beginPath();ctx.arc(lift*.3*k,lift*.15*k,r*k,0,6.28);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.arc(0,-lift*.3*k,r*k,0,6.28);ctx.fill();ctx.stroke()};
   const wheel=(x,y,r)=>{ctx.fillStyle="#1d1611";ctx.beginPath();ctx.ellipse(x*k,y*k,r*k,r*.35*k,0,0,6.28);ctx.fill()};
   switch(p.type){
     case "steamcar":case "lorry":{const w=T.w,h=T.h;for(const sx_ of [-.32,.32])for(const sy_ of [-.5,.5])wheel(sx_*w,sy_*h,.42);box(w,h,T.col,1.1);
@@ -54,5 +54,7 @@ function drawProp(p,k){const px=sx(p.x),py=sy(p.y),T=PT[p.type],ink="#1d1611";ct
     case "pump":disc(.22,T.col,1.3);ctx.strokeStyle=ink;ctx.lineWidth=k*.06;ctx.beginPath();ctx.moveTo(0,-.4*k);ctx.lineTo(.5*k,-.5*k);ctx.stroke();break;
     case "nets":ctx.fillStyle="rgba(20,14,8,.2)";ctx.beginPath();ctx.ellipse(.1*k,.05*k,.85*k,.6*k,0,0,6.28);ctx.fill();ctx.fillStyle=T.col;ctx.beginPath();ctx.ellipse(0,-.1*k,.8*k,.55*k,0,0,6.28);ctx.fill();ctx.strokeStyle="rgba(30,20,10,.5)";ctx.lineWidth=1;
       for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(i*.2*k,-.6*k);ctx.lineTo(i*.2*k+.15*k,.4*k);ctx.stroke()}ctx.fillStyle="#c9a24a";ctx.beginPath();ctx.arc(.5*k,-.2*k,.1*k,0,6.28);ctx.fill();break;
-    case "bench":box(1.8,.5,T.col,.4);break}
+    case "bench":box(1.8,.5,T.col,.4);break;
+    case "stall":{box(3,1.6,T.col,.8);ctx.fillStyle=["#9c3424","#2f5a7a","#4f6a3a"][p.i%3];ctx.globalAlpha=.85;ctx.fillRect(-1.6*k,-1.1*k-.6*k,3.2*k,1.1*k);ctx.globalAlpha=1;ctx.fillStyle="#f3ecdc";for(let i=0;i<4;i++)ctx.fillRect((-1.6+i*.8)*k,-1.1*k-.6*k,.4*k,1.1*k);ctx.strokeStyle=ink;ctx.strokeRect(-1.6*k,-1.1*k-.6*k,3.2*k,1.1*k);
+      ctx.fillStyle="#d8b56a";for(let i=0;i<5;i++){ctx.beginPath();ctx.arc((-1.1+i*.55)*k,.35*k-.24*k,.16*k,0,6.28);ctx.fill()}break}}
   ctx.restore()}

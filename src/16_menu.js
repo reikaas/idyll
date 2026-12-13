@@ -8,7 +8,7 @@ const ago=ms=>{const s=(Date.now()-ms)/1000;return !ms?"":s<90?"just now":s<5400
 function slotPor(k,i,meta){const o={id:"slot"+i+(meta.real||0),fem:meta.fem};return porImg(o,meta.look||(meta.fem?{b:"#3f6f8f",hat:"scarf",hc:"#c9a24a",skin:"#f0d3b4",hair:"#7a4a24"}:{b:"#7a3a22",hat:"cap",hc:"#3a2a1a",skin:"#e9c9a6",hair:"#5a3a1e"}))}
 
 // ---------- the title screen: the harbour drifting by behind ----------
-function titleOpen(view){TITLE.on=true;S.started=false;S.speed=1;S.sel=null;S.follow=false;document.body.classList.add("title");const el=$("#title");el.style.display="flex";CAM.z=Math.max(CAM.z,.5);titleRender(view||"main")}
+function titleOpen(view){if(location.hash==="#skirmish"){history.replaceState(null,"",location.pathname+location.search);setTimeout(skStart,50)}TITLE.on=true;S.started=false;S.speed=1;S.sel=null;S.follow=false;document.body.classList.add("title");const el=$("#title");el.style.display="flex";CAM.z=Math.max(CAM.z,.5);titleRender(view||"main")}
 function titleClose(){TITLE.on=false;document.body.classList.remove("title");$("#title").style.display="none"}
 function titleDrift(dt){TITLE.t+=dt;const t=TITLE.t*.025;CAM.x=150+Math.sin(t)*700;CAM.y=-650+Math.cos(t*.8)*450;CAM.z=.42+Math.sin(t*1.3)*.08;CAM.man=performance.now()}
 function titleRender(view){TACT.clear();const el=$("#title .tm"),infos=SLOTS.map(slotInfo),last=infos.map((m,i)=>[m,i]).filter(x=>x[0]).sort((a,b)=>(b[0].real||0)-(a[0].real||0))[0];let h="";
@@ -17,7 +17,7 @@ function titleRender(view){TACT.clear();const el=$("#title .tm"),infos=SLOTS.map
     if(last)h+=B("Continue",()=>{titleStart(SLOTS[last[1]])},"pri",`${esc(last[0].name)} · ${dateStr(last[0].t)} · ${ago(last[0].real)}`);
     h+=B("New game",()=>{const free=infos.findIndex(x=>!x);if(free>=0)ccOpen(SLOTS[free]);else titleRender("newslot")},last?"":"pri");
     if(last)h+=B("Load game",()=>titleRender("load"));
-    h+=B("Skirmish",skStart,"",`You, a rifle and three goons against the Gravane Gang`);
+    h+=B("Skirmish",skStart,"",`You, a rifle and three goons against the Gravane Gang on Torvet`);
     h+=B("Settings",()=>titleRender("settings"))+B("How to play",()=>{UI.modal("help")});
     h+=`<p class="sn">${storeNote()}</p>`}
   else if(view==="load"||view==="newslot"){h+=`<h3>${view==="load"?"Load a game":"Every slot is taken. Overwrite which?"}</h3>`;
