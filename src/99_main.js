@@ -90,7 +90,7 @@ function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;econIni
 /* ================= START ================= */
 let last=0;
 function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on)titleDrift(dt);if(S&&S.wx){skyStep(dt);applySeason()}if(CUT.on)cutStep(dt);
-  if(S.started){if(!CUT.on)keysStep(dt);moveStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);musicTick();if(ts-(W.lifeT||0)>500){W.lifeT=ts;errandsStep();fogStep();voiceStep()}if(S.speed)famStep(dt*60*S.speed)
+  if(S.started){if(!CUT.on)keysStep(dt);moveStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);musicTick();if(ts-(W.lifeT||0)>500){W.lifeT=ts;errandsStep();fogStep();voiceStep()}if(S.speed){famStep(dt*60*S.speed);dockStep(dt*60*S.speed)}
     if(!S.sel&&S.me&&!S.me.aboard&&S.follow!==false){}
     if(S.follow&&!CUT.on){const s=S.sel||{k:"me"};const o=s.k==="me"?(S.me.aboard?boatById(S.me.aboard):S.me):s.k==="boat"?(boatById(s.id)||W.npcShips.find(b=>b.id===s.id)):s.k==="person"?W.people[s.id]:s.k==="veh"?W.veh.find(v=>v.id===s.id):null;if(o&&o.state!=="away"){CAM.x+=(o.x-CAM.x)*Math.min(1,dt*4);CAM.y+=(o.y-CAM.y)*Math.min(1,dt*4)}}
     // smart zoom: close on you on foot, pulling back with the size and speed of your boat; your own zooming wins for a while
@@ -103,7 +103,7 @@ function boot(){resize();addEventListener("resize",resize);
     UI.event={text:()=>`<h2>A newer game</h2><p>Your account has a more recent saved game than this browser (${dateStr(d.S.t)}, ${clockStr(d.S.t)}). Load it?</p>`,opts:[["Load the newer game",()=>location.reload()],["Keep playing this one",()=>saveGame(true)]]};UI.modal("event")};
   $("#cut .skip").onclick=()=>{if(CUT.armed&&performance.now()-CUT.armed<1500)cutEnd(true);else{CUT.armed=performance.now();toast("Tap again to skip")}};
   $("#cut .sb").addEventListener("click",()=>{});
-  setupPlaces();setupShoals();setupLamps();setupProps();
+  setupPlaces();setupShoals();setupLamps();setupProps();setupHarbours();
   newGame();econInit();setupPeople();setupTraffic();setupCops();setupMoorings();S.started=false;
   titleOpen();
   plotColours();spawnShip("freighter","tangen",15);

@@ -140,7 +140,7 @@ function berthSpot(x,y,len,beam,others,skip){let best=null,bs=1e9;const need=bea
   for(let r=0;r<=150;r+=r<20?5:8)for(let a=0;a<360;a+=r?Math.max(8,60/Math.max(1,r/10)):360){const px=x+Math.cos(a*D2R)*r,py=y+Math.sin(a*D2R)*r,c=clearance(px,py);if(c<need||c>need+14)continue;
     // lie along the shore: the heading perpendicular to the clearance gradient
     const gx=clearance(px+3,py)-clearance(px-3,py),gy=clearance(px,py+3)-clearance(px,py-3);const h0=Math.atan2(gy,gx)+Math.PI/2;
-    for(const h of [h0,h0+Math.PI]){let ok=true;for(const t of [-.5,-.25,.25,.5]){if(clearance(px+Math.cos(h)*len*t,py+Math.sin(h)*len*t)<need*.8){ok=false;break}}if(!ok)continue;
+    for(const h of [h0,h0+Math.PI]){let ok=true;for(const t of [-.5,-.25,0,.25,.5]){const hx=px+Math.cos(h)*len*t,hy=py+Math.sin(h)*len*t;if(clearance(hx,hy)<need*.8||typeof onPier==="function"&&(onPier(hx,hy)||onPier(hx-Math.sin(h)*(beam/2+.6),hy+Math.cos(h)*(beam/2+.6))||onPier(hx+Math.sin(h)*(beam/2+.6),hy-Math.cos(h)*(beam/2+.6)))){ok=false;break}}if(!ok)continue;
       for(const o of others){if(o===skip)continue;const ol=o.len||BOATS[o.type].len;if(hyp(o.x-px,o.y-py)<(len+ol)*.5+1.5){ok=false;break}}if(!ok)continue;
       const sc=r+(c-need)*2;if(sc<bs){bs=sc;best={x:px,y:py,h}}}if(best&&r>bs+10)return best}
   return best}

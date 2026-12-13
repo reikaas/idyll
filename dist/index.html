@@ -335,7 +335,7 @@ function berthSpot(x,y,len,beam,others,skip){let best=null,bs=1e9;const need=bea
   for(let r=0;r<=150;r+=r<20?5:8)for(let a=0;a<360;a+=r?Math.max(8,60/Math.max(1,r/10)):360){const px=x+Math.cos(a*D2R)*r,py=y+Math.sin(a*D2R)*r,c=clearance(px,py);if(c<need||c>need+14)continue;
     // lie along the shore: the heading perpendicular to the clearance gradient
     const gx=clearance(px+3,py)-clearance(px-3,py),gy=clearance(px,py+3)-clearance(px,py-3);const h0=Math.atan2(gy,gx)+Math.PI/2;
-    for(const h of [h0,h0+Math.PI]){let ok=true;for(const t of [-.5,-.25,.25,.5]){if(clearance(px+Math.cos(h)*len*t,py+Math.sin(h)*len*t)<need*.8){ok=false;break}}if(!ok)continue;
+    for(const h of [h0,h0+Math.PI]){let ok=true;for(const t of [-.5,-.25,0,.25,.5]){const hx=px+Math.cos(h)*len*t,hy=py+Math.sin(h)*len*t;if(clearance(hx,hy)<need*.8||typeof onPier==="function"&&(onPier(hx,hy)||onPier(hx-Math.sin(h)*(beam/2+.6),hy+Math.cos(h)*(beam/2+.6))||onPier(hx+Math.sin(h)*(beam/2+.6),hy-Math.cos(h)*(beam/2+.6)))){ok=false;break}}if(!ok)continue;
       for(const o of others){if(o===skip)continue;const ol=o.len||BOATS[o.type].len;if(hyp(o.x-px,o.y-py)<(len+ol)*.5+1.5){ok=false;break}}if(!ok)continue;
       const sc=r+(c-need)*2;if(sc<bs){bs=sc;best={x:px,y:py,h}}}if(best&&r>bs+10)return best}
   return best}
@@ -883,10 +883,15 @@ function drawStatic(g,x0,y0,x1,y1,s){
   for(const pass of [0,1]){for(const [k,ls] of Object.entries(ROADS)){const w=W_[k]||4;g.lineWidth=pass?w:w+(s>1?1:1.6);g.strokeStyle=pass?(k==="tr"?"#c9b48a":k==="sv"?"#ddd0b2":COL.road):COL.roadE;g.lineCap="round";g.lineJoin="round";
     g.beginPath();for(const l of ls){if(!vis(l))continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke()}}
   // cobble texture hint on big streets at high res
-  if(s>=2){g.strokeStyle="rgba(120,100,70,.18)";g.lineWidth=.3;g.setLineDash([.6,1.4]);g.beginPath();for(const k of ["pr","se","te","mi"])for(const l of ROADS[k]||[]){if(!vis(l))continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke();g.setLineDash([])}
+  if(s>=1.5){const cp=cobblePattern(g);cp.setTransform(new DOMMatrix().scaleSelf(.045,.045));g.strokeStyle=cp;g.lineCap="round";g.lineJoin="round";
+    for(const k of ["tk","pr","se","te","mi"]){const w=(W_[k]||4)-.8;g.lineWidth=w;g.beginPath();for(const l of ROADS[k]||[]){if(!vis(l))continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke()}
+    // gutters along the kerbs
+    g.strokeStyle="rgba(60,48,32,.35)";g.lineWidth=.18;for(const k of ["pr","se","te"]){const w=(W_[k]||4)/2-.6;for(const l of ROADS[k]||[]){if(!vis(l)||l.length<2)continue;for(const sd of [1,-1]){g.beginPath();for(let i=0;i<l.length;i++){const a=l[Math.max(0,i-1)],b=l[Math.min(l.length-1,i+1)],L=hyp(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L*sd*w,ny=(b[0]-a[0])/L*sd*w;i?g.lineTo(l[i][0]+nx,l[i][1]+ny):g.moveTo(l[i][0]+nx,l[i][1]+ny)}g.stroke()}}}}
   for(const b of BRIDGES){if(!vis(b.p))continue;g.strokeStyle="#5b4630";g.lineWidth=11;g.beginPath();b.p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.strokeStyle="#cbb791";g.lineWidth=8;g.stroke()}
-  g.fillStyle=COL.pier;for(const p of PIERP)if(vis(p)){g.beginPath();tracePoly(g,p);g.fill()}
-  g.strokeStyle=COL.pier;g.lineWidth=2.4;g.lineCap="butt";g.beginPath();for(const l of PIERS){if(!vis(l))continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke();
+  {const pat=plankPattern(g);pat.setTransform(new DOMMatrix().scaleSelf(.06,.06));const wood=s>=1.5?pat:COL.pier;
+  g.fillStyle=wood;for(const p of PIERP)if(vis(p)){g.beginPath();tracePoly(g,p);g.fill();g.strokeStyle="#3a2a1c";g.lineWidth=Math.max(.15,.6/s);g.stroke()}
+  g.lineCap="butt";g.strokeStyle="#3a2a1c";g.lineWidth=3.2;g.beginPath();for(const l of PIERS){if(!vis(l))continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke();g.strokeStyle=wood;g.lineWidth=2.6;g.stroke()}
+  drawQuayEdges(g,vis,s);drawPiersStatic(g,vis,s);drawPropsStatic(g,x0,y0,x1,y1,s);
   // buildings: shadow, walls, roof with ridge
   const bl=[];for(let i=Math.floor((x0-40)/BCELL);i<=Math.floor((x1+40)/BCELL);i++)for(let j=Math.floor((y0-40)/BCELL);j<=Math.floor((y1+40)/BCELL);j++){const c=BGRID.get(i+","+j);if(c)bl.push(...c)}
   // Sørlandet houses: white-painted wooden walls, red tile roofs, drawn slightly from the south
@@ -1170,7 +1175,7 @@ function drawLighthouse(){const dark=1-daylight();if(dark<.15)return;const L=P("
 let VIG=null;
 function draw(){FRAME++;ctx.setTransform(DPR,0,0,DPR,0,0);drawWater();drawShoals();drawMap();
   for(const b of W.moor||[])drawBoat(b);for(const b of W.npcShips)drawBoat(b);for(const b of W.cutters||[])drawBoat(b);for(const b of S.boats)if(b.state!=="away")drawBoat(b);
-  drawLampPosts();drawProps();drawVehicles();drawPeople();drawCopsV();drawRoute();drawMe();drawFx();drawCloudShadows();drawSkyOverlay();drawSelection();drawPlaces();drawAirship();drawFog();drawNight();drawClouds();drawCones();drawSearchlights();drawLighthouse();drawPrecip();drawHoverRoute();bubblesStep();drawBubbles();drawEye();drawSeaEye();
+  drawLampPosts();drawVehicles();drawPeople();drawDockers();drawCopsV();drawRoute();drawMe();drawFx();drawCloudShadows();drawSkyOverlay();drawSelection();drawPlaces();drawAirship();drawFog();drawNight();drawClouds();drawCones();drawSearchlights();drawLighthouse();drawPrecip();drawHoverRoute();bubblesStep();drawBubbles();drawEye();drawSeaEye();
   if(!VIG||VIG.w!==VW||VIG.h!==VH){const g=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.35,VW/2,VH/2,Math.max(VW,VH)*.75);g.addColorStop(0,"rgba(60,40,20,0)");g.addColorStop(1,"rgba(60,38,18,.38)");VIG={g,w:VW,h:VH}}ctx.fillStyle=VIG.g;ctx.fillRect(0,0,VW,VH);
   // smoke from funnels
   for(const b of S.boats.concat(W.npcShips))if(b.state!=="away"&&(Math.abs(b.v)>.4||b.state==="fish")&&rnd()<.25*Math.min(3,S.speed)){const T=BOATS[b.type];puff(b.x-Math.cos(b.h)*T.len*.08,b.y-Math.sin(b.h)*T.len*.08,T.beam*.25,T.len>25?"#5a5a5a":"#7a7a7a")}
@@ -2293,7 +2298,7 @@ const WALK=11,SNEAK=5.5;
 const runSpeed=()=>14+(S.me.sk.run||0)*1.1+lvl("agi")*.5;
 const staminaMax=()=>6+lvl("con")*1.5+(S.me.sk.run||0)*2.2;// seconds of running on a full breath
 // can a person stand here (a little room either side, so you don't brush through corners)?
-function walkable(x,y,inB){if(isWater(x,y)&&!onBridge(x,y))return false;if(inB)return true;if(bldAt(x,y)||propBlock(x,y))return false;for(const [a,b] of [[.3,0],[-.3,0],[0,.3],[0,-.3]])if(bldAt(x+a,y+b))return false;return true}
+function walkable(x,y,inB){if(isWater(x,y)&&!onBridge(x,y)&&!onPier(x,y))return false;if(inB)return true;if(bldAt(x,y)||propBlock(x,y))return false;for(const [a,b] of [[.3,0],[-.3,0],[0,.3],[0,-.3]])if(bldAt(x+a,y+b))return false;return true}
 function walkLOS(ax,ay,bx,by){const L=hyp(bx-ax,by-ay),n=Math.ceil(L/.6);for(let i=1;i<=n;i++){const t=i/n;if(!walkable(ax+(bx-ax)*t,ay+(by-ay)*t))return false}return true}
 // the nearest spot a person could stand, for taps on roofs, water or clutter
 function standNear(x,y,fx,fy){if(walkable(x,y))return [x,y];let best=null,bd=1e9;for(let r=1;r<=24;r+=1)for(let a=0;a<6.283;a+=.35){const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(!walkable(px,py))continue;const d=r*4+hyp(px-fx,py-fy)*.05;if(d<bd){bd=d;best=[px,py]}}return best}
@@ -2423,7 +2428,7 @@ const PT={
   fishbox:{w:1.4,h:.9,hi:false,col:"#9a8a6a"},stall:{w:3,h:1.6,hi:false,col:"#8a6a42"},nets:{r:.8,hi:false,soft:true,col:"#6a5a3a"},bench:{w:1.8,h:.5,hi:false,soft:true,col:"#6b5236"},pump:{r:.25,hi:false,col:"#3a4044"}};
 function addProp(type,x,y,a){const T=PT[type],p={type,x,y,a:a||0,hi:T.hi,soft:!!T.soft};if(T.r){p.r=T.r}else{p.w=T.w;p.h=T.h;const c=Math.cos(p.a),s=Math.sin(p.a);p.p=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[x+u*T.w/2*c-v*T.h/2*s,y+u*T.w/2*s+v*T.h/2*c])}
   // never on water, in a house, or on top of another prop
-  const pts=p.p||[[x+p.r,y],[x-p.r,y],[x,y+p.r],[x,y-p.r]];for(const [px,py] of pts.concat([[x,y]]))if(isWater(px,py)||bldAt(px,py))return null;if(propNear(x,y,(p.r||Math.max(p.w,p.h)/2)+.6).length)return null;
+  const pts=p.p||[[x+p.r,y],[x-p.r,y],[x,y+p.r],[x,y-p.r]];const stilts=type==="shed"||type==="shedw"||type==="hjell";for(const [px,py] of pts.concat([[x,y]]))if(isWater(px,py)&&!onPier(px,py)&&!(stilts&&!isWater(x,y))||bldAt(px,py))return null;if(propNear(x,y,(p.r||Math.max(p.w,p.h)/2)+.6).length)return null;
   p.i=PROPS.length;PROPS.push(p);const r=p.r||Math.max(p.w,p.h)/2;for(let cx=Math.floor((x-r)/PCELL);cx<=Math.floor((x+r)/PCELL);cx++)for(let cy=Math.floor((y-r)/PCELL);cy<=Math.floor((y+r)/PCELL);cy++){const k=cx+","+cy;if(!PGRID.has(k))PGRID.set(k,[]);PGRID.get(k).push(p)}return p}
 function propNear(x,y,r){const out=[],seen=new Set();for(let cx=Math.floor((x-r)/PCELL);cx<=Math.floor((x+r)/PCELL);cx++)for(let cy=Math.floor((y-r)/PCELL);cy<=Math.floor((y+r)/PCELL);cy++){const L=PGRID.get(cx+","+cy);if(!L)continue;for(const p of L){if(seen.has(p))continue;seen.add(p);const pr=p.r||Math.max(p.w,p.h)/2;if(hyp(p.x-x,p.y-y)<r+pr)out.push(p)}}return out}
 function inProp(p,x,y,pad){pad=pad||0;if(p.r)return hyp(x-p.x,y-p.y)<p.r+pad;const c=Math.cos(-p.a),s=Math.sin(-p.a),u=(x-p.x)*c-(y-p.y)*s,v=(x-p.x)*s+(y-p.y)*c;return Math.abs(u)<p.w/2+pad&&Math.abs(v)<p.h/2+pad}
@@ -2445,10 +2450,10 @@ function setupProps(){const r=mulberry(1889),done=new Set(),pick2=a=>a[Math.floo
       const t=pick2(["fishbox","fishbox","barrel","crates","nets","crate","cart","barrel"]);addProp(t,x,y,r()*Math.PI)}}}
 function propBlock(x,y){return !!propAt(x,y,.05)}
 const PROP_DRAW_R=160;
-function drawProps(){if(CAM.z<1.6||!PROPS.length)return;const x0=wx(-30),x1=wx(VW+30),y0=wy(VH+30),y1=wy(-30),k=CAM.z,seen=new Set(),L=[];
+function drawProps(){return;if(CAM.z<1.6||!PROPS.length)return;const x0=wx(-30),x1=wx(VW+30),y0=wy(VH+30),y1=wy(-30),k=CAM.z,seen=new Set(),L=[];
   for(let cx=Math.floor(x0/PCELL);cx<=Math.floor(x1/PCELL);cx++)for(let cy=Math.floor(y0/PCELL);cy<=Math.floor(y1/PCELL);cy++){const G=PGRID.get(cx+","+cy);if(G)for(const p of G)if(!seen.has(p)){seen.add(p);L.push(p)}}
   L.sort((a,b)=>b.y-a.y);for(const p of L)if(hyp(p.x-CAM.x,p.y-CAM.y)<PROP_DRAW_R)drawProp(p,k)}
-function drawProp(p,k){const px=sx(p.x),py=sy(p.y),T=PT[p.type],ink="#1d1611";ctx.save();ctx.translate(px,py);ctx.rotate(-p.a);ctx.lineWidth=Math.max(1.3,k*.07);ctx.strokeStyle=ink;
+function drawPropOn(ctx,p,k,lw){const T=PT[p.type],ink="#1d1611";ctx.lineWidth=lw;ctx.strokeStyle=ink;
   const box=(w,h,c,lift)=>{ctx.fillStyle="rgba(20,14,8,.4)";ctx.fillRect(-w/2*k+lift*.3*k,-h/2*k+lift*.15*k,w*k,h*k);ctx.fillStyle=c;ctx.fillRect(-w/2*k,-h/2*k-lift*.3*k,w*k,h*k);ctx.strokeRect(-w/2*k,-h/2*k-lift*.3*k,w*k,h*k)};
   const disc=(r,c,lift)=>{ctx.fillStyle="rgba(20,14,8,.4)";ctx.beginPath();ctx.arc(lift*.3*k,lift*.15*k,r*k,0,6.28);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.arc(0,-lift*.3*k,r*k,0,6.28);ctx.fill();ctx.stroke()};
   const wheel=(x,y,r)=>{ctx.fillStyle="#1d1611";ctx.beginPath();ctx.ellipse(x*k,y*k,r*k,r*.35*k,0,0,6.28);ctx.fill()};
@@ -2468,10 +2473,29 @@ function drawProp(p,k){const px=sx(p.x),py=sy(p.y),T=PT[p.type],ink="#1d1611";ct
     case "pump":disc(.22,T.col,1.3);ctx.strokeStyle=ink;ctx.lineWidth=k*.06;ctx.beginPath();ctx.moveTo(0,-.4*k);ctx.lineTo(.5*k,-.5*k);ctx.stroke();break;
     case "nets":ctx.fillStyle="rgba(20,14,8,.2)";ctx.beginPath();ctx.ellipse(.1*k,.05*k,.85*k,.6*k,0,0,6.28);ctx.fill();ctx.fillStyle=T.col;ctx.beginPath();ctx.ellipse(0,-.1*k,.8*k,.55*k,0,0,6.28);ctx.fill();ctx.strokeStyle="rgba(30,20,10,.5)";ctx.lineWidth=1;
       for(let i=-3;i<=3;i++){ctx.beginPath();ctx.moveTo(i*.2*k,-.6*k);ctx.lineTo(i*.2*k+.15*k,.4*k);ctx.stroke()}ctx.fillStyle="#c9a24a";ctx.beginPath();ctx.arc(.5*k,-.2*k,.1*k,0,6.28);ctx.fill();break;
+    case "shed":case "shedw":{const w=T.w,h=T.h,wall=p.type==="shed"?"#a8402c":"#efe8da",roof=p.type==="shed"?"#3a3330":"#a8432e",lift=2.2;
+      ctx.fillStyle="rgba(20,14,8,.38)";ctx.fillRect(-w/2*k+lift*.3*k,-h/2*k+lift*.15*k,w*k,h*k);ctx.fillStyle=wall;ctx.fillRect(-w/2*k,-h/2*k,w*k,h*k);ctx.strokeRect(-w/2*k,-h/2*k,w*k,h*k);
+      ctx.strokeStyle="rgba(0,0,0,.18)";for(let i=1;i<w*2;i++){ctx.beginPath();ctx.moveTo((-w/2+i*.5)*k,-h/2*k);ctx.lineTo((-w/2+i*.5)*k,h/2*k);ctx.stroke()}ctx.strokeStyle=ink;
+      ctx.fillStyle="#3a2a1c";ctx.fillRect(w/2*k-.15*k,-.9*k,.3*k,1.8*k);
+      const ry=-lift*.3*k;ctx.fillStyle=roof;ctx.fillRect(-w/2*k-.3*k,-h/2*k+ry-.2*k,(w+.6)*k,h/2*k+.2*k);ctx.fillStyle=mixC(roof[0]==="#"?roof:"#3a3330","#ffffff",.12);ctx.fillRect(-w/2*k-.3*k,ry,(w+.6)*k,h/2*k+.2*k);
+      ctx.strokeRect(-w/2*k-.3*k,-h/2*k+ry-.2*k,(w+.6)*k,(h+.4)*k);ctx.beginPath();ctx.moveTo(-w/2*k-.3*k,ry);ctx.lineTo(w/2*k+.3*k,ry);ctx.stroke();
+      if(PALC.roofSnow){ctx.fillStyle="rgba(244,246,248,.7)";ctx.fillRect(-w/2*k-.3*k,-h/2*k+ry-.2*k,(w+.6)*k,(h+.4)*k)}break}
+    case "crane":{box(2.4,2.4,"#5a3e24",.6);ctx.strokeStyle="#4a3420";ctx.lineWidth=Math.max(lw,k*.22);ctx.beginPath();ctx.moveTo(-.9*k,-.9*k);ctx.lineTo(0,-3.2*k);ctx.lineTo(.9*k,.9*k);ctx.moveTo(.9*k,-.9*k);ctx.lineTo(0,-3.2*k);ctx.stroke();
+      ctx.lineWidth=Math.max(lw,k*.16);ctx.beginPath();ctx.moveTo(0,-1.6*k);ctx.lineTo(6.5*k,-3.6*k);ctx.stroke();ctx.strokeStyle="#2a2018";ctx.lineWidth=Math.max(lw*.6,k*.05);ctx.beginPath();ctx.moveTo(0,-3.2*k);ctx.lineTo(6.5*k,-3.6*k);ctx.lineTo(6.5*k,-.8*k);ctx.stroke();
+      ctx.fillStyle="#a07a48";ctx.fillRect(6*k,-.9*k,1*k,.8*k);ctx.lineWidth=lw;ctx.strokeStyle=ink;ctx.strokeRect(6*k,-.9*k,1*k,.8*k);break}
+    case "hjell":{ctx.strokeStyle="#5a3e24";ctx.lineWidth=Math.max(lw,k*.12);for(const yy of [-.5,.5]){ctx.beginPath();ctx.moveTo(-2.5*k,yy*k-.9*k);ctx.lineTo(2.5*k,yy*k-.9*k);ctx.stroke()}
+      for(const xx of [-2.4,0,2.4]){ctx.beginPath();ctx.moveTo(xx*k,-.6*k);ctx.lineTo(xx*k,-1.6*k);ctx.stroke()}ctx.fillStyle="#e2d6b4";for(let i=0;i<10;i++){ctx.beginPath();ctx.ellipse((-2.2+i*.48)*k,-.75*k,.12*k,.32*k,0,0,6.28);ctx.fill()}ctx.lineWidth=lw;ctx.strokeStyle=ink;break}
+    case "bollard":disc(.25,T.col,.5);ctx.fillStyle="#5a5048";ctx.beginPath();ctx.arc(0,-.15*k,.12*k,0,6.28);ctx.fill();break;
+    case "rope":ctx.strokeStyle="#b89a6a";ctx.lineWidth=Math.max(lw,k*.08);for(const r of [.4,.28,.16]){ctx.beginPath();ctx.arc(0,0,r*k,0,6.28);ctx.stroke()}ctx.lineWidth=lw;ctx.strokeStyle=ink;break;
     case "bench":box(1.8,.5,T.col,.4);break;
     case "stall":{box(3,1.6,T.col,.8);ctx.fillStyle=["#9c3424","#2f5a7a","#4f6a3a"][p.i%3];ctx.globalAlpha=.85;ctx.fillRect(-1.6*k,-1.1*k-.6*k,3.2*k,1.1*k);ctx.globalAlpha=1;ctx.fillStyle="#f3ecdc";for(let i=0;i<4;i++)ctx.fillRect((-1.6+i*.8)*k,-1.1*k-.6*k,.4*k,1.1*k);ctx.strokeStyle=ink;ctx.strokeRect(-1.6*k,-1.1*k-.6*k,3.2*k,1.1*k);
       ctx.fillStyle="#d8b56a";for(let i=0;i<5;i++){ctx.beginPath();ctx.arc((-1.1+i*.55)*k,.35*k-.24*k,.16*k,0,6.28);ctx.fill()}break}}
-  ctx.restore()}
+  }
+
+// props are part of the map: drawn once into the cached tiles, in metres
+function drawPropsStatic(g,x0,y0,x1,y1,s){if(s<.9||!PROPS.length)return;const seen=new Set(),L=[];
+  for(let cx=Math.floor((x0-8)/PCELL);cx<=Math.floor((x1+8)/PCELL);cx++)for(let cy=Math.floor((y0-8)/PCELL);cy<=Math.floor((y1+8)/PCELL);cy++){const G=PGRID.get(cx+","+cy);if(G)for(const p of G)if(!seen.has(p)){seen.add(p);L.push(p)}}
+  L.sort((a,b)=>b.y-a.y);const lw=Math.max(.06,.9/s);for(const p of L){if(s<2&&!(p.type in {steamcar:1,lorry:1,wagon:1,cart:1,shed:1,shedw:1,crane:1,stall:1,crates:1}))continue;g.save();g.translate(p.x,p.y);g.rotate(p.a);g.scale(1,-1);drawPropOn(g,p,1,lw);g.restore()}}
 
 /* ================= YOUR HOUSE: a dynasty, gang, company or militia, as in The Guild =================
    You found a house with a name, a colour and a kind. People join it (talk them round, court and marry, send for
@@ -2638,6 +2662,75 @@ function townHtml(){econInit();const T=S.town,m=S.mk.torvet,bar=v=>`<div class="
   h+=`<p><b>Lund farms</b> store: ${Math.round(S.mk.farm.goods.potatoes.stock)} sacks of potatoes. Planted in spring, lifted in autumn; what's in the cellars has to last the winter.</p>`;
   h+=`<p><b>Tangen</b>: grain, coal and timber off the steamers. <b>Fiskebrygga</b>: whatever the boats land.</p><p class="dim">${W.veh.filter(v=>v.task&&v.task.haul).length} carters on the road right now.</p>`;return h}
 
+/* ================= HARBOURS OF WOOD =================
+   Every quay gets what an 1880s Sørlandet harbour had: plank piers on tarred pilings, bollards, a wooden derrick
+   crane at the busy ones, red and white sjøbuer (boathouses and stores) along the shore, fish-drying racks, nets,
+   crates and barrels stacked everywhere, and dockers carrying loads between ship and shed. */
+const HPIERS=[];const HP_CELL=40,HPGRID=new Map();
+Object.assign(PT,{
+  crane:{w:3,h:3,hi:true,col:"#6b4a2a"},shed:{w:7,h:5.5,hi:true,col:"#a8402c"},shedw:{w:6.5,h:5,hi:true,col:"#efe8da"},
+  hjell:{w:5,h:1.4,hi:false,col:"#7a5a36"},bollard:{r:.25,hi:false,col:"#2a2420"},rope:{r:.45,hi:false,soft:true,col:"#b89a6a"}});
+function onPier(x,y){const L=HPGRID.get(Math.floor(x/HP_CELL)+","+Math.floor(y/HP_CELL));if(!L)return false;for(const p of L)if(inPoly(x,y,p.p))return true;return false}
+function addPier(p){HPIERS.push(p);let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const [x,y] of p.p){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}
+  for(let i=Math.floor(a/HP_CELL);i<=Math.floor(b/HP_CELL);i++)for(let j=Math.floor(c/HP_CELL);j<=Math.floor(d/HP_CELL);j++){const k=i+","+j;if(!HPGRID.has(k))HPGRID.set(k,[]);HPGRID.get(k).push(p)}}
+// which way is open water from a quay point?
+function seaward(x,y){let best=null,bs=-1;for(let a=0;a<6.283;a+=.2){let w=0;for(let d=4;d<=30;d+=2)if(isWater(x+Math.cos(a)*d,y+Math.sin(a)*d))w++;if(w>bs){bs=w;best=a}}return best}
+function shorePoint(x,y,a){// walk back from the water toward land until we hit it
+  for(let d=0;d<40;d+=1){const px=x-Math.cos(a)*d,py=y-Math.sin(a)*d;if(!isWater(px,py))return [px,py]}return [x,y]}
+const BUSY={gjeste:3,fiske:3,tangen:3,kongs:2,voie:2,flekk:2,dverg:1,tommer:1,silo:2,landing:1,cove:1};
+// timber bulkheads along the shore around each harbour: the old wooden quay edge
+const QEDGE=[];
+function setupQuayEdges(){const Q=Object.values(W.plc).filter(p=>p.qx!==undefined).map(p=>[p.qx,p.qy,(BUSY[p.id]||1)*22+14]);
+  for(const poly of LAND){let run=[];const flush=()=>{if(run.length>1)QEDGE.push(run);run=[]};
+    for(let i=0;i<=poly.length;i++){const [x,y]=poly[i%poly.length];if(Q.some(([qx,qy,R])=>hyp(qx-x,qy-y)<R))run.push([x,y]);else flush()}flush()}}
+function drawQuayEdges(g,vis,s){if(!QEDGE.length)return;const pat=plankPattern(g);pat.setTransform(new DOMMatrix().scaleSelf(.06,.06));
+  g.lineCap="round";g.lineJoin="round";g.strokeStyle="#3a2a1c";g.lineWidth=4.2;g.beginPath();for(const l of QEDGE){if(!vis(l))continue;l.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y))}g.stroke();
+  g.strokeStyle=s>=1.5?pat:"#8a6a42";g.lineWidth=3.4;g.stroke();
+  if(s>=1.5){g.fillStyle="#2a2018";for(const l of QEDGE){if(!vis(l))continue;for(let i=1;i<l.length;i++){const [ax,ay]=l[i-1],[bx,by]=l[i],L=hyp(bx-ax,by-ay);for(let d=0;d<L;d+=2.4){const x=ax+(bx-ax)*d/L,y=ay+(by-ay)*d/L;g.beginPath();g.arc(x,y,.3,0,6.28);g.fill()}}}}}
+function setupHarbours(){const r=mulberry(1650),pk=a=>a[Math.floor(r()*a.length)];W.dock=[];setupQuayEdges();
+  for(const pl of Object.values(W.plc)){if(pl.qx===undefined)continue;const busy=BUSY[pl.id]||(pl.kind==="plot"?1:1);const a=seaward(pl.qx,pl.qy);if(a==null)continue;
+    const [sx0,sy0]=shorePoint(pl.qx,pl.qy,a),ux=Math.cos(a),uy=Math.sin(a),nx=-uy,ny=ux;
+    // piers: one per quay, two or three at the busy ones, spread along the shore
+    const nP=busy>=3?3:busy>=2?2:1;for(let i=0;i<nP;i++){const off=(i-(nP-1)/2)*16,bx=sx0+nx*off-ux*2,by=sy0+ny*off-uy*2,L=14+r()*10+(busy>=3?6:0),w=busy>=2?5.5:3.5;
+      // the pier must actually reach out over water
+      if(!isWater(bx+ux*(L*.6),by+uy*(L*.6)))continue;
+      const p={p:[[bx+nx*w/2,by+ny*w/2],[bx+ux*L+nx*w/2,by+uy*L+ny*w/2],[bx+ux*L-nx*w/2,by+uy*L-ny*w/2],[bx-nx*w/2,by-ny*w/2]],a,L,w,x:bx,y:by};addPier(p);
+      for(let d=3;d<L;d+=4){for(const sd of [1,-1])if(r()<.55)addProp("bollard",bx+ux*d+nx*sd*(w/2-.35),by+uy*d+ny*sd*(w/2-.35),0)}
+      if(busy>=2&&i===0)addProp("crane",bx+ux*(L-2.2)+nx*(w/2-1.6),by+uy*(L-2.2)+ny*(w/2-1.6),a);
+      for(let k=0;k<busy*2;k++){const d=3+r()*(L-6),sd=(r()<.5?1:-1)*(w/2-.9);addProp(pk(["crates","crate","barrel","barrel","fishbox","rope"]),bx+ux*d+nx*sd*r(),by+uy*d+ny*sd*r(),a+r()*.4)}}
+    // sjøbuer along the shore, gable to the water
+    const nS=busy+1;for(let i=0;i<nS;i++){const off=(i-(nS-1)/2)*9+(r()-.5)*2,bx=sx0+nx*off-ux*(6+r()*2),by=sy0+ny*off-uy*(6+r()*2);const nn=nearestNode(bx,by);if(nn&&hyp(nn.x-bx,nn.y-by)<4.5)continue;addProp(r()<.65?"shed":"shedw",bx,by,a)}
+    // drying racks and nets where fish is handled
+    if(["fiske","voie","flekk","dverg","tommer","cove","landing"].includes(pl.id)||pl.biz==="saltery"||pl.biz==="smokehouse")for(let i=0;i<busy+1;i++){const off=(r()-.5)*36,bx=sx0+nx*off-ux*(12+r()*8),by=sy0+ny*off-uy*(12+r()*8);addProp(r()<.6?"hjell":"nets",bx,by,a+Math.PI/2)}
+    for(let k=0;k<busy*3;k++){const off=(r()-.5)*30,bx=sx0+nx*off-ux*(2+r()*4),by=sy0+ny*off-uy*(2+r()*4);addProp(pk(["crates","barrel","crate","fishbox","cart","barrel","rope"]),bx,by,r()*Math.PI)}
+    // dockers, at the working quays
+    if(busy>=2){const piers=HPIERS.filter(p=>hyp(p.x-sx0,p.y-sy0)<40);for(let k=0;k<busy+1&&piers.length;k++){const p=pick(piers),hx=sx0-ux*(5+r()*3)+nx*(r()-.5)*20,hy=sy0-uy*(5+r()*3)+ny*(r()-.5)*20;
+      W.dock.push({a:[p.x+Math.cos(p.a)*(p.L-3),p.y+Math.sin(p.a)*(p.L-3)],b:[hx,hy],t:r(),sp:.03+r()*.02,look:{b:pk(["#5a4632","#3f4f5f","#6a5a3a","#4f5a3a"]),hat:pk(["cap","sou","none"]),hc:"#3a2a1a",skin:pk(SKINS),hair:pk(HAIRS)},carry:pk(["crate","sack","barrel"]),place:pl.id})}}}
+  TCACHE.clear()}
+// planks, pilings and a tarred edge: baked into the map tiles
+let PLANKPAT=null;
+function plankPattern(g){if(PLANKPAT)return PLANKPAT;const c=document.createElement("canvas");c.width=c.height=64;const q=c.getContext("2d");q.fillStyle="#8a6a42";q.fillRect(0,0,64,64);
+  for(let i=0;i<8;i++){q.fillStyle=["#93714a","#806240","#8c6c45","#7a5c3c"][i%4];q.fillRect(i*8,0,7,64);q.fillStyle="rgba(30,20,10,.5)";q.fillRect(i*8+7,0,1,64);q.fillStyle="rgba(30,20,10,.35)";q.fillRect(i*8,(i*23)%64,7,1);q.fillRect(i*8+3,((i*23)%64+5)%64,1,1)}
+  PLANKPAT=g.createPattern(c,"repeat");return PLANKPAT}
+function drawPiersStatic(g,vis,s){for(const p of HPIERS){if(!vis(p.p))continue;
+    g.fillStyle="rgba(10,25,30,.35)";g.beginPath();p.p.forEach(([x,y],i)=>i?g.lineTo(x+.6,y-.8):g.moveTo(x+.6,y-.8));g.closePath();g.fill();
+    const pat=plankPattern(g);pat.setTransform(new DOMMatrix().rotateSelf(0,0,p.a*180/Math.PI).scaleSelf(.06,.06));g.fillStyle=s>=1.5?pat:"#8a6a42";g.beginPath();p.p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();
+    g.strokeStyle="#3a2a1c";g.lineWidth=Math.max(.15,.6/s);g.stroke();
+    if(s>=1){const ux=Math.cos(p.a),uy=Math.sin(p.a),nx=-uy,ny=ux;g.fillStyle="#2a2018";for(let d=1;d<p.L;d+=2.5)for(const sd of [1,-1]){g.beginPath();g.arc(p.x+ux*d+nx*sd*(p.w/2+.15),p.y+uy*d+ny*sd*(p.w/2+.15),.28,0,6.28);g.fill()}
+      for(const sd of [1,-1]){g.beginPath();g.arc(p.x+ux*p.L+nx*sd*(p.w/2-.2),p.y+uy*p.L+ny*sd*(p.w/2-.2),.32,0,6.28);g.fill()}}}}
+// cobblestones: a stone pattern stroked over the streets at close zoom
+let COBPAT=null;
+function cobblePattern(g){if(COBPAT)return COBPAT;const c=document.createElement("canvas");c.width=c.height=96;const q=c.getContext("2d"),r=mulberry(77);q.fillStyle="#9a8e7a";q.fillRect(0,0,96,96);
+  for(let row=0;row<12;row++)for(let col=0;col<13;col++){const x=col*8+(row%2?4:0)+(r()-.5)*1.4,y=row*8+(r()-.5)*1.2,w=6.4+r()*.8,h=6.2+r()*.8;const v=Math.floor(196+r()*36);q.fillStyle=`rgb(${v},${v-8},${v-24})`;q.beginPath();q.roundRect(x-w/2,y-h/2,w,h,2.2);q.fill();
+    q.fillStyle="rgba(255,255,255,.18)";q.beginPath();q.roundRect(x-w/2+1,y-h/2+.6,w-2,1.6,1);q.fill();if(x<8){q.fillStyle=`rgb(${v},${v-8},${v-24})`;q.beginPath();q.roundRect(x-w/2+96,y-h/2,w,h,2.2);q.fill()}}
+  COBPAT=g.createPattern(c,"repeat");return COBPAT}
+// dockers carrying loads between the pier heads and the sheds
+function dockStep(gdt){if(!W.dock)return;const h=hourOf(S.t);if(h<6||h>20)return;for(const d of W.dock){d.t+=d.sp*gdt*MK*.25;if(d.t>2)d.t-=2}}
+function drawDockers(){if(!W.dock||CAM.z<2)return;const h=hourOf(S.t);if(h<6||h>20)return;const k=CAM.z*EXP;
+  for(const d of W.dock){const f=d.t<1?d.t:2-d.t,x=d.a[0]+(d.b[0]-d.a[0])*f,y=d.a[1]+(d.b[1]-d.a[1])*f,px=sx(x),py=sy(y);if(px<-30||px>VW+30||py<-30||py>VH+30)continue;
+    const hd=Math.atan2((d.b[1]-d.a[1])*(d.t<1?1:-1),(d.b[0]-d.a[0])*(d.t<1?1:-1));figure(px,py,hd,d.look,d.t*40,true,k,false);
+    if(d.t<1){ctx.fillStyle=d.carry==="sack"?"#c9b48a":d.carry==="barrel"?"#6a4a2a":"#a07a48";ctx.strokeStyle="#1d1611";ctx.lineWidth=1;const s=k*.42;ctx.beginPath();if(d.carry==="barrel")ctx.arc(px,py-k*1.85,s*.6,0,6.28);else ctx.rect(px-s*.6,py-k*1.85-s*.5,s*1.2,s);ctx.fill();ctx.stroke()}}}
+
 /* ================= INPUT ================= */
 const ptrs=new Map();let drag=null,pinch=null;
 function hitTest(px,py){const x=wx(px),y=wy(py),z=CAM.z;
@@ -2730,7 +2823,7 @@ function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;econIni
 /* ================= START ================= */
 let last=0;
 function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on)titleDrift(dt);if(S&&S.wx){skyStep(dt);applySeason()}if(CUT.on)cutStep(dt);
-  if(S.started){if(!CUT.on)keysStep(dt);moveStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);musicTick();if(ts-(W.lifeT||0)>500){W.lifeT=ts;errandsStep();fogStep();voiceStep()}if(S.speed)famStep(dt*60*S.speed)
+  if(S.started){if(!CUT.on)keysStep(dt);moveStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);musicTick();if(ts-(W.lifeT||0)>500){W.lifeT=ts;errandsStep();fogStep();voiceStep()}if(S.speed){famStep(dt*60*S.speed);dockStep(dt*60*S.speed)}
     if(!S.sel&&S.me&&!S.me.aboard&&S.follow!==false){}
     if(S.follow&&!CUT.on){const s=S.sel||{k:"me"};const o=s.k==="me"?(S.me.aboard?boatById(S.me.aboard):S.me):s.k==="boat"?(boatById(s.id)||W.npcShips.find(b=>b.id===s.id)):s.k==="person"?W.people[s.id]:s.k==="veh"?W.veh.find(v=>v.id===s.id):null;if(o&&o.state!=="away"){CAM.x+=(o.x-CAM.x)*Math.min(1,dt*4);CAM.y+=(o.y-CAM.y)*Math.min(1,dt*4)}}
     // smart zoom: close on you on foot, pulling back with the size and speed of your boat; your own zooming wins for a while
@@ -2743,7 +2836,7 @@ function boot(){resize();addEventListener("resize",resize);
     UI.event={text:()=>`<h2>A newer game</h2><p>Your account has a more recent saved game than this browser (${dateStr(d.S.t)}, ${clockStr(d.S.t)}). Load it?</p>`,opts:[["Load the newer game",()=>location.reload()],["Keep playing this one",()=>saveGame(true)]]};UI.modal("event")};
   $("#cut .skip").onclick=()=>{if(CUT.armed&&performance.now()-CUT.armed<1500)cutEnd(true);else{CUT.armed=performance.now();toast("Tap again to skip")}};
   $("#cut .sb").addEventListener("click",()=>{});
-  setupPlaces();setupShoals();setupLamps();setupProps();
+  setupPlaces();setupShoals();setupLamps();setupProps();setupHarbours();
   newGame();econInit();setupPeople();setupTraffic();setupCops();setupMoorings();S.started=false;
   titleOpen();
   plotColours();spawnShip("freighter","tangen",15);

@@ -36,10 +36,15 @@ function drawStatic(g,x0,y0,x1,y1,s){
   for(const pass of [0,1]){for(const [k,ls] of Object.entries(ROADS)){const w=W_[k]||4;g.lineWidth=pass?w:w+(s>1?1:1.6);g.strokeStyle=pass?(k==="tr"?"#c9b48a":k==="sv"?"#ddd0b2":COL.road):COL.roadE;g.lineCap="round";g.lineJoin="round";
     g.beginPath();for(const l of ls){if(!vis(l))continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke()}}
   // cobble texture hint on big streets at high res
-  if(s>=2){g.strokeStyle="rgba(120,100,70,.18)";g.lineWidth=.3;g.setLineDash([.6,1.4]);g.beginPath();for(const k of ["pr","se","te","mi"])for(const l of ROADS[k]||[]){if(!vis(l))continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke();g.setLineDash([])}
+  if(s>=1.5){const cp=cobblePattern(g);cp.setTransform(new DOMMatrix().scaleSelf(.045,.045));g.strokeStyle=cp;g.lineCap="round";g.lineJoin="round";
+    for(const k of ["tk","pr","se","te","mi"]){const w=(W_[k]||4)-.8;g.lineWidth=w;g.beginPath();for(const l of ROADS[k]||[]){if(!vis(l))continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke()}
+    // gutters along the kerbs
+    g.strokeStyle="rgba(60,48,32,.35)";g.lineWidth=.18;for(const k of ["pr","se","te"]){const w=(W_[k]||4)/2-.6;for(const l of ROADS[k]||[]){if(!vis(l)||l.length<2)continue;for(const sd of [1,-1]){g.beginPath();for(let i=0;i<l.length;i++){const a=l[Math.max(0,i-1)],b=l[Math.min(l.length-1,i+1)],L=hyp(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L*sd*w,ny=(b[0]-a[0])/L*sd*w;i?g.lineTo(l[i][0]+nx,l[i][1]+ny):g.moveTo(l[i][0]+nx,l[i][1]+ny)}g.stroke()}}}}
   for(const b of BRIDGES){if(!vis(b.p))continue;g.strokeStyle="#5b4630";g.lineWidth=11;g.beginPath();b.p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.strokeStyle="#cbb791";g.lineWidth=8;g.stroke()}
-  g.fillStyle=COL.pier;for(const p of PIERP)if(vis(p)){g.beginPath();tracePoly(g,p);g.fill()}
-  g.strokeStyle=COL.pier;g.lineWidth=2.4;g.lineCap="butt";g.beginPath();for(const l of PIERS){if(!vis(l))continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke();
+  {const pat=plankPattern(g);pat.setTransform(new DOMMatrix().scaleSelf(.06,.06));const wood=s>=1.5?pat:COL.pier;
+  g.fillStyle=wood;for(const p of PIERP)if(vis(p)){g.beginPath();tracePoly(g,p);g.fill();g.strokeStyle="#3a2a1c";g.lineWidth=Math.max(.15,.6/s);g.stroke()}
+  g.lineCap="butt";g.strokeStyle="#3a2a1c";g.lineWidth=3.2;g.beginPath();for(const l of PIERS){if(!vis(l))continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke();g.strokeStyle=wood;g.lineWidth=2.6;g.stroke()}
+  drawQuayEdges(g,vis,s);drawPiersStatic(g,vis,s);drawPropsStatic(g,x0,y0,x1,y1,s);
   // buildings: shadow, walls, roof with ridge
   const bl=[];for(let i=Math.floor((x0-40)/BCELL);i<=Math.floor((x1+40)/BCELL);i++)for(let j=Math.floor((y0-40)/BCELL);j<=Math.floor((y1+40)/BCELL);j++){const c=BGRID.get(i+","+j);if(c)bl.push(...c)}
   // Sørlandet houses: white-painted wooden walls, red tile roofs, drawn slightly from the south
@@ -323,7 +328,7 @@ function drawLighthouse(){const dark=1-daylight();if(dark<.15)return;const L=P("
 let VIG=null;
 function draw(){FRAME++;ctx.setTransform(DPR,0,0,DPR,0,0);drawWater();drawShoals();drawMap();
   for(const b of W.moor||[])drawBoat(b);for(const b of W.npcShips)drawBoat(b);for(const b of W.cutters||[])drawBoat(b);for(const b of S.boats)if(b.state!=="away")drawBoat(b);
-  drawLampPosts();drawProps();drawVehicles();drawPeople();drawCopsV();drawRoute();drawMe();drawFx();drawCloudShadows();drawSkyOverlay();drawSelection();drawPlaces();drawAirship();drawFog();drawNight();drawClouds();drawCones();drawSearchlights();drawLighthouse();drawPrecip();drawHoverRoute();bubblesStep();drawBubbles();drawEye();drawSeaEye();
+  drawLampPosts();drawVehicles();drawPeople();drawDockers();drawCopsV();drawRoute();drawMe();drawFx();drawCloudShadows();drawSkyOverlay();drawSelection();drawPlaces();drawAirship();drawFog();drawNight();drawClouds();drawCones();drawSearchlights();drawLighthouse();drawPrecip();drawHoverRoute();bubblesStep();drawBubbles();drawEye();drawSeaEye();
   if(!VIG||VIG.w!==VW||VIG.h!==VH){const g=ctx.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*.35,VW/2,VH/2,Math.max(VW,VH)*.75);g.addColorStop(0,"rgba(60,40,20,0)");g.addColorStop(1,"rgba(60,38,18,.38)");VIG={g,w:VW,h:VH}}ctx.fillStyle=VIG.g;ctx.fillRect(0,0,VW,VH);
   // smoke from funnels
   for(const b of S.boats.concat(W.npcShips))if(b.state!=="away"&&(Math.abs(b.v)>.4||b.state==="fish")&&rnd()<.25*Math.min(3,S.speed)){const T=BOATS[b.type];puff(b.x-Math.cos(b.h)*T.len*.08,b.y-Math.sin(b.h)*T.len*.08,T.beam*.25,T.len>25?"#5a5a5a":"#7a7a7a")}

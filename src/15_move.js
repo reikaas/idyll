@@ -8,7 +8,7 @@ const WALK=11,SNEAK=5.5;
 const runSpeed=()=>14+(S.me.sk.run||0)*1.1+lvl("agi")*.5;
 const staminaMax=()=>6+lvl("con")*1.5+(S.me.sk.run||0)*2.2;// seconds of running on a full breath
 // can a person stand here (a little room either side, so you don't brush through corners)?
-function walkable(x,y,inB){if(isWater(x,y)&&!onBridge(x,y))return false;if(inB)return true;if(bldAt(x,y)||propBlock(x,y))return false;for(const [a,b] of [[.3,0],[-.3,0],[0,.3],[0,-.3]])if(bldAt(x+a,y+b))return false;return true}
+function walkable(x,y,inB){if(isWater(x,y)&&!onBridge(x,y)&&!onPier(x,y))return false;if(inB)return true;if(bldAt(x,y)||propBlock(x,y))return false;for(const [a,b] of [[.3,0],[-.3,0],[0,.3],[0,-.3]])if(bldAt(x+a,y+b))return false;return true}
 function walkLOS(ax,ay,bx,by){const L=hyp(bx-ax,by-ay),n=Math.ceil(L/.6);for(let i=1;i<=n;i++){const t=i/n;if(!walkable(ax+(bx-ax)*t,ay+(by-ay)*t))return false}return true}
 // the nearest spot a person could stand, for taps on roofs, water or clutter
 function standNear(x,y,fx,fy){if(walkable(x,y))return [x,y];let best=null,bd=1e9;for(let r=1;r<=24;r+=1)for(let a=0;a<6.283;a+=.35){const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(!walkable(px,py))continue;const d=r*4+hyp(px-fx,py-fy)*.05;if(d<bd){bd=d;best=[px,py]}}return best}
