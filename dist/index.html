@@ -84,7 +84,7 @@ input{font:16px var(--sans);padding:7px 10px;border-radius:7px;border:1px solid 
 .por.big{width:64px;height:64px}
 #mecard .mc{flex:1;min-width:0;line-height:1.1}#mecard .nm{font-size:13px;display:inline}#mecard .mn{float:right;font-size:13px;font-variant-numeric:tabular-nums}#mecard .mn.neg{color:var(--red)}
 .vb{height:5px;border-radius:3px;background:#0000001c;margin-top:4px;overflow:hidden}.vb span{display:block;height:100%;border-radius:3px}
-.vb.en span{background:linear-gradient(90deg,#c7843c,#e2b55a)}.vb.ht span{background:linear-gradient(90deg,#9c3424,#e2715c)}
+.vb.en span{background:linear-gradient(90deg,#c7843c,#e2b55a)}.vb.st{height:4px;margin-top:3px}.vb.st span{background:linear-gradient(90deg,#3f6f8f,#7fb3cf)}.vb.st.wd span{background:#b0441c}.vb.ht span{background:linear-gradient(90deg,#9c3424,#e2715c)}
 #mecard .sub{display:block;font-size:10.5px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wr{color:var(--red)}
 #clock{text-align:right}
 #speeds{top:calc(52px + env(safe-area-inset-top))}
@@ -1303,7 +1303,7 @@ function helpHtml(){return `<h2>How to play</h2>
 <p><b>Sneaking</b>: constables see in a cone of lantern light. Stay in the dark, sneak (C), come at people from behind and watch the 👁 meter. Doors glow brass when you sneak with picks; picking a lock is a timing game, and every miss makes noise.</p>
 <p><b>Smuggling</b>: the Brass Compass and the bowler hat hand out night runs. Meet the Danish schooner, take on the crates and land them before dawn. Customs cutters sweep the fjord with searchlights: douse your lights (O), keep islands between you, and dump the crates if they catch you in the beam.</p>
 <p><b>People</b> live their lives here: fishermen walk to the quays at dawn, dockers start at Tangen at six, and the taverns fill in the evening. Hire them at The Brass Kettle.</p>
-<h4>Keys</h4><table class="px keys">${[["Space","pause"],["Tap / click","walk there (the route is drawn); double-tap to hurry; hover with a mouse to preview"],["WASD / arrows","move the map"],["1 – 5","the action bar: talk, sneak, steal, mug, journal (or helm, lights, ashore at sea)"],["− / +","slower / faster"],["M","minimap on / off"],["N","music on / off"],["J","journal"],["W A S D / arrows","pan the map, or steer when you have the helm"],["Q / E","zoom out / in"],["C","sneak (slow, quiet, hard to see)"],["O","lights out / on, when aboard"],["Space / Enter","tap in the lock and pickpocket games"],["H","take the helm of the selected boat"],["F","follow the selection"],["G","send the selected boat home"],["Tab","next of your boats"],["L","ledger"],["Esc","close / deselect"],["Ctrl+S","save"]].map(([k,d])=>`<tr><td>${k}</td><td>${d}</td></tr>`).join("")}</table>`}
+<h4>Keys</h4><table class="px keys">${[["Space","pause"],["Tap / click","walk there (the route is drawn); double-tap to hurry; hover with a mouse to preview"],["WASD / arrows","move the map"],["1 – 6","the action bar: talk, run, sneak, steal, mug, journal (or helm, lights, ashore at sea)"],["− / +","slower / faster"],["M","minimap on / off"],["N","music on / off"],["J","journal"],["W A S D / arrows","pan the map, or steer when you have the helm"],["Q / E","zoom out / in"],["C","sneak (slow, quiet, hard to see)"],["O","lights out / on, when aboard"],["Space / Enter","tap in the lock and pickpocket games"],["H","take the helm of the selected boat"],["F","follow the selection"],["G","send the selected boat home"],["Tab","next of your boats"],["L","ledger"],["Esc","close / deselect"],["Ctrl+S","save"]].map(([k,d])=>`<tr><td>${k}</td><td>${d}</td></tr>`).join("")}</table>`}
 function introHtml(){if(S.title>=4)return `<h2>Alderman of the Harbour Guild</h2><p>From one leaky launch to a seat on the council. Kristiansand's harbour runs on Ravn coal and Ravn fish. Keep playing as long as you like.</p>`;
   return `<h2>Idyll</h2><p class="lead">Kristiansand, October 1889, a steam age.</p><p>Gaslight in Kvadraturen, steam trams to Lund, an airship moored on Odderøya. The town lives off the sea: fishing smacks leave Fiskebrygga at dawn and coal comes in at Tangen.</p><p>Your grandfather left you one thing: the steam launch <b>Måken</b>, moored at Gjestehavna, and 600 kroner. The houses of <b style="color:${HOUSES.wer.col}">Wergeland</b> and <b style="color:${HOUSES.tid.col}">Tidemand</b> already own half the harbour.</p><p>Make House Ravn the greatest name on the waterfront.</p><div class="btns">${btn("Cast off",()=>{UI.close();S.sel={k:"boat",id:S.flag};const b=boatById(S.flag);CAM.x=b.x;CAM.y=b.y;CAM.z=2.2},"pri")}</div>`}
 // tutorial steps
@@ -1327,7 +1327,7 @@ function stopHelm(){for(const o of S.boats)if(o.manual){o.manual=false;o.state=M
 
 /* ================= YOU: a young nobody looking for work ================= */
 const ATTR={agi:"Agility",str:"Strength",int:"Intelligence",con:"Constitution",cha:"Charisma"};
-const SKILL={read:"Reading",write:"Writing",math:"Mathematics",fight:"Fighting",guns:"Firearms",sea:"Seamanship",trade:"Trade",stealth:"Stealth",lock:"Lockpicking"};
+const SKILL={read:"Reading",write:"Writing",math:"Mathematics",fight:"Fighting",guns:"Firearms",sea:"Seamanship",trade:"Trade",stealth:"Stealth",lock:"Lockpicking",run:"Running"};
 const STATS=Object.assign({},ATTR,SKILL);const isAttr=k=>k in ATTR;
 // jobs train attributes slowly and skills by practice; req/xp keys can be either
 const JOBS={
@@ -1372,7 +1372,7 @@ function studyStep(gdtH){const m=S.me,st=m.study;if(!st)return;if(st.fee){if(S.m
   if((st.until&&hourOf(S.t)>=st.until)||lvl(st.sk)>=st.cap||m.energy<5)stopStudy()}
 function buyBook(id){const B=BOOKS[id];if(S.money<B.price){toast("Not enough money.","bad");return}if(S.me.books[id])return;S.money-=B.price;S.me.books[id]=true;toast(`You bought "${B.n}". Read it anywhere you can sit down.`,"good")}
 function newMe(name,fem){const at={agi:3,str:3,int:3,con:3,cha:3};for(let i=0;i<4;i++){const k=pick(Object.keys(at)),k2=pick(Object.keys(at));if(at[k]<5&&at[k2]>2){at[k]++;at[k2]--}}
-  const sk={read:1,write:1,math:0,fight:0,guns:0,sea:0,trade:0,stealth:0,lock:0};sk[pick(["math","fight","sea","trade"])]=1;
+  const sk={read:1,write:1,math:0,fight:0,guns:0,sea:0,trade:0,stealth:0,lock:0,run:0};sk[pick(["math","fight","sea","trade"])]=1;
   const lodge=P("lodge"),n=NODES[lodge.node];return {name,fem,x:n.x,y:n.y,atN:lodge.node,path:null,pi:0,at,sk,xp:{},books:{},inv:{},heat:0,energy:85,job:null,working:false,aboard:null,
     shifts:0,cards:0,noto:0,jail:0,hd:0,lodgePaid:-1,deckBoat:null,inside:false}}
 // walking: along the streets when tapped, or freely with the keys
@@ -1538,7 +1538,7 @@ function startLife(fem){const v=($("#nmIn")?.value||"").trim();const name=v||`${
 function sheetHtml(){const m=S.me;const row=(k)=>{const l=lvl(k),need=xpNeed(k,l),x=m.xp[k]||0;return `<tr><td>${STATS[k]}</td><td><b>${l}</b></td><td><div class="bar2" style="width:90px"><span style="width:${Math.min(100,x/need*100)}%"></span></div></td></tr>`};
   return `<h2>${esc(m.name)}</h2><p class="dim">${m.fem?"A young woman":"A young man"} · ${m.job?JOBS[m.job].n:"out of work"} · ${m.shifts} shifts worked${m.noto?` · notoriety ${m.noto}`:""}</p>
   <h4>Attributes</h4><p class="dim">What you're born with. They grow slowly with hard work.</p><table class="px">${Object.keys(ATTR).map(row).join("")}</table>
-  <h4>Skills</h4><p class="dim">Learned at the Cathedral School (reading, writing, mathematics), at the fortress (fighting, firearms), from books, and by practice at work and at sea.</p><table class="px">${Object.keys(SKILL).map(row).join("")}</table>
+  <h4>Skills</h4><p class="dim">Learned at the Cathedral School (reading, writing, mathematics), at the fortress (fighting, firearms), from books, and by practice at work and at sea.</p><p class="dim">On your feet: running ${runSpeed().toFixed(1)} m/s, walking 11 · breath for ${Math.round(staminaMax())} s of running · ${Math.round((m.ranM||0)/100)/10} km run so far. Running gets faster and longer the more you run.</p><table class="px">${Object.keys(SKILL).map(row).join("")}</table>
   ${Object.keys(m.books).length?`<h4>Your books</h4><p>${Object.keys(m.books).map(k=>esc(BOOKS[k].n)).join(", ")}</p>`:""}`}
 function bookshopHtml(){return `<h2>📚 Bøker & Kart</h2><p class="dim">Each book teaches its skill up to a point. Past that, you need a teacher or practice. Read them anywhere ashore.</p>`+Object.entries(BOOKS).map(([k,B])=>`<div class="row"><div><b>${esc(B.n)}</b> · ${B.price} kr<br><span class="dim">${esc(B.desc)} ${STATS[B.sk]} up to ${B.cap}${B.need?` · needs ${Object.entries(B.need).map(([s,v])=>STATS[s]+" "+v).join(", ")}`:""}</span></div>${S.me.books[k]?`<span class="tag">owned</span>`:btn("Buy",()=>buyBook(k),"pri sm",S.money<B.price)}</div>`).join("")}
 
@@ -1996,11 +1996,11 @@ function meCard(){const el=$("#mecard"),m=S.me;if(!m){el.style.display="none";re
   if(!el.dataset.on){el.dataset.on=1;el.onclick=()=>{S.sel={k:"me"};S.follow=true;if(CAM.z<10)CAM.z=16;CAM.man=0;UI.refresh(true)}}
   const ab=m.aboard&&boatById(m.aboard),heat=Math.round(m.heat||0);
   el.innerHTML=`${porImg(m,meLook())}<div class="mc"><b class="nm">${esc(m.name.split(" ")[0])}</b><b class="mn ${S.money<0?"neg":""}">${S.money<100?S.money.toFixed(2).replace(/\.00$/,"")+" kr":kr(S.money)}</b>
-    <div class="vb en" title="Energy"><span style="width:${clamp(m.energy,0,100)}%"></span></div>${heat>0?`<div class="vb ht" title="Heat"><span style="width:${clamp(heat,0,100)}%"></span></div>`:""}
+    <div class="vb en" title="Energy"><span style="width:${clamp(m.energy,0,100)}%"></span></div><div class="vb st ${m.winded?"wd":""}" title="Breath (Running ${m.sk.run||0})"><span style="width:${clamp((m.stam??staminaMax())/staminaMax()*100,0,100)}%"></span></div>${heat>0?`<div class="vb ht" title="Heat"><span style="width:${clamp(heat,0,100)}%"></span></div>`:""}
     <span class="sub">${m.chased?"<b class=wr>chased!</b>":ab?"aboard "+esc(ab.name):m.working?"at work":m.sleeping?"asleep":m.sneak?"sneaking":m.job?JOBS[m.job].n.toLowerCase():"out of work"}</span></div>`}
 
 // ---------- ability bar: 1–5, changes with where you are ----------
-const IC={talk:'<path d="M4 6.5h16v9.5H11l-4 3.5V16H4z"/><path d="M8 10h8M8 13h5"/>',sneak:'<path d="M7 20c1-3 2.5-4.5 5-5M12 15c1.5-2 4-2 5-4M9 7a2 2 0 1 0 0-.1"/><path d="M4 20h4M14 20h6"/>',hand:'<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 10V6.5a1.5 1.5 0 0 1 3 0V14c0 3.5-2.5 6-6 6-2.7 0-4.2-1.4-5.5-3.6L4 13.2a1.4 1.4 0 0 1 2.3-1.5L8 14"/>',
+const IC={run:'<circle cx="14" cy="4.5" r="1.8"/><path d="M8 20l3-5 3 2 1 5M11 15l1.5-5 3.5 2 3 1M12.5 10L9 9.5 6.5 12M4 17h3"/>',talk:'<path d="M4 6.5h16v9.5H11l-4 3.5V16H4z"/><path d="M8 10h8M8 13h5"/>',sneak:'<path d="M7 20c1-3 2.5-4.5 5-5M12 15c1.5-2 4-2 5-4M9 7a2 2 0 1 0 0-.1"/><path d="M4 20h4M14 20h6"/>',hand:'<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 10V6.5a1.5 1.5 0 0 1 3 0V14c0 3.5-2.5 6-6 6-2.7 0-4.2-1.4-5.5-3.6L4 13.2a1.4 1.4 0 0 1 2.3-1.5L8 14"/>',
   key:'<circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2.5"/>',fist:'<path d="M6 10.5h11a2 2 0 0 1 2 2V15a5 5 0 0 1-5 5H10a4 4 0 0 1-4-4z"/><path d="M6 10.5V7.5a1.5 1.5 0 0 1 3 0V10M9 10V6.5a1.5 1.5 0 0 1 3 0V10M12 10V7a1.5 1.5 0 0 1 3 0v3.5"/>',
   wheel:'<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',lamp:'<path d="M9 4h6M10 4v2M14 4v2M8 9l1-3h6l1 3zM8 9h8v6a4 4 0 0 1-8 0z"/><path d="M12 19v2"/>',lampoff:'<path d="M9 4h6M8 9l1-3h6l1 3zM8 9h8v6a4 4 0 0 1-8 0z"/><path d="M4 4l16 16"/>',
   ashore:'<path d="M3 17c2 0 2-1.5 4.5-1.5S9.5 17 12 17s2.5-1.5 4.5-1.5S18.5 17 21 17"/><path d="M12 13V4M12 4l4 3-4 2"/>',book:'<path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5M9 8.5h5M9 11.5h4"/>',door:'<path d="M6 21V4h10v17M4 21h14M13 12.5v.1"/>',bed:'<path d="M3 18V8M3 14h18v4M21 14v-3a2 2 0 0 0-2-2h-7v5M6.5 12a1.5 1.5 0 1 0 0-.1"/>',work:'<rect x="4" y="8" width="16" height="11" rx="1.5"/><path d="M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 13h16"/>'};
@@ -2013,12 +2013,13 @@ function abilities(){const m=S.me;if(!m)return [];const A=[];const dark=daylight
     A.push({ic:"talk",n:"Crew",ok:false,fn:()=>{}})}
   else{const p=nearestMark(4),door=typeof doorTarget==="function"?doorTarget():null;
     A.push({ic:"talk",n:p?"Talk":"Talk",ok:!!p&&!m.working&&!m.sleeping,fn:()=>p&&openTalk(p)});
+    A.push({ic:"run",n:m.runMode?"Walk":"Run",on:m.runMode,ok:!m.working&&!m.sleeping,fn:()=>{m.runMode=!m.runMode;if(m.runMode)m.sneak=false;toast(m.runMode?"Running wherever you go (while your breath lasts)":"Walking");UI.refresh(true)}});
     A.push({ic:"sneak",n:m.sneak?"Stand up":"Sneak",on:m.sneak,ok:!m.working&&!m.sleeping,fn:()=>{m.sneak=!m.sneak;toast(m.sneak?"Sneaking":"Walking normally");UI.refresh(true)}});
     if(door&&dark)A.push({ic:"key",n:"Break in",ok:true,fn:()=>startBurglary(door)});
     else A.push({ic:"hand",n:"Pick pocket",ok:!!p&&!m.working,fn:()=>pickpocket(p)});
     A.push({ic:"fist",n:"Mug",ok:!!p&&dark&&!m.working,fn:()=>mug(p)})}
   A.push({ic:"book",n:"Journal",ok:true,fn:()=>UI.open==="journal"?UI.close():UI.modal("journal")});
-  return A.slice(0,5)}
+  return A.slice(0,6)}
 function abilBar(){const el=$("#abil");if(!S.me||!S.started||UI.open){el.style.display="none";return}const A=abilities();UI.abil=A;el.style.display="flex";
   const pn=$("#panel");el.style.bottom=(pn.classList.contains("show")&&innerWidth<700?pn.offsetHeight+12:12)+"px";
   el.innerHTML=A.map((a,i)=>`<button class="${a.ok?"":"off"} ${a.on?"lit":""}" data-ab="${i}" title="${esc(a.n)} (${i+1})">${icon(a.ic)}<em>${i+1}</em><small>${esc(a.n)}</small></button>`).join("")}
@@ -2246,14 +2247,17 @@ function voiceStep(){const m=S.me;if(!m||!S.started||CUT.on)return;const h=hourO
    you can see past them, and drawn as a lit trail with the time it will take. On a computer, hovering shows the route
    you would take before you click. */
 const MV={vx:0,vy:0,lastTap:0,lastTapX:0,lastTapY:0,hover:null,hoverT:0};
-const WALK=11,RUN=19,SNEAK=5.5;
+const WALK=11,SNEAK=5.5;
+// running: speed and wind both come from practice. Every stretch you run trains Running (and a little Agility and Constitution).
+const runSpeed=()=>14+(S.me.sk.run||0)*1.1+lvl("agi")*.5;
+const staminaMax=()=>6+lvl("con")*1.5+(S.me.sk.run||0)*2.2;// seconds of running on a full breath
 // can a person stand here (a little room either side, so you don't brush through corners)?
 function walkable(x,y,inB){if(isWater(x,y)&&!onBridge(x,y))return false;if(inB)return true;if(bldAt(x,y)||propBlock(x,y))return false;for(const [a,b] of [[.3,0],[-.3,0],[0,.3],[0,-.3]])if(bldAt(x+a,y+b))return false;return true}
 function walkLOS(ax,ay,bx,by){const L=hyp(bx-ax,by-ay),n=Math.ceil(L/.6);for(let i=1;i<=n;i++){const t=i/n;if(!walkable(ax+(bx-ax)*t,ay+(by-ay)*t))return false}return true}
 // the nearest spot a person could stand, for taps on roofs, water or clutter
 function standNear(x,y,fx,fy){if(walkable(x,y))return [x,y];let best=null,bd=1e9;for(let r=1;r<=24;r+=1)for(let a=0;a<6.283;a+=.35){const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(!walkable(px,py))continue;const d=r*4+hyp(px-fx,py-fy)*.05;if(d<bd){bd=d;best=[px,py]}}return best}
 // plan a route without walking it (for the hover preview and for meWalkTo)
-function planRoute(fx,fy,x,y){const end=standNear(x,y,fx,fy);if(!end)return null;[x,y]=end;
+function planRoute(fx,fy,x,y){let end=standNear(x,y,fx,fy);if(!end){const n=nearestNode(x,y);if(!n)return null;end=[n.x,n.y]}[x,y]=end;
   if(hyp(x-fx,y-fy)<90&&walkLOS(fx,fy,x,y))return [[x,y]];const a=nearestNode(fx,fy),b=nearestNode(x,y);if(!a||!b||COMP[a.i]!==COMP[b.i])return null;
   const path=streetPath(a.i,b.i,false);if(!path)return null;const pts=path.map(i=>[NODES[i].x,NODES[i].y]);if(hyp(x-b.x,y-b.y)<60)pts.push([x,y]);return smoothPath(fx,fy,pts)}
 const routeLen=(fx,fy,p)=>{let L=0,cx=fx,cy=fy;for(const [x,y] of p){L+=hyp(x-cx,y-cy);cx=x;cy=y}return L};
@@ -2261,8 +2265,11 @@ function moveStep(dt){const m=S.me;if(!m||!S.speed)return;let I={mx:0,my:0,ml:0}
   if(m.path&&m.path.length&&!m.working&&!m.aboard&&!m.sleeping){let [tx,ty]=m.path[0];while(hyp(tx-m.x,ty-m.y)<(m.path.length>1?1.6:.4)){m.path.shift();if(!m.path.length)break;[tx,ty]=m.path[0]}
     if(!m.path.length){m.path=null;m.runRoute=false;const n=nearestNode(m.x,m.y);m.atN=n&&hyp(n.x-m.x,n.y-m.y)<6?n.i:null;UI.refresh(true)}
     else{const L=hyp(tx-m.x,ty-m.y);I={mx:(tx-m.x)/L,my:(ty-m.y)/L,ml:Math.min(1,L/1.2+.35)}}}
-  m.running=!!(m.path&&(m.runRoute||m.chased));
-  const top=(m.sneak?SNEAK:m.running?RUN+lvl("agi")*.4:WALK)*(m.energy<5?.6:1),tx=I.mx*top,ty=I.my*top,a=1-Math.exp(-(I.ml>.05?10:16)*dt);
+  if(m.sk.run==null)m.sk.run=0;const SM=staminaMax();if(m.stam==null)m.stam=SM;
+  m.running=!!(m.path&&(m.runRoute||m.runMode||m.chased)&&!m.sneak&&!m.winded&&m.stam>0);
+  if(m.running){m.stam-=dt*(m.chased?1.1:1);if(m.stam<=0){m.stam=0;m.winded=true;addXP("con",.12);toast(m.chased?"Out of breath! They're gaining…":"Out of breath. You slow to a walk.","bad");if(typeof say==="function")say(m,pick(["Hah… hah…","Need… a minute…","My lungs…"]))}}
+  else{m.stam=Math.min(SM,m.stam+dt*(m.moving?.35:.8));if(m.winded&&m.stam>SM*.35)m.winded=false}
+  const top=(m.sneak?SNEAK:m.running?runSpeed():WALK)*(m.energy<5?.6:1),tx=I.mx*top,ty=I.my*top,a=1-Math.exp(-(I.ml>.05?10:16)*dt);
   MV.vx+=(tx-MV.vx)*a;MV.vy+=(ty-MV.vy)*a;const sp=hyp(MV.vx,MV.vy);
   if(sp<.05){MV.vx=MV.vy=0;m.moving=false;return}
   m.moving=true;const inB=!!bldAt(m.x,m.y),ok=(x,y)=>walkable(x,y,inB);
@@ -2272,7 +2279,7 @@ function moveStep(dt){const m=S.me;if(!m||!S.speed)return;let I={mx:0,my:0,ml:0}
   if(!moved){if(ok(m.x+dx,m.y)){m.x+=dx;MV.vy*=.5}else if(ok(m.x,m.y+dy)){m.y+=dy;MV.vx*=.5}else{MV.vx*=.3;MV.vy*=.3}}
   if(hyp(m.x-ox,m.y-oy)<sp*dt*.25)m.stuck=(m.stuck||0)+dt;else m.stuck=0;if(m.stuck>.8&&m.path){m.stuck=0;if(m.path.length>1)m.path.shift();else m.path=null}
   const want=Math.atan2(MV.vy,MV.vx);let d=want-(m.hd||0);while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;m.hd=(m.hd||0)+d*Math.min(1,dt*12);
-  m.walked=(m.walked||0)+sp*dt;m.energy=Math.max(0,m.energy-sp*dt*(m.running?.004:.0012))}
+  m.walked=(m.walked||0)+sp*dt;if(m.running){const d=hyp(m.x-ox,m.y-oy);addXP("run",d*.0028);addXP("agi",d*.0002);m.ranM=(m.ranM||0)+d}m.energy=Math.max(0,m.energy-sp*dt*(m.running?.004:.0012))}
 // a double tap on the same spot means hurry
 function tapRun(px,py){const now=performance.now(),dbl=now-MV.lastTap<380&&hyp(px-MV.lastTapX,py-MV.lastTapY)<40;MV.lastTap=now;MV.lastTapX=px;MV.lastTapY=py;return dbl}
 
@@ -2285,7 +2292,7 @@ function drawRoute(){const m=S.me;if(!m||m.aboard||!m.path||!m.path.length)retur
   for(let i=0;i<pts.length-1;i++){ctx.fillStyle=col;ctx.beginPath();ctx.arc(pts[i+1][0],pts[i+1][1],i===pts.length-2?0:2.5,0,6.28);ctx.fill()}
   const [ex,ey]=pts[pts.length-1],pr=1+.25*Math.sin(t*5);ctx.strokeStyle=col;ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(ex,ey,11*pr,6*pr,0,0,6.28);ctx.stroke();ctx.fillStyle=col+"55";ctx.beginPath();ctx.ellipse(ex,ey,6,3.4,0,0,6.28);ctx.fill();
   // how long it will take, in town time
-  const L=routeLen(m.x,m.y,m.path),mins=Math.max(1,Math.round(L/((run?RUN:m.sneak?SNEAK:WALK)*MK*60)));routeLabel(ex,ey,`${run?"running · ":""}${mins<60?mins+" min":Math.floor(mins/60)+" h "+mins%60+" min"}`)}
+  const L=routeLen(m.x,m.y,m.path),mins=Math.max(1,Math.round(L/((run?runSpeed():m.sneak?SNEAK:WALK)*MK*60)));routeLabel(ex,ey,`${run?"running · ":""}${mins<60?mins+" min":Math.floor(mins/60)+" h "+mins%60+" min"}`)}
 function routeLabel(x,y,txt){ctx.font="600 11px 'Iowan Old Style',Palatino,Georgia,serif";ctx.textAlign="center";const w=ctx.measureText(txt).width+12;ctx.fillStyle="rgba(31,42,51,.88)";ctx.beginPath();ctx.roundRect(x-w/2,y-30,w,17,8);ctx.fill();ctx.fillStyle="#f3ecdc";ctx.fillText(txt,x,y-18)}
 // hovering with a mouse: a faint preview of the route you would take
 function routeHover(e){if(e.pointerType!=="mouse"||e.buttons){MV.hover=null;return}MV.hx=e.clientX;MV.hy=e.clientY;MV.hoverAt=performance.now()}
@@ -2465,7 +2472,7 @@ window.addEventListener("keydown",e=>{audioInit();if(e.target.tagName==="INPUT")
   if(k==="o"&&S.me&&S.me.aboard){const b=boatById(S.me.aboard);if(b){b.lightsOff=!b.lightsOff;toast(b.lightsOff?"Lights out":"Lights on");UI.refresh(true)}return}
   if(k==="c"&&S.me&&!S.me.aboard){S.me.sneak=!S.me.sneak;toast(S.me.sneak?"Sneaking":"Walking normally");UI.refresh(true);return}
   if(k===" "){e.preventDefault();S.speed=S.speed?0:(S.lastSpeed||1);if(S.speed)S.lastSpeed=S.speed;UI.top();return}
-  if(k>="1"&&k<="9"){if(pickNumbered(+k-1))return;if(!UI.open&&k<="5"){useAbility(+k-1);return}return}
+  if(k>="1"&&k<="9"){if(pickNumbered(+k-1))return;if(!UI.open&&k<="6"){useAbility(+k-1);return}return}
   if(k==="-"||k==="="||k==="+"){const L=[0,1,3,8,20],i=L.indexOf(S.speed);S.speed=L[clamp(i+(k==="-"?-1:1),0,4)];if(S.speed)S.lastSpeed=S.speed;UI.top();return}
   if(k==="m"){document.body.classList.toggle("nomap");try{localStorage.setItem("idyll-nomap",document.body.classList.contains("nomap")?"1":"")}catch(e){}return}
   if(k==="j"){UI.open==="journal"?UI.close():UI.modal("journal");return}

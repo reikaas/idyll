@@ -42,7 +42,7 @@ window.addEventListener("keydown",e=>{audioInit();if(e.target.tagName==="INPUT")
   if(k==="o"&&S.me&&S.me.aboard){const b=boatById(S.me.aboard);if(b){b.lightsOff=!b.lightsOff;toast(b.lightsOff?"Lights out":"Lights on");UI.refresh(true)}return}
   if(k==="c"&&S.me&&!S.me.aboard){S.me.sneak=!S.me.sneak;toast(S.me.sneak?"Sneaking":"Walking normally");UI.refresh(true);return}
   if(k===" "){e.preventDefault();S.speed=S.speed?0:(S.lastSpeed||1);if(S.speed)S.lastSpeed=S.speed;UI.top();return}
-  if(k>="1"&&k<="9"){if(pickNumbered(+k-1))return;if(!UI.open&&k<="5"){useAbility(+k-1);return}return}
+  if(k>="1"&&k<="9"){if(pickNumbered(+k-1))return;if(!UI.open&&k<="6"){useAbility(+k-1);return}return}
   if(k==="-"||k==="="||k==="+"){const L=[0,1,3,8,20],i=L.indexOf(S.speed);S.speed=L[clamp(i+(k==="-"?-1:1),0,4)];if(S.speed)S.lastSpeed=S.speed;UI.top();return}
   if(k==="m"){document.body.classList.toggle("nomap");try{localStorage.setItem("idyll-nomap",document.body.classList.contains("nomap")?"1":"")}catch(e){}return}
   if(k==="j"){UI.open==="journal"?UI.close():UI.modal("journal");return}

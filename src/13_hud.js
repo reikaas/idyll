@@ -53,11 +53,11 @@ function meCard(){const el=$("#mecard"),m=S.me;if(!m){el.style.display="none";re
   if(!el.dataset.on){el.dataset.on=1;el.onclick=()=>{S.sel={k:"me"};S.follow=true;if(CAM.z<10)CAM.z=16;CAM.man=0;UI.refresh(true)}}
   const ab=m.aboard&&boatById(m.aboard),heat=Math.round(m.heat||0);
   el.innerHTML=`${porImg(m,meLook())}<div class="mc"><b class="nm">${esc(m.name.split(" ")[0])}</b><b class="mn ${S.money<0?"neg":""}">${S.money<100?S.money.toFixed(2).replace(/\.00$/,"")+" kr":kr(S.money)}</b>
-    <div class="vb en" title="Energy"><span style="width:${clamp(m.energy,0,100)}%"></span></div>${heat>0?`<div class="vb ht" title="Heat"><span style="width:${clamp(heat,0,100)}%"></span></div>`:""}
+    <div class="vb en" title="Energy"><span style="width:${clamp(m.energy,0,100)}%"></span></div><div class="vb st ${m.winded?"wd":""}" title="Breath (Running ${m.sk.run||0})"><span style="width:${clamp((m.stam??staminaMax())/staminaMax()*100,0,100)}%"></span></div>${heat>0?`<div class="vb ht" title="Heat"><span style="width:${clamp(heat,0,100)}%"></span></div>`:""}
     <span class="sub">${m.chased?"<b class=wr>chased!</b>":ab?"aboard "+esc(ab.name):m.working?"at work":m.sleeping?"asleep":m.sneak?"sneaking":m.job?JOBS[m.job].n.toLowerCase():"out of work"}</span></div>`}
 
 // ---------- ability bar: 1–5, changes with where you are ----------
-const IC={talk:'<path d="M4 6.5h16v9.5H11l-4 3.5V16H4z"/><path d="M8 10h8M8 13h5"/>',sneak:'<path d="M7 20c1-3 2.5-4.5 5-5M12 15c1.5-2 4-2 5-4M9 7a2 2 0 1 0 0-.1"/><path d="M4 20h4M14 20h6"/>',hand:'<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 10V6.5a1.5 1.5 0 0 1 3 0V14c0 3.5-2.5 6-6 6-2.7 0-4.2-1.4-5.5-3.6L4 13.2a1.4 1.4 0 0 1 2.3-1.5L8 14"/>',
+const IC={run:'<circle cx="14" cy="4.5" r="1.8"/><path d="M8 20l3-5 3 2 1 5M11 15l1.5-5 3.5 2 3 1M12.5 10L9 9.5 6.5 12M4 17h3"/>',talk:'<path d="M4 6.5h16v9.5H11l-4 3.5V16H4z"/><path d="M8 10h8M8 13h5"/>',sneak:'<path d="M7 20c1-3 2.5-4.5 5-5M12 15c1.5-2 4-2 5-4M9 7a2 2 0 1 0 0-.1"/><path d="M4 20h4M14 20h6"/>',hand:'<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 10V6.5a1.5 1.5 0 0 1 3 0V14c0 3.5-2.5 6-6 6-2.7 0-4.2-1.4-5.5-3.6L4 13.2a1.4 1.4 0 0 1 2.3-1.5L8 14"/>',
   key:'<circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M17 12v3M20 12v2.5"/>',fist:'<path d="M6 10.5h11a2 2 0 0 1 2 2V15a5 5 0 0 1-5 5H10a4 4 0 0 1-4-4z"/><path d="M6 10.5V7.5a1.5 1.5 0 0 1 3 0V10M9 10V6.5a1.5 1.5 0 0 1 3 0V10M12 10V7a1.5 1.5 0 0 1 3 0v3.5"/>',
   wheel:'<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',lamp:'<path d="M9 4h6M10 4v2M14 4v2M8 9l1-3h6l1 3zM8 9h8v6a4 4 0 0 1-8 0z"/><path d="M12 19v2"/>',lampoff:'<path d="M9 4h6M8 9l1-3h6l1 3zM8 9h8v6a4 4 0 0 1-8 0z"/><path d="M4 4l16 16"/>',
   ashore:'<path d="M3 17c2 0 2-1.5 4.5-1.5S9.5 17 12 17s2.5-1.5 4.5-1.5S18.5 17 21 17"/><path d="M12 13V4M12 4l4 3-4 2"/>',book:'<path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5M9 8.5h5M9 11.5h4"/>',door:'<path d="M6 21V4h10v17M4 21h14M13 12.5v.1"/>',bed:'<path d="M3 18V8M3 14h18v4M21 14v-3a2 2 0 0 0-2-2h-7v5M6.5 12a1.5 1.5 0 1 0 0-.1"/>',work:'<rect x="4" y="8" width="16" height="11" rx="1.5"/><path d="M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 13h16"/>'};
@@ -70,12 +70,13 @@ function abilities(){const m=S.me;if(!m)return [];const A=[];const dark=daylight
     A.push({ic:"talk",n:"Crew",ok:false,fn:()=>{}})}
   else{const p=nearestMark(4),door=typeof doorTarget==="function"?doorTarget():null;
     A.push({ic:"talk",n:p?"Talk":"Talk",ok:!!p&&!m.working&&!m.sleeping,fn:()=>p&&openTalk(p)});
+    A.push({ic:"run",n:m.runMode?"Walk":"Run",on:m.runMode,ok:!m.working&&!m.sleeping,fn:()=>{m.runMode=!m.runMode;if(m.runMode)m.sneak=false;toast(m.runMode?"Running wherever you go (while your breath lasts)":"Walking");UI.refresh(true)}});
     A.push({ic:"sneak",n:m.sneak?"Stand up":"Sneak",on:m.sneak,ok:!m.working&&!m.sleeping,fn:()=>{m.sneak=!m.sneak;toast(m.sneak?"Sneaking":"Walking normally");UI.refresh(true)}});
     if(door&&dark)A.push({ic:"key",n:"Break in",ok:true,fn:()=>startBurglary(door)});
     else A.push({ic:"hand",n:"Pick pocket",ok:!!p&&!m.working,fn:()=>pickpocket(p)});
     A.push({ic:"fist",n:"Mug",ok:!!p&&dark&&!m.working,fn:()=>mug(p)})}
   A.push({ic:"book",n:"Journal",ok:true,fn:()=>UI.open==="journal"?UI.close():UI.modal("journal")});
-  return A.slice(0,5)}
+  return A.slice(0,6)}
 function abilBar(){const el=$("#abil");if(!S.me||!S.started||UI.open){el.style.display="none";return}const A=abilities();UI.abil=A;el.style.display="flex";
   const pn=$("#panel");el.style.bottom=(pn.classList.contains("show")&&innerWidth<700?pn.offsetHeight+12:12)+"px";
   el.innerHTML=A.map((a,i)=>`<button class="${a.ok?"":"off"} ${a.on?"lit":""}" data-ab="${i}" title="${esc(a.n)} (${i+1})">${icon(a.ic)}<em>${i+1}</em><small>${esc(a.n)}</small></button>`).join("")}

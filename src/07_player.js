@@ -1,6 +1,6 @@
 /* ================= YOU: a young nobody looking for work ================= */
 const ATTR={agi:"Agility",str:"Strength",int:"Intelligence",con:"Constitution",cha:"Charisma"};
-const SKILL={read:"Reading",write:"Writing",math:"Mathematics",fight:"Fighting",guns:"Firearms",sea:"Seamanship",trade:"Trade",stealth:"Stealth",lock:"Lockpicking"};
+const SKILL={read:"Reading",write:"Writing",math:"Mathematics",fight:"Fighting",guns:"Firearms",sea:"Seamanship",trade:"Trade",stealth:"Stealth",lock:"Lockpicking",run:"Running"};
 const STATS=Object.assign({},ATTR,SKILL);const isAttr=k=>k in ATTR;
 // jobs train attributes slowly and skills by practice; req/xp keys can be either
 const JOBS={
@@ -45,7 +45,7 @@ function studyStep(gdtH){const m=S.me,st=m.study;if(!st)return;if(st.fee){if(S.m
   if((st.until&&hourOf(S.t)>=st.until)||lvl(st.sk)>=st.cap||m.energy<5)stopStudy()}
 function buyBook(id){const B=BOOKS[id];if(S.money<B.price){toast("Not enough money.","bad");return}if(S.me.books[id])return;S.money-=B.price;S.me.books[id]=true;toast(`You bought "${B.n}". Read it anywhere you can sit down.`,"good")}
 function newMe(name,fem){const at={agi:3,str:3,int:3,con:3,cha:3};for(let i=0;i<4;i++){const k=pick(Object.keys(at)),k2=pick(Object.keys(at));if(at[k]<5&&at[k2]>2){at[k]++;at[k2]--}}
-  const sk={read:1,write:1,math:0,fight:0,guns:0,sea:0,trade:0,stealth:0,lock:0};sk[pick(["math","fight","sea","trade"])]=1;
+  const sk={read:1,write:1,math:0,fight:0,guns:0,sea:0,trade:0,stealth:0,lock:0,run:0};sk[pick(["math","fight","sea","trade"])]=1;
   const lodge=P("lodge"),n=NODES[lodge.node];return {name,fem,x:n.x,y:n.y,atN:lodge.node,path:null,pi:0,at,sk,xp:{},books:{},inv:{},heat:0,energy:85,job:null,working:false,aboard:null,
     shifts:0,cards:0,noto:0,jail:0,hd:0,lodgePaid:-1,deckBoat:null,inside:false}}
 // walking: along the streets when tapped, or freely with the keys
@@ -211,6 +211,6 @@ function startLife(fem){const v=($("#nmIn")?.value||"").trim();const name=v||`${
 function sheetHtml(){const m=S.me;const row=(k)=>{const l=lvl(k),need=xpNeed(k,l),x=m.xp[k]||0;return `<tr><td>${STATS[k]}</td><td><b>${l}</b></td><td><div class="bar2" style="width:90px"><span style="width:${Math.min(100,x/need*100)}%"></span></div></td></tr>`};
   return `<h2>${esc(m.name)}</h2><p class="dim">${m.fem?"A young woman":"A young man"} · ${m.job?JOBS[m.job].n:"out of work"} · ${m.shifts} shifts worked${m.noto?` · notoriety ${m.noto}`:""}</p>
   <h4>Attributes</h4><p class="dim">What you're born with. They grow slowly with hard work.</p><table class="px">${Object.keys(ATTR).map(row).join("")}</table>
-  <h4>Skills</h4><p class="dim">Learned at the Cathedral School (reading, writing, mathematics), at the fortress (fighting, firearms), from books, and by practice at work and at sea.</p><table class="px">${Object.keys(SKILL).map(row).join("")}</table>
+  <h4>Skills</h4><p class="dim">Learned at the Cathedral School (reading, writing, mathematics), at the fortress (fighting, firearms), from books, and by practice at work and at sea.</p><p class="dim">On your feet: running ${runSpeed().toFixed(1)} m/s, walking 11 · breath for ${Math.round(staminaMax())} s of running · ${Math.round((m.ranM||0)/100)/10} km run so far. Running gets faster and longer the more you run.</p><table class="px">${Object.keys(SKILL).map(row).join("")}</table>
   ${Object.keys(m.books).length?`<h4>Your books</h4><p>${Object.keys(m.books).map(k=>esc(BOOKS[k].n)).join(", ")}</p>`:""}`}
 function bookshopHtml(){return `<h2>📚 Bøker & Kart</h2><p class="dim">Each book teaches its skill up to a point. Past that, you need a teacher or practice. Read them anywhere ashore.</p>`+Object.entries(BOOKS).map(([k,B])=>`<div class="row"><div><b>${esc(B.n)}</b> · ${B.price} kr<br><span class="dim">${esc(B.desc)} ${STATS[B.sk]} up to ${B.cap}${B.need?` · needs ${Object.entries(B.need).map(([s,v])=>STATS[s]+" "+v).join(", ")}`:""}</span></div>${S.me.books[k]?`<span class="tag">owned</span>`:btn("Buy",()=>buyBook(k),"pri sm",S.money<B.price)}</div>`).join("")}
