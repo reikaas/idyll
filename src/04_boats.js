@@ -132,7 +132,7 @@ function airStep(gdt){const h=hourOf(S.t),mast=P("mast");const A=W.air||(W.air={
 /* ================= BUSINESS, MARKETS, CONTRACTS, RIVALS ================= */
 function workersPresent(id){const pl=P(id);let n=0;for(const p of W.people)if(p.job.place==="biz:"+id&&p.state==="in"&&p.atN===pl.node)n++;return n}
 function bizStep(gdtH){for(const pl of W.plotList){const bz=S.biz[pl.id];if(!bz.owner)continue;const B=BIZ[pl.biz];
-  if(pl.biz==="tavern"){const h=hourOf(S.t);if(h>=17||h<1){let guests=0;for(const p of W.people)if(p.atN===pl.node&&p.state==="in"&&p.goal&&p.goal.what.includes(pl.n))guests++;const st=workersPresent(pl.id);bz.guests=guests;earn(bz.owner,guests*.9*Math.min(1,.4+st*.3)*gdtH,"tavern")}continue}
+  if(pl.biz==="tavern"){const h=hourOf(S.t);if(h>=17||h<1){let guests=0;for(const p of W.people)if(p.atN===pl.node&&p.state==="in"&&p.goal&&p.goal.what.includes(pl.n))guests++;const st=workersPresent(pl.id);bz.guests=guests;const beer=bz.stock.beer||0,pour=Math.min(beer,guests*.06*gdtH);bz.stock.beer=beer-pour;bz.dry=beer<.5;earn(bz.owner,guests*.9*Math.min(1,.4+st*.3)*gdtH*(bz.dry?.25:1),"tavern")}continue}
   if(!B.rate)continue;const w=workersPresent(pl.id);bz.w=w;bz.prog+=w*B.rate*gdtH;
   let made=0;while(bz.prog>=1){const ok=Object.entries(B.in).every(([g,q])=>(bz.stock[g]||0)>=q)&&stockN(bz)+Object.values(B.out).reduce((a,v)=>a+v,0)<=B.store;if(!ok){bz.prog=Math.min(bz.prog,1);bz.blocked=true;break}
     bz.blocked=false;for(const [g,q] of Object.entries(B.in))bz.stock[g]-=q;for(const [g,q] of Object.entries(B.out))bz.stock[g]=(bz.stock[g]||0)+q;bz.prog-=1;made++}
@@ -141,12 +141,11 @@ function cartsCheck(){const h=hourOf(S.t);if(h<6||h>19)return;
   for(const pl of W.plotList){const bz=S.biz[pl.id];if(!bz.owner||bz.cart)continue;const B=BIZ[pl.biz];
     if(bz.auto.sell){const outs=Object.keys(B.out).filter(g=>(bz.stock[g]||0)>=10);if(outs.length){const load={};let n=0;for(const g of outs){const q=Math.min(bz.stock[g],24-n);if(q<=0)break;load[g]=q;bz.stock[g]-=q;n+=q}if(sendCart(pl.id,{type:"sell",market:"torvet",load}))continue;for(const g in load)bz.stock[g]+=load[g]}}
     if(bz.auto.buy){const need={};let n=0;for(const [g,q] of Object.entries(B.in)){const have=bz.stock[g]||0,tg=q*10;if(have<tg*.5){need[g]=Math.min(tg-have,24-n);n+=need[g]}}
-      if(n){const fish=need.fish?{fish:need.fish}:null,rest=Object.fromEntries(Object.entries(need).filter(([g])=>g!=="fish"));
-        if(fish&&(!Object.keys(rest).length||S.t%7200<3600))sendCart(pl.id,{type:"buy",market:"fiske",want:fish});else if(Object.keys(rest).length)sendCart(pl.id,{type:"buy",market:"tangen",want:rest})}}}}
+      if(n){const by={};for(const [g,q] of Object.entries(need)){const src=SRC[g]||"tangen";(by[src]=by[src]||{})[g]=q}const keys=Object.keys(by);const pick_=keys[Math.floor(S.t/3600)%keys.length];sendCart(pl.id,{type:"buy",market:pick_,want:by[pick_]})}}}}
 function marketsStep(gdtH){const h=hourOf(S.t);const act=h>=6&&h<22?gdtH/16:0;
   for(const m of Object.values(S.mk))for(const g of Object.values(m.goods)){if(g.cons)g.stock=Math.max(0,g.stock-g.cons*act*(.7+.6*Math.random()));
     // traders bring in a little from elsewhere when stock runs low
-    if(g.cons&&g.stock<g.target*.35)g.stock+=g.target*.08*gdtH}
+    if(g.cons&&g.stock<g.target*.35)g.stock+=g.target*.08*gdtH;if(g.imp&&g.stock<g.target*.5)g.stock+=g.imp/24*gdtH*.5*[1,1.1,.9,.5][seasonIdx(S.t)]*(S.wx.w==="gale"?0:1)}
   for(const s of W.shoals){s.d=Math.min(s.max,s.d+.045*gdtH);s.x=s.ax+Math.sin(S.t/20000+s.ph)*40;s.y=s.ay+Math.cos(S.t/26000+s.ph)*30;if(!isWater(s.x,s.y)||clearance(s.x,s.y)<15){s.x=s.ax;s.y=s.ay}}}
 function newDayContracts(){const d=dayOf(S.t);S.contracts=S.contracts.filter(c=>c.taken&&!c.done);
   const n=1+Math.floor(rnd()*2.4);for(let i=0;i<n;i++){const g=pick(["smoked","klipp","cans","fish","smoked","klipp"]);const qty=g==="fish"?20+rint(0,4)*10:10+rint(0,5)*6;
@@ -178,7 +177,7 @@ function simStep(dtReal){const gdtTot=dtReal*60*S.speed;let left=gdtTot;
     cuttersStep(gdt);jobStep();
     peopleStep(gdt);vehStep(gdt);ambStep(gdt);
     for(const b of S.boats){boatStep(b,gdt);if(b.owner!=="you"||b.routine)routineStep(b)}separate();shipsStep(gdt);airStep(gdt);
-    bizStep(gdt/3600);marketsStep(gdt/3600);
+    bizStep(gdt/3600);marketsStep(gdt/3600);econStep(gdt/3600);
     while(LATER.length)LATER.shift()()}
   checkObjectives();if(S.me)eventsStep()}
 function hourly(hAbs){const h=hAbs%24,d=Math.floor(hAbs/24);

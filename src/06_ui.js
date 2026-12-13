@@ -25,7 +25,7 @@ const UI={
     el.innerHTML=`<div class="grab" data-a="${(()=>{const k="a"+(actN++);ACT[k]=()=>{S.panelMin=!S.panelMin};return k})()}"></div><button class="x" data-a="${(()=>{const k="a"+(actN++);ACT[k]=()=>{S.sel=null;S.follow=false;stopHelm()};return k})()}">✕</button>`+(h||"")},
   modal(kind,keep){UI.open=kind;const el=$("#modal");let h="";
     if(kind==="ledger")h=ledgerHtml();else if(kind.startsWith("trade:"))h=tradeHtml(kind.slice(6));else if(kind.startsWith("goto:"))h=gotoHtml(+kind.slice(5));else if(kind.startsWith("voyage:"))h=voyageHtml(+kind.slice(7));
-    else if(kind.startsWith("haul:"))h=haulHtml(+kind.slice(5));else if(kind.startsWith("hire:"))h=hireHtml(kind.slice(5));else if(kind==="help")h=helpHtml();else if(kind==="intro")h=introHtml();else if(kind==="event")h=eventHtml();else if(kind==="enc")h=encHtml();else if(kind==="jobs")h=jobsHtml();else if(kind==="char")h=charHtml();else if(kind==="sheet")h=sheetHtml();else if(kind==="bookshop")h=bookshopHtml();else if(kind==="talk")h=talkHtml();else if(kind==="house")h=houseHtml();else if(kind.startsWith("assign:"))h=assignHtml(kind.slice(7));else if(kind==="journal")h=journalHtml();
+    else if(kind.startsWith("haul:"))h=haulHtml(+kind.slice(5));else if(kind.startsWith("hire:"))h=hireHtml(kind.slice(5));else if(kind==="help")h=helpHtml();else if(kind==="intro")h=introHtml();else if(kind==="event")h=eventHtml();else if(kind==="enc")h=encHtml();else if(kind==="jobs")h=jobsHtml();else if(kind==="char")h=charHtml();else if(kind==="sheet")h=sheetHtml();else if(kind==="bookshop")h=bookshopHtml();else if(kind==="talk")h=talkHtml();else if(kind==="house")h=houseHtml();else if(kind==="town")h=townHtml();else if(kind.startsWith("assign:"))h=assignHtml(kind.slice(7));else if(kind==="journal")h=journalHtml();
     if(keep&&(kind==="char"))return;const sc=keep?el.querySelector(".body")?.scrollTop:0;el.innerHTML=`<div class="sheet"><button class="x" data-a="${(()=>{const k="a"+(actN++);ACT[k]=()=>UI.close();return k})()}">✕</button><div class="body">${h}</div></div>`;el.style.display="flex";if(sc)el.querySelector(".body").scrollTop=sc},
   close(){UI.open=null;UI.talk=null;$("#modal").style.display="none";abilBar()}
 };
@@ -69,7 +69,7 @@ function priceRows(id){const m=S.mk[id];return `<table class="px"><tr><th></th><
 function placePanel(p){const bz=S.biz[p.id];let h=`<h3>${p.icon||"⌂"} ${esc(p.n)} <small>${esc(p.sub||(p.biz?BIZ[p.biz].n:""))}</small></h3>`;
   if(S.me&&!S.me.aboard&&!S.me.working){const near=meNear(p.id);h+=`<div class="btns">${near?btn("You're here: what can I do?",()=>{S.sel={k:"me"}},"pri"):btn("🚶 Walk here",()=>{const n=NODES[p.node];meWalkTo(n.x,n.y);S.follow=true;S.sel={k:"me"}},"pri")}</div>`;const js=Object.values(JOBS).filter(j=>j.place===p.id);if(js.length)h+=`<p class="dim">Work here: ${js.map(j=>j.n.toLowerCase()).join(", ")}</p>`}
   const mine=S.boats.filter(b=>b.owner==="you"&&b.state==="moored"&&b.at===p.id);
-  if(S.mk[p.id])h+=priceRows(p.id);
+  if(S.mk[p.id])h+=priceRows(p.id);if(p.id==="torvet")h+=`<div class="btns">${btn("🏘 The town's needs",()=>UI.modal("town"),"pri sm")}</div>`;
   if(mine.length)h+=`<div class="btns">`+mine.map(b=>btn(`⚖ Trade with the ${esc(b.name)}`,()=>UI.modal("trade:"+b.id),"pri")).join("")+`</div>`;
   if(p.kind==="harbour")h+=`<p>Your home berth. ${S.boats.filter(b=>b.owner==="you"&&b.home===p.id).length} of your boats are registered here.</p>`;
   if(p.id==="office")h+=officeHtml();

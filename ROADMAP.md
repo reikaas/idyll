@@ -42,6 +42,14 @@ Also fixed in step 1: sea pathfinding had a rounding bug that made searches run 
 - [x] Your character's own thoughts at first moments (night, fog, Domkirken, cutters, heat…)
 - [ ] Later: lantern lighting with shadows from houses; lifting roofs to see inside; inventory with gear slots; painted portraits for main characters
 
+## Seasons and a working town economy ✅ first pass
+- [x] Eight-day year: spring, summer, autumn, winter; light, temperature, weather and colours follow the season
+- [x] Needs: the town eats (bread, potatoes, fish), keeps warm (firewood, coal; five times as much in winter) and drinks (beer); it buys at Torvet, cheapest first
+- [x] Supply chain: Lund farms (planted in spring, lifted in autumn, stored for winter), grain/coal/timber at Tangen (fewer steamers in winter, none in a gale), Markens bakery and Christianssands Bryggeri, carters hauling to Torvet when the price gap pays
+- [x] Shortages raise prices and are announced; taverns need beer in the cellar to earn; new plots to buy: Kirkegata bakery, Otra brewery
+- [ ] Services for people's needs: doctor and apothecary (health, winter colds), barber and bathhouse (hygiene, status), school, lodging houses, church alms
+- [ ] Households with their own purses and needs (rich/poor), unrest when needs go unmet, more goods (wool, cloth, tools)
+
 ## Your house (The Guild's dynasty) ✅ first pass
 - [x] Found a house at character creation (or later from the House sheet): name, colours and kind: Family, Gang, Trading house, Militia
 - [x] Grow it: talk people into joining, court someone over several days and marry at Domkirken, send for cousins from the country; children born to the married head grow up (a year every five days) and join at sixteen

@@ -154,7 +154,7 @@ function journalHtml(){const m=S.me;let h=`<h2>Journal</h2><h4>What you're after
   if(m.study)h+=`<h4>Studying</h4><p>${esc(m.study.n)}</p>`;
   h+=`<h4>Standing</h4><p>${S.title?TITLES[S.title].n:"Nobody in particular"}${m.noto?` · notoriety ${m.noto}`:""}${m.heat>0?` · <span class="warn">heat ${Math.round(m.heat)}</span>`:""}</p>`;
   h+=`<h4>Recently</h4>`+(S.log.slice(0,8).map(l=>`<p><span class="dim">${clockStr(l.t)}</span> ${esc(l.msg)}</p>`).join("")||`<p class="dim">Nothing yet.</p>`);
-  return h+`<div class="btns">${btn("Full ledger",()=>UI.modal("ledger"))}</div>`}
+  return h+`<div class="btns">${btn("Full ledger",()=>UI.modal("ledger"))}${btn("🏘 Town needs",()=>UI.modal("town"))}</div>`}
 
 // ---------- chat bubbles: wrapped, with a tail, fading in and out ----------
 function wrapLines(t,w){const words=t.split(" "),L=[];let cur="";for(const wd of words){const nx=cur?cur+" "+wd:wd;if(ctx.measureText(nx).width>w&&cur){L.push(cur);cur=wd}else cur=nx}if(cur)L.push(cur);return L.slice(0,3)}

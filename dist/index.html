@@ -154,6 +154,7 @@ body.title .bar,body.title #speeds,body.title #mmap,body.title .side,body.title 
 .fam{display:flex;flex-direction:column;gap:6px;margin:8px 0}.fm{display:flex;gap:9px;align-items:center;background:#fffaf0;border:1px solid var(--line);border-radius:9px;padding:6px 8px}.fm>div{flex:1;min-width:0}
 .fm b{display:block;font-size:14px}.fm span{font-size:11.5px;color:var(--dim)}.fm .as{display:block;color:var(--navy);font-style:italic}.fm.me{border-color:var(--navy)}
 .por.kid{display:grid;place-items:center;background:#e9dfc8;font-size:20px;color:var(--dim)}.vb.lo{height:4px;margin:3px 0}.vb.lo span{background:linear-gradient(90deg,#4b6b3a,#8fbf6a)}
+.ndr{display:grid;grid-template-columns:90px 1fr 38px;gap:2px 8px;align-items:center;margin:5px 0}.ndr small{grid-column:1/4;color:var(--dim);font-size:11px}.ndr span{font-size:12px;text-align:right}.vb.nd{height:8px;margin:0}
 .opt.cur{border-color:var(--navy);background:#fff}
 </style></head><body>
 <canvas id="cv"></canvas>
@@ -605,7 +606,7 @@ function setupTraffic(){W.veh=[];const cn=CARNODES();W.carNodes=cn;
 function vehStep(gdt){const h=hourOf(S.t);const busy=h>6&&h<20?1:h>5&&h<23?.45:.12;
   for(const v of W.veh){const T=VEH[v.kind];
     if(!v.path){v.wait-=gdt;if(v.wait>0)continue;
-      if(v.task){finishCartLeg(v);continue}
+      if(v.task){if(v.task.haul)finishHaul(v);else finishCartLeg(v);continue}
       if(v.kind==="tram"){const to=v.at===v.line[0]?v.line[1]:v.line[0];v.path=streetPath(v.at,to,true);v.pi=0;v.wait=0;continue}
       if(rnd()>busy){v.wait=900;v.hidden=true;continue}v.hidden=false;
       const to=pick(W.carNodes);v.path=streetPath(v.at,to.i,true);v.pi=0;if(!v.path)v.wait=60;continue}
@@ -787,7 +788,7 @@ function airStep(gdt){const h=hourOf(S.t),mast=P("mast");const A=W.air||(W.air={
 /* ================= BUSINESS, MARKETS, CONTRACTS, RIVALS ================= */
 function workersPresent(id){const pl=P(id);let n=0;for(const p of W.people)if(p.job.place==="biz:"+id&&p.state==="in"&&p.atN===pl.node)n++;return n}
 function bizStep(gdtH){for(const pl of W.plotList){const bz=S.biz[pl.id];if(!bz.owner)continue;const B=BIZ[pl.biz];
-  if(pl.biz==="tavern"){const h=hourOf(S.t);if(h>=17||h<1){let guests=0;for(const p of W.people)if(p.atN===pl.node&&p.state==="in"&&p.goal&&p.goal.what.includes(pl.n))guests++;const st=workersPresent(pl.id);bz.guests=guests;earn(bz.owner,guests*.9*Math.min(1,.4+st*.3)*gdtH,"tavern")}continue}
+  if(pl.biz==="tavern"){const h=hourOf(S.t);if(h>=17||h<1){let guests=0;for(const p of W.people)if(p.atN===pl.node&&p.state==="in"&&p.goal&&p.goal.what.includes(pl.n))guests++;const st=workersPresent(pl.id);bz.guests=guests;const beer=bz.stock.beer||0,pour=Math.min(beer,guests*.06*gdtH);bz.stock.beer=beer-pour;bz.dry=beer<.5;earn(bz.owner,guests*.9*Math.min(1,.4+st*.3)*gdtH*(bz.dry?.25:1),"tavern")}continue}
   if(!B.rate)continue;const w=workersPresent(pl.id);bz.w=w;bz.prog+=w*B.rate*gdtH;
   let made=0;while(bz.prog>=1){const ok=Object.entries(B.in).every(([g,q])=>(bz.stock[g]||0)>=q)&&stockN(bz)+Object.values(B.out).reduce((a,v)=>a+v,0)<=B.store;if(!ok){bz.prog=Math.min(bz.prog,1);bz.blocked=true;break}
     bz.blocked=false;for(const [g,q] of Object.entries(B.in))bz.stock[g]-=q;for(const [g,q] of Object.entries(B.out))bz.stock[g]=(bz.stock[g]||0)+q;bz.prog-=1;made++}
@@ -796,12 +797,11 @@ function cartsCheck(){const h=hourOf(S.t);if(h<6||h>19)return;
   for(const pl of W.plotList){const bz=S.biz[pl.id];if(!bz.owner||bz.cart)continue;const B=BIZ[pl.biz];
     if(bz.auto.sell){const outs=Object.keys(B.out).filter(g=>(bz.stock[g]||0)>=10);if(outs.length){const load={};let n=0;for(const g of outs){const q=Math.min(bz.stock[g],24-n);if(q<=0)break;load[g]=q;bz.stock[g]-=q;n+=q}if(sendCart(pl.id,{type:"sell",market:"torvet",load}))continue;for(const g in load)bz.stock[g]+=load[g]}}
     if(bz.auto.buy){const need={};let n=0;for(const [g,q] of Object.entries(B.in)){const have=bz.stock[g]||0,tg=q*10;if(have<tg*.5){need[g]=Math.min(tg-have,24-n);n+=need[g]}}
-      if(n){const fish=need.fish?{fish:need.fish}:null,rest=Object.fromEntries(Object.entries(need).filter(([g])=>g!=="fish"));
-        if(fish&&(!Object.keys(rest).length||S.t%7200<3600))sendCart(pl.id,{type:"buy",market:"fiske",want:fish});else if(Object.keys(rest).length)sendCart(pl.id,{type:"buy",market:"tangen",want:rest})}}}}
+      if(n){const by={};for(const [g,q] of Object.entries(need)){const src=SRC[g]||"tangen";(by[src]=by[src]||{})[g]=q}const keys=Object.keys(by);const pick_=keys[Math.floor(S.t/3600)%keys.length];sendCart(pl.id,{type:"buy",market:pick_,want:by[pick_]})}}}}
 function marketsStep(gdtH){const h=hourOf(S.t);const act=h>=6&&h<22?gdtH/16:0;
   for(const m of Object.values(S.mk))for(const g of Object.values(m.goods)){if(g.cons)g.stock=Math.max(0,g.stock-g.cons*act*(.7+.6*Math.random()));
     // traders bring in a little from elsewhere when stock runs low
-    if(g.cons&&g.stock<g.target*.35)g.stock+=g.target*.08*gdtH}
+    if(g.cons&&g.stock<g.target*.35)g.stock+=g.target*.08*gdtH;if(g.imp&&g.stock<g.target*.5)g.stock+=g.imp/24*gdtH*.5*[1,1.1,.9,.5][seasonIdx(S.t)]*(S.wx.w==="gale"?0:1)}
   for(const s of W.shoals){s.d=Math.min(s.max,s.d+.045*gdtH);s.x=s.ax+Math.sin(S.t/20000+s.ph)*40;s.y=s.ay+Math.cos(S.t/26000+s.ph)*30;if(!isWater(s.x,s.y)||clearance(s.x,s.y)<15){s.x=s.ax;s.y=s.ay}}}
 function newDayContracts(){const d=dayOf(S.t);S.contracts=S.contracts.filter(c=>c.taken&&!c.done);
   const n=1+Math.floor(rnd()*2.4);for(let i=0;i<n;i++){const g=pick(["smoked","klipp","cans","fish","smoked","klipp"]);const qty=g==="fish"?20+rint(0,4)*10:10+rint(0,5)*6;
@@ -833,7 +833,7 @@ function simStep(dtReal){const gdtTot=dtReal*60*S.speed;let left=gdtTot;
     cuttersStep(gdt);jobStep();
     peopleStep(gdt);vehStep(gdt);ambStep(gdt);
     for(const b of S.boats){boatStep(b,gdt);if(b.owner!=="you"||b.routine)routineStep(b)}separate();shipsStep(gdt);airStep(gdt);
-    bizStep(gdt/3600);marketsStep(gdt/3600);
+    bizStep(gdt/3600);marketsStep(gdt/3600);econStep(gdt/3600);
     while(LATER.length)LATER.shift()()}
   checkObjectives();if(S.me)eventsStep()}
 function hourly(hAbs){const h=hAbs%24,d=Math.floor(hAbs/24);
@@ -1203,7 +1203,7 @@ const UI={
     el.innerHTML=`<div class="grab" data-a="${(()=>{const k="a"+(actN++);ACT[k]=()=>{S.panelMin=!S.panelMin};return k})()}"></div><button class="x" data-a="${(()=>{const k="a"+(actN++);ACT[k]=()=>{S.sel=null;S.follow=false;stopHelm()};return k})()}">✕</button>`+(h||"")},
   modal(kind,keep){UI.open=kind;const el=$("#modal");let h="";
     if(kind==="ledger")h=ledgerHtml();else if(kind.startsWith("trade:"))h=tradeHtml(kind.slice(6));else if(kind.startsWith("goto:"))h=gotoHtml(+kind.slice(5));else if(kind.startsWith("voyage:"))h=voyageHtml(+kind.slice(7));
-    else if(kind.startsWith("haul:"))h=haulHtml(+kind.slice(5));else if(kind.startsWith("hire:"))h=hireHtml(kind.slice(5));else if(kind==="help")h=helpHtml();else if(kind==="intro")h=introHtml();else if(kind==="event")h=eventHtml();else if(kind==="enc")h=encHtml();else if(kind==="jobs")h=jobsHtml();else if(kind==="char")h=charHtml();else if(kind==="sheet")h=sheetHtml();else if(kind==="bookshop")h=bookshopHtml();else if(kind==="talk")h=talkHtml();else if(kind==="house")h=houseHtml();else if(kind.startsWith("assign:"))h=assignHtml(kind.slice(7));else if(kind==="journal")h=journalHtml();
+    else if(kind.startsWith("haul:"))h=haulHtml(+kind.slice(5));else if(kind.startsWith("hire:"))h=hireHtml(kind.slice(5));else if(kind==="help")h=helpHtml();else if(kind==="intro")h=introHtml();else if(kind==="event")h=eventHtml();else if(kind==="enc")h=encHtml();else if(kind==="jobs")h=jobsHtml();else if(kind==="char")h=charHtml();else if(kind==="sheet")h=sheetHtml();else if(kind==="bookshop")h=bookshopHtml();else if(kind==="talk")h=talkHtml();else if(kind==="house")h=houseHtml();else if(kind==="town")h=townHtml();else if(kind.startsWith("assign:"))h=assignHtml(kind.slice(7));else if(kind==="journal")h=journalHtml();
     if(keep&&(kind==="char"))return;const sc=keep?el.querySelector(".body")?.scrollTop:0;el.innerHTML=`<div class="sheet"><button class="x" data-a="${(()=>{const k="a"+(actN++);ACT[k]=()=>UI.close();return k})()}">✕</button><div class="body">${h}</div></div>`;el.style.display="flex";if(sc)el.querySelector(".body").scrollTop=sc},
   close(){UI.open=null;UI.talk=null;$("#modal").style.display="none";abilBar()}
 };
@@ -1247,7 +1247,7 @@ function priceRows(id){const m=S.mk[id];return `<table class="px"><tr><th></th><
 function placePanel(p){const bz=S.biz[p.id];let h=`<h3>${p.icon||"⌂"} ${esc(p.n)} <small>${esc(p.sub||(p.biz?BIZ[p.biz].n:""))}</small></h3>`;
   if(S.me&&!S.me.aboard&&!S.me.working){const near=meNear(p.id);h+=`<div class="btns">${near?btn("You're here: what can I do?",()=>{S.sel={k:"me"}},"pri"):btn("🚶 Walk here",()=>{const n=NODES[p.node];meWalkTo(n.x,n.y);S.follow=true;S.sel={k:"me"}},"pri")}</div>`;const js=Object.values(JOBS).filter(j=>j.place===p.id);if(js.length)h+=`<p class="dim">Work here: ${js.map(j=>j.n.toLowerCase()).join(", ")}</p>`}
   const mine=S.boats.filter(b=>b.owner==="you"&&b.state==="moored"&&b.at===p.id);
-  if(S.mk[p.id])h+=priceRows(p.id);
+  if(S.mk[p.id])h+=priceRows(p.id);if(p.id==="torvet")h+=`<div class="btns">${btn("🏘 The town's needs",()=>UI.modal("town"),"pri sm")}</div>`;
   if(mine.length)h+=`<div class="btns">`+mine.map(b=>btn(`⚖ Trade with the ${esc(b.name)}`,()=>UI.modal("trade:"+b.id),"pri")).join("")+`</div>`;
   if(p.kind==="harbour")h+=`<p>Your home berth. ${S.boats.filter(b=>b.owner==="you"&&b.home===p.id).length} of your boats are registered here.</p>`;
   if(p.id==="office")h+=officeHtml();
@@ -2135,7 +2135,7 @@ function journalHtml(){const m=S.me;let h=`<h2>Journal</h2><h4>What you're after
   if(m.study)h+=`<h4>Studying</h4><p>${esc(m.study.n)}</p>`;
   h+=`<h4>Standing</h4><p>${S.title?TITLES[S.title].n:"Nobody in particular"}${m.noto?` · notoriety ${m.noto}`:""}${m.heat>0?` · <span class="warn">heat ${Math.round(m.heat)}</span>`:""}</p>`;
   h+=`<h4>Recently</h4>`+(S.log.slice(0,8).map(l=>`<p><span class="dim">${clockStr(l.t)}</span> ${esc(l.msg)}</p>`).join("")||`<p class="dim">Nothing yet.</p>`);
-  return h+`<div class="btns">${btn("Full ledger",()=>UI.modal("ledger"))}</div>`}
+  return h+`<div class="btns">${btn("Full ledger",()=>UI.modal("ledger"))}${btn("🏘 Town needs",()=>UI.modal("town"))}</div>`}
 
 // ---------- chat bubbles: wrapped, with a tail, fading in and out ----------
 function wrapLines(t,w){const words=t.split(" "),L=[];let cur="";for(const wd of words){const nx=cur?cur+" "+wd:wd;if(ctx.measureText(nx).width>w&&cur){L.push(cur);cur=wd}else cur=nx}if(cur)L.push(cur);return L.slice(0,3)}
@@ -2570,6 +2570,74 @@ function houseHtml(){const D=S.dyn;
 function assignHtml(id){const f=famById(+id);if(!f)return "";let h=`<h2>Orders for ${esc(f.name)}</h2><div class="opts">`;assignOptions(f).forEach(([a,n,d],i)=>h+=`<button class="opt ${f.assign===a?"cur":""}" data-a="${(()=>{const k="a"+(actN++);ACT[k]=()=>{setAssign(f,a);UI.modal("house")};return k})()}"><em>${i+1}</em><span>${esc(n)}${f.assign===a?" ✓":""}<small>${esc(d)}</small></span></button>`);
   return h+`</div><div class="btns">${btn("Back",()=>UI.modal("house"))}${f.rel!=="spouse"&&f.rel!=="child"?btn("Send away",()=>{famLeave(f,"is sent away");UI.modal("house")}):""}</div>`}
 
+/* ================= A TOWN THAT EATS, KEEPS WARM AND DRINKS =================
+   Core necessities only. Townsfolk need FOOD (bread, potatoes, fish), WARMTH (firewood, coal; far more in winter)
+   and DRINK (beer, mostly poured in taverns). They buy at Torvet. Nothing appears there by magic any more:
+   - raw goods: potatoes from the Lund farms (planted in spring, lifted in autumn), grain, coal and timber off the
+     steamers at Tangen, fish landed at Fiskebrygga;
+   - processing: the bakery turns grain into bread, the brewery grain into beer, smokehouses fish into smoked fish;
+   - distribution: carters haul goods to Torvet when the price there makes the trip worth it.
+   When something runs short, prices climb, people go without, and the town notices. That's where you come in. */
+Object.assign(GOODS,{potatoes:{n:"Potatoes",u:"sacks",b:1.3,c:"#b89a5a"},grain:{n:"Grain",u:"sacks",b:2.2,c:"#d8b56a"},bread:{n:"Bread",u:"baskets",b:3.6,c:"#c08a4a"},beer:{n:"Beer",u:"kegs",b:4.6,c:"#8a5a24"}});
+Object.assign(BIZ,{
+  bakery:{n:"Bakery",price:1100,title:0,slots:2,wage:3,store:90,in:{grain:1,timber:.25},out:{bread:2},rate:1.2,desc:"Bakes for the town. 1 grain + a little firewood → 2 baskets of bread"},
+  brewery:{n:"Brewery",price:2400,title:1,slots:3,wage:4,store:120,in:{grain:1.5,timber:.25},out:{beer:2},rate:.9,desc:"Brews for the taverns. 1½ grain + firewood → 2 kegs of beer"}});
+BIZ.tavern.in={beer:1};BIZ.tavern.desc="Earns from thirsty townsfolk every evening, as long as there's beer in the cellar; more staff, more guests";
+PLACES.push({id:"p_bake1",n:"Kirkegata bakery",x:95,y:105,kind:"plot",biz:"bakery"},{id:"p_brew1",n:"Otra brewery",x:560,y:380,kind:"plot",biz:"brewery"});
+// where each good is bought when a business needs it
+const SRC={fish:"fiske",grain:"tangen",timber:"tangen",coal:"tangen",salt:"tangen",tin:"tangen",beer:"torvet",potatoes:"farm",bread:"torvet"};
+const NEEDS={
+  food:{n:"Food",ic:"🍞",goods:{bread:1,potatoes:1,fish:1.1,smoked:2.2,klipp:2,cans:2},day:[92,86,96,104]},
+  warmth:{n:"Warmth",ic:"🔥",goods:{timber:1,coal:1.8},day:[30,8,42,115]},
+  drink:{n:"Drink",ic:"🍺",goods:{beer:1},day:[24,36,26,22]}};
+// the town's own producers and carters (not owned by anyone you can buy out, yet)
+const TOWNPROD=[
+  {id:"tbake",n:"Markens bakery",place:"torvet",in:{grain:1,timber:.25},out:{bread:2},day:34,to:"torvet"},
+  {id:"tbrew",n:"Christianssands Bryggeri",place:"torvet",in:{grain:1.5},out:{beer:2},day:12,to:"torvet"},
+  {id:"tfarm",n:"Lund farms",place:"farm",in:{},out:{potatoes:1},day:[22,14,170,0],to:"farm"}];
+function econInit(){S.mk.farm=S.mk.farm||{n:"Lund farms",goods:{potatoes:{stock:160,target:160}}};
+  const tv=S.mk.torvet.goods;for(const [g,st] of [["potatoes",60],["bread",50],["beer",30],["timber",40],["coal",30]])if(!tv[g])tv[g]={stock:st,target:st};
+  for(const g of Object.values(tv))g.cons=0;
+  const tg=S.mk.tangen.goods;if(!tg.grain)tg.grain={stock:200,target:200,imp:90};
+  S.town=S.town||{need:{food:.8,warmth:.8,drink:.8},prod:{},spend:0,flag:{}};for(const p of TOWNPROD)S.town.prod[p.id]=S.town.prod[p.id]||{stock:{grain:20,timber:6},out:{}};
+  for(const p of W.plotList)if(!S.biz[p.id])S.biz[p.id]={owner:p.owner||null,stock:{},prog:0,auto:{buy:false,sell:false},workers:[],cart:null}}
+const seasonI=()=>seasonIdx(S.t),dayRate=v=>Array.isArray(v)?v[seasonI()]:v;
+// the town goes shopping: each need is met from the cheapest goods that serve it
+function townBuys(gdtH){const m=S.mk.torvet,T=S.town,h=hourOf(S.t);
+  for(const [k,N] of Object.entries(NEEDS)){const want=dayRate(N.day)/24*gdtH*(k==="drink"?(h>=16?2.4:.3):h>=6&&h<21?1.4:.25);if(want<=0)continue;let got=0;
+    const order=Object.entries(N.goods).filter(([g])=>m.goods[g]).sort((a,b)=>unitPrice(m,a[0])/a[1]-unitPrice(m,b[0])/b[1]);
+    for(const [g,val] of order){const s=m.goods[g];const take=Math.min(s.stock-.5,(want-got)/val);if(take<=0)continue;s.stock-=take;got+=take*val;T.spend+=take*unitPrice(m,g);if(got>=want-1e-6)break}
+    const frac=want>0?got/want:1;T.need[k]+=(frac-T.need[k])*Math.min(1,gdtH/12)}
+  // warn when the town starts to go short
+  for(const k in NEEDS){const v=T.need[k],f=T.flag[k]||0;if(v<.55&&!f){T.flag[k]=1;note(`${NEEDS[k].ic} ${{food:"Bread is short in town. Prices at Torvet are climbing.",warmth:"Firewood is scarce and the town is cold. Coal and timber fetch a good price.",drink:"The taverns are running dry. Beer is worth its weight in silver."}[k]}`,"bad")}else if(v>.8&&f)T.flag[k]=0}}
+// the town's producers: work through their inputs, send carts to market with the rest
+function townProduce(gdtH){for(const P_ of TOWNPROD){const st=S.town.prod[P_.id];let rate=dayRate(P_.day)/24*gdtH;if(rate<=0)continue;
+    const mk=S.mk[P_.to==="farm"?"farm":"torvet"],glut=Object.keys(P_.out).some(g=>mk.goods[g]&&mk.goods[g].stock+(st.out[g]||0)>mk.goods[g].target*1.6);if(glut)rate*=.15;
+    let n=rate;for(const [g,q] of Object.entries(P_.in))n=Math.min(n,(st.stock[g]||0)/q);if(n<=0){st.idle=true;continue}st.idle=false;
+    for(const [g,q] of Object.entries(P_.in))st.stock[g]-=q*n;for(const [g,q] of Object.entries(P_.out))st.out[g]=(st.out[g]||0)+q*n;
+    if(P_.to==="farm")for(const g in st.out){const s=S.mk.farm.goods[g];s.stock=Math.min(800,s.stock+st.out[g]);st.out[g]=0}}}
+// carters: every couple of hours, haul where the price gap pays for the trip
+function townHaul(){const tv=S.mk.torvet;let carts=W.veh.filter(v=>v.task&&v.task.haul).length;
+  const jobs=[];for(const [g,src] of [["potatoes","farm"],["timber","tangen"],["coal","tangen"],["fish","fiske"]]){const a=S.mk[src].goods[g],b=tv.goods[g];if(!a||!b)continue;const gap=unitPrice(tv,g)-unitPrice(S.mk[src],g);if(b.stock<b.target*.75&&a.stock>12&&gap>.25)jobs.push({g,src,gap})}
+  for(const P_ of TOWNPROD){if(P_.to!=="torvet")continue;const st=S.town.prod[P_.id];for(const [g,q] of Object.entries(st.out))if(q>=6)jobs.push({g,prod:P_.id,gap:9});
+    for(const [g,q] of Object.entries(P_.in)){if((st.stock[g]||0)<q*12&&S.mk.tangen.goods[g]&&S.mk.tangen.goods[g].stock>10)jobs.push({g,to:P_.id,src:"tangen",gap:8})}}
+  jobs.sort((a,b)=>b.gap-a.gap);for(const j of jobs){if(carts>=6)break;if(spawnHaul(j))carts++}}
+function spawnHaul(j){const tv=P("torvet"),from=j.src?P(j.src):P(TOWNPROD.find(p=>p.id===j.prod).place),A=nearestNode(from.qx??from.x,from.qy??from.y,true),B=nearestNode(tv.x,tv.y,true);if(!A||!B)return false;
+  const path=streetPath(A.i,B.i,true);if(!path)return false;let q=0;
+  if(j.prod){const st=S.town.prod[j.prod];q=Math.min(24,Math.floor(st.out[j.g]));st.out[j.g]-=q}else{const s=S.mk[j.src].goods[j.g];q=Math.min(20,Math.floor(s.stock-6));s.stock-=q}if(q<=0)return false;
+  W.veh.push({id:2000+Math.floor(rnd()*1e6),kind:"cart",x:A.x,y:A.y,at:A.i,path,pi:0,v:0,h:0,wait:0,task:{haul:true,g:j.g,q,to:j.to||null},load:{[j.g]:q}});return true}
+function finishHaul(v){const t=v.task;if(t.to){const st=S.town.prod[t.to];st.stock[t.g]=(st.stock[t.g]||0)+t.q}else{const s=S.mk.torvet.goods[t.g];s.stock+=t.q}v.gone=true}
+function econStep(gdtH){if(!S.town)econInit();townBuys(gdtH);townProduce(gdtH);if(S.t-(S.town.lastHaul||0)>2*3600){S.town.lastHaul=S.t;townHaul()}}
+// the mood of the town, for gossip, taverns and the town sheet
+function townMood(){const n=S.town?S.town.need:{food:1,warmth:1,drink:1};return (n.food*2+n.warmth*(seasonI()===3?2:1)+n.drink)/(seasonI()===3?5:4)}
+function townHtml(){econInit();const T=S.town,m=S.mk.torvet,bar=v=>`<div class="vb nd"><span style="width:${Math.round(v*100)}%;background:${v>.75?"#4b6b3a":v>.5?"#c9a24a":"#9c3424"}"></span></div>`;
+  let h=`<h2>The town's needs</h2><p class="dim">${SEA(S.t).ic} ${SEA(S.t).n}. What Kristiansand gets of what it needs, the last half day or so. Short supply means high prices at Torvet: a chance for anyone with goods to sell.</p>`;
+  for(const [k,N] of Object.entries(NEEDS))h+=`<div class="ndr"><b>${N.ic} ${N.n}</b>${bar(T.need[k])}<span>${Math.round(T.need[k]*100)}%</span><small>${Object.keys(N.goods).filter(g=>m.goods[g]).map(g=>GOODS[g].n.toLowerCase()).join(", ")} · ${dayRate(N.day)} a day</small></div>`;
+  h+=`<h4>Torvet</h4>${priceRows("torvet")}<h4>Where it comes from</h4>`;
+  for(const P_ of TOWNPROD){const st=S.town.prod[P_.id],r=dayRate(P_.day);h+=`<p><b>${P_.n}</b> · ${Object.entries(P_.in).map(([g,q])=>`${q} ${GOODS[g].n.toLowerCase()}`).join(" + ")||"the fields"} → ${Object.entries(P_.out).map(([g,q])=>`${q} ${GOODS[g].n.toLowerCase()}`).join(", ")} · ${r?`${r} a day`:"<i>nothing this season</i>"}${st.idle&&r?' · <span class="warn">idle: no inputs</span>':""}</p>`}
+  h+=`<p><b>Lund farms</b> store: ${Math.round(S.mk.farm.goods.potatoes.stock)} sacks of potatoes. Planted in spring, lifted in autumn; what's in the cellars has to last the winter.</p>`;
+  h+=`<p><b>Tangen</b>: grain, coal and timber off the steamers. <b>Fiskebrygga</b>: whatever the boats land.</p><p class="dim">${W.veh.filter(v=>v.task&&v.task.haul).length} carters on the road right now.</p>`;return h}
+
 /* ================= INPUT ================= */
 const ptrs=new Map();let drag=null,pinch=null;
 function hitTest(px,py){const x=wx(px),y=wy(py),z=CAM.z;
@@ -2651,7 +2719,7 @@ function loadGame(){try{const d=JSON.parse(storeGet(SAVEKEY)||"null");if(!d)retu
   for(const b of S.boats){b.manual=false;b.crew=0;b.wake=[];if(b.state==="move"&&b.dest){const d=b.dest;b.state="idle";if(d.k==="quay")goQuay(b,d.id);else if(d.k==="exit")voyage(b,d.port,d.back);else if(d.k==="shoal")goShoal(b,W.shoals[d.i])}}
   return d}catch(e){console.error(e);return false}}
 
-function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;if(d.cam)Object.assign(CAM,d.cam);if(d.shoals)d.shoals.forEach((v,i)=>{if(W.shoals[i])W.shoals[i].d=v});
+function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;econInit();if(d.cam)Object.assign(CAM,d.cam);if(d.shoals)d.shoals.forEach((v,i)=>{if(W.shoals[i])W.shoals[i].d=v});
     for(const [id,emp,kind,job,boat] of d.people){const p=W.people[id];if(!p)continue;p.emp=emp;p.kind=kind;p.job=job;p.boat=boat}
     // rebuild the cached street path in progress etc.
     for(const p of W.people){p.state="in";p.atN=p.homeN;const n=NODES[p.homeN];p.x=n.x;p.y=n.y;p.next=0}
@@ -2676,7 +2744,7 @@ function boot(){resize();addEventListener("resize",resize);
   $("#cut .skip").onclick=()=>{if(CUT.armed&&performance.now()-CUT.armed<1500)cutEnd(true);else{CUT.armed=performance.now();toast("Tap again to skip")}};
   $("#cut .sb").addEventListener("click",()=>{});
   setupPlaces();setupShoals();setupLamps();setupProps();
-  newGame();setupPeople();setupTraffic();setupCops();setupMoorings();S.started=false;
+  newGame();econInit();setupPeople();setupTraffic();setupCops();setupMoorings();S.started=false;
   titleOpen();
   plotColours();spawnShip("freighter","tangen",15);
   helmInput();

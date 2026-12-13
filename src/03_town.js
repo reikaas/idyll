@@ -133,7 +133,7 @@ function setupTraffic(){W.veh=[];const cn=CARNODES();W.carNodes=cn;
 function vehStep(gdt){const h=hourOf(S.t);const busy=h>6&&h<20?1:h>5&&h<23?.45:.12;
   for(const v of W.veh){const T=VEH[v.kind];
     if(!v.path){v.wait-=gdt;if(v.wait>0)continue;
-      if(v.task){finishCartLeg(v);continue}
+      if(v.task){if(v.task.haul)finishHaul(v);else finishCartLeg(v);continue}
       if(v.kind==="tram"){const to=v.at===v.line[0]?v.line[1]:v.line[0];v.path=streetPath(v.at,to,true);v.pi=0;v.wait=0;continue}
       if(rnd()>busy){v.wait=900;v.hidden=true;continue}v.hidden=false;
       const to=pick(W.carNodes);v.path=streetPath(v.at,to.i,true);v.pi=0;if(!v.path)v.wait=60;continue}

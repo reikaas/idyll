@@ -79,7 +79,7 @@ function loadGame(){try{const d=JSON.parse(storeGet(SAVEKEY)||"null");if(!d)retu
   for(const b of S.boats){b.manual=false;b.crew=0;b.wake=[];if(b.state==="move"&&b.dest){const d=b.dest;b.state="idle";if(d.k==="quay")goQuay(b,d.id);else if(d.k==="exit")voyage(b,d.port,d.back);else if(d.k==="shoal")goShoal(b,W.shoals[d.i])}}
   return d}catch(e){console.error(e);return false}}
 
-function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;if(d.cam)Object.assign(CAM,d.cam);if(d.shoals)d.shoals.forEach((v,i)=>{if(W.shoals[i])W.shoals[i].d=v});
+function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;econInit();if(d.cam)Object.assign(CAM,d.cam);if(d.shoals)d.shoals.forEach((v,i)=>{if(W.shoals[i])W.shoals[i].d=v});
     for(const [id,emp,kind,job,boat] of d.people){const p=W.people[id];if(!p)continue;p.emp=emp;p.kind=kind;p.job=job;p.boat=boat}
     // rebuild the cached street path in progress etc.
     for(const p of W.people){p.state="in";p.atN=p.homeN;const n=NODES[p.homeN];p.x=n.x;p.y=n.y;p.next=0}
@@ -104,7 +104,7 @@ function boot(){resize();addEventListener("resize",resize);
   $("#cut .skip").onclick=()=>{if(CUT.armed&&performance.now()-CUT.armed<1500)cutEnd(true);else{CUT.armed=performance.now();toast("Tap again to skip")}};
   $("#cut .sb").addEventListener("click",()=>{});
   setupPlaces();setupShoals();setupLamps();setupProps();
-  newGame();setupPeople();setupTraffic();setupCops();setupMoorings();S.started=false;
+  newGame();econInit();setupPeople();setupTraffic();setupCops();setupMoorings();S.started=false;
   titleOpen();
   plotColours();spawnShip("freighter","tangen",15);
   helmInput();
