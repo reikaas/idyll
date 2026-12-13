@@ -210,7 +210,7 @@ function charHtml(){const nm=S.me?S.me.name:"";return `<h2>Idyll</h2><p class="l
 <p>Who are you?</p><p><input id="nmIn" value="${esc(nm)}" placeholder="Your name" maxlength="28"></p>
 <div class="btns">${btn("A young man",()=>startLife(false),"pri")}${btn("A young woman",()=>startLife(true),"pri")}</div>`}
 function startLife(fem){const v=($("#nmIn")?.value||"").trim();const name=v||`${pick(FIRST.slice(fem?20:0,fem?40:20))} ${pick(LASTN)}`;S.me=newMe(name.includes(" ")?name:name+" "+pick(LASTN),fem);S.ev={};
-  UI.close();S.sel={k:"me"};CAM.x=S.me.x;CAM.y=S.me.y;CAM.z=16;S.follow=true;S.started=true;S.speed=1;saveGame(true);UI.refresh(true)}
+  UI.close();S.sel={k:"me"};CAM.x=S.me.x;CAM.y=S.me.y;CAM.z=16;S.follow=true;S.started=true;S.speed=1;S.seen=null;FOG=null;saveGame(true);UI.refresh(true);introScene()}
 
 function sheetHtml(){const m=S.me;const row=(k)=>{const l=lvl(k),need=xpNeed(k,l),x=m.xp[k]||0;return `<tr><td>${STATS[k]}</td><td><b>${l}</b></td><td><div class="bar2" style="width:90px"><span style="width:${Math.min(100,x/need*100)}%"></span></div></td></tr>`};
   return `<h2>${esc(m.name)}</h2><p class="dim">${m.fem?"A young woman":"A young man"} · ${m.job?JOBS[m.job].n:"out of work"} · ${m.shifts} shifts worked${m.noto?` · notoriety ${m.noto}`:""}</p>

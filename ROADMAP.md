@@ -31,6 +31,17 @@ Also fixed in step 1: sea pathfinding had a rounding bug that made searches run 
 - [x] Conversations with portraits and numbered replies; chat bubbles as in Beyond the Veil
 - [x] Minimap and a quest log / journal *(suggested)*
 
+
+## Lifted from Beyond the Vale ✅
+- [x] Saves kept with your Claude account (cloud copy, newest wins), not just the browser
+- [x] Cutscene player (letterbox, camera moves, titles, narration, choices; Escape twice skips) and an opening scene
+- [x] Music: day springar, night bells, sea, tavern reel; tension drums when chased (N toggles)
+- [x] Errands from townsfolk (deliver, fetch, message) in conversation, in the journal and on the minimap
+- [x] The town gossips about recent deeds (burglaries, runs, arrests…)
+- [x] Fog of the unknown: the archipelago fills in as you see it
+- [x] Your character's own thoughts at first moments (night, fog, Domkirken, cutters, heat…)
+- [ ] Later: lantern lighting with shadows from houses; lifting roofs to see inside; inventory with gear slots; painted portraits for main characters
+
 ## Step 4 — New opening and main quest
 - [ ] Start waiting on the quay at Tømmerstø; your cousin picks you up in his leaky boat
 - [ ] Trip past Kristiansand to his place: chit-chat, engine trouble (fix it with Mechanics 1), the weather turns, fuel runs low and must be found, a fishing rod and first fishing

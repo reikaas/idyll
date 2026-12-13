@@ -107,6 +107,18 @@ input{font:16px var(--sans);padding:7px 10px;border-radius:7px;border:1px solid 
 .btns.col button{counter-increment:opt}.btns.col{counter-reset:opt}.btns.col button::before{content:counter(opt);color:#f3ecdc99;font-size:11px;margin-right:8px;font-weight:700}
 .btns.col button:not(.pri)::before{color:var(--red)}
 @media (min-width:700px){#abil button{width:52px;height:52px}}
+
+/* ---------- cutscenes ---------- */
+#cut{position:fixed;inset:0;z-index:40;display:none;pointer-events:none}
+#cut .lb{position:absolute;left:0;right:0;height:9vh;background:#0b0f12;transition:transform .8s}#cut .lb.t{top:0}#cut .lb.b{bottom:0}
+#cut .fade{position:absolute;inset:0;background:#0b0f12;opacity:0}
+#cut .tt{position:absolute;left:0;right:0;top:34%;text-align:center;color:#f3ecdc;opacity:0;transition:opacity 1.2s;text-shadow:0 2px 12px #000a}
+#cut .tt b{display:block;font-size:44px;letter-spacing:10px;font-weight:400;text-transform:uppercase}#cut .tt span{font-size:14px;letter-spacing:3px;font-style:italic;opacity:.85}
+#cut .sb{position:absolute;left:8px;right:8px;bottom:calc(9vh + 8px);max-width:560px;margin:0 auto;background:var(--paper);border-radius:12px;padding:10px 13px;box-shadow:0 8px 30px #0008;pointer-events:auto;display:none;font-size:14px}
+#cut .sb .who{display:flex;gap:10px;align-items:center;margin-bottom:6px}#cut .sb .who b{display:block;font-size:16px}#cut .sb .who span{font-size:12px;color:var(--dim)}
+#cut .sb .dl{line-height:1.5}#cut .sb .dl.narr{font-style:italic;color:#4a3a28}#cut .sb .more{text-align:right;font-size:11px;color:var(--dim);margin-top:4px}
+#cut .skip{position:absolute;right:10px;top:calc(9vh + 8px);pointer-events:auto;background:#0b0f12aa;color:#f3ecdc;border:1px solid #f3ecdc55;border-radius:7px;padding:4px 10px;font-size:12px}
+body.cut .bar,body.cut #speeds,body.cut #mmap,body.cut .side,body.cut #obj,body.cut #abil,body.cut #panel{display:none!important}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div class="bar"><div id="mecard"></div><div id="clock"></div></div><canvas id="mmap" width="192" height="192"></canvas><div id="abil"></div>
@@ -115,7 +127,7 @@ input{font:16px var(--sans);padding:7px 10px;border-radius:7px;border:1px solid 
 <div id="obj"></div>
 <div id="helm"><div id="wheel"><span><b>◀ port</b><b>stbd ▶</b></span><div id="wheelK"></div></div><div id="thr"><div id="thrK"></div><div id="thrV">stop</div></div></div>
 <div id="mini"><div class="mbox"><div id="miniT"></div><canvas id="miniC" width="260" height="190"></canvas><div id="miniH" class="dim"></div><button id="miniX">Back off</button></div></div>
-<div id="panel"></div><div id="modal"></div><div id="toast"></div>
+<div id="cut"><div class="lb t"></div><div class="lb b"></div><div class="fade"></div><div class="tt"></div><div class="sb"></div><button class="skip">Skip ▸▸</button></div><div id="panel"></div><div id="modal"></div><div id="toast"></div>
 <script>const WORLD=__WORLD__;</script>
 <script>
 __CODE__

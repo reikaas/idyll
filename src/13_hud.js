@@ -103,7 +103,9 @@ const NEWS=()=>[
 function talkHtml(){const T=UI.talk;if(!T)return "";const p=T.p,O=[],add=(t,fn,o)=>O.push(Object.assign({t,fn},o||{}));
   if(T.v==="main"){
     if(!p.known)add("What do you do for a living?",()=>{p.known=true;T.line=`“${jobName(p)==="out of work"?"Nothing, these days. Looking.":"I'm a "+jobName(p)+(p.emp?", for "+HOUSES[p.emp].n:"")+"."}”`;});
-    add("Heard any news?",()=>{T.line=pick(NEWS())();p.likes=(p.likes||0)+(rnd()<.4?1:0)},{tag:"?"});
+    add("Heard any news?",()=>{T.line=rnd()<.5?`“${gossipLine()}”`:pick(NEWS())();p.likes=(p.likes||0)+(rnd()<.4?1:0)},{tag:"?"});
+    if(T.offer){add(`All right, I'll do it. (${T.offer.pay} kr)`,()=>{acceptErrand();T.line="“Good. Off you go, then.”"},{tag:"✓"});add("Not today.",()=>{T.offer=null;T.line="“Suit yourself.”"})}
+    else if(p.kind!=="cop")add("Need a hand with anything?",()=>{T.line=offerErrand(p)},{tag:"!"});
     if(p.kind==="seeker"||p.kind==="home"&&!p.fem)add("Want to work for me?",()=>{UI.talk=null;UI.modal("hire:"+p.id)},{tag:"kr"});
     if(p.emp==="you")add("How's the work?",()=>{T.line=pick(["“Hard, but it pays.”","“Fine, skipper.”","“Could use a raise, now you ask.”"])});
     if(S.me.at.cha>=4&&!p.likes)add("(Charm) Buy them a dram",()=>{if(S.money<.5){T.line="You pat your pockets. Nothing.";return}S.money-=.5;p.likes=(p.likes||0)+2;T.line="“Well! Skål.” They warm to you at once.";},{tag:"✦",sub:"0.5 kr"});
@@ -122,7 +124,7 @@ function mmBase(){const c=document.createElement("canvas");c.width=c.height=MMS*
 function drawMinimap(){const cv=$("#mmap");if(!cv||cv.style.display==="none"||!S.me)return;const g=cv.getContext("2d"),N=cv.width,m=S.me,ab=m.aboard&&boatById(m.aboard),cx=ab?ab.x:m.x,cy=ab?ab.y:m.y;
   const R=ab?1600:450,k=N/(2*R);g.fillStyle="#3e6f80";g.fillRect(0,0,N,N);
   // sample the land raster coarsely
-  const step=Math.max(1,Math.round(N/64));for(let j=0;j<N;j+=step)for(let i=0;i<N;i+=step){const x=cx+(i-N/2)/k,y=cy-(j-N/2)/k;if(!isWater(x,y)){g.fillStyle=isForest&&isForest(x,y)?"#6f8a5c":inTown(x,y)?"#d9c9a6":"#b9b08a";g.fillRect(i,j,step,step)}}
+  const step=Math.max(1,Math.round(N/64));for(let j=0;j<N;j+=step)for(let i=0;i<N;i+=step){const x=cx+(i-N/2)/k,y=cy-(j-N/2)/k;if(!fogSeen(x,y)){g.fillStyle="#d9cdb0";g.fillRect(i,j,step,step)}else if(!isWater(x,y)){g.fillStyle=isForest&&isForest(x,y)?"#6f8a5c":inTown(x,y)?"#d9c9a6":"#b9b08a";g.fillRect(i,j,step,step)}}
   // roads near you
   if(!ab){g.strokeStyle="#f3ecdc";g.lineWidth=1;g.beginPath();for(const n of NODES){if(!n.car)continue;const dx=(n.x-cx)*k+N/2,dy=-(n.y-cy)*k+N/2;if(dx<-20||dx>N+20||dy<-20||dy>N+20)continue;for(const e of n.e){const o=NODES[e.to];if(o.i<n.i)continue;g.moveTo(dx,dy);g.lineTo((o.x-cx)*k+N/2,-(o.y-cy)*k+N/2)}}g.stroke()}
   // boats, constables, the goal
@@ -134,13 +136,14 @@ function drawMinimap(){const cv=$("#mmap");if(!cv||cv.style.display==="none"||!S
   g.fillStyle="#2b2219";g.font="bold 10px Georgia,serif";g.textAlign="center";g.fillText("N",N/2,10)}
 // the active goal, as a point on the map, when there's an obvious one
 UI.goal=()=>{const m=S.me;if(!m)return null;const sj=S.job;if(sj&&!sj.done&&!sj.failed){if(!sj.loaded)return sj.drop;const d=P(sj.dest);return [d.qx??d.x,d.qy??d.y]}if(m.job&&!m.working){const j=JOBS[m.job];const p=P(j.place);if(p)return [p.x,p.y]}
-  if(S.obj===0){const p=P("gjeste");return p?[p.x,p.y]:null}return null};
+  if(S.errands&&S.errands.length)return errGoal(S.errands[0]);if(S.obj===0){const p=P("gjeste");return p?[p.x,p.y]:null}return null};
 
 // ---------- journal ----------
 function journalHtml(){const m=S.me;let h=`<h2>Journal</h2><h4>What you're after</h4>`;
   const o=OBJ[S.obj];h+=o?`<p class="jq"><b>★</b> ${o.t}</p>`:`<p class="dim">You've done all this town asked of you. Now it's yours.</p>`;
   h+=`<h4>Work</h4>`+(m.job?`<p>${esc(JOBS[m.job].n)} · ${fmtH(JOBS[m.job].start)}–${fmtH(JOBS[m.job].end)} at ${esc(placeName(JOBS[m.job].place))} · ${m.shifts} shifts so far</p>`:`<p class="dim">No job. Ask around the harbour or at the potato fields in Lund.</p>`);
   const sj=S.job;if(sj&&!sj.done&&!sj.failed)h+=`<h4>Night work</h4>`+jobText().replace(/<h2>.*?<\/h2>/,"");
+  if(S.errands&&S.errands.length)h+=`<h4>Errands</h4>`+S.errands.map(e=>`<p class="jq"><b>!</b> ${esc(errText(e))} for ${esc(e.fromN)} · ${e.pay} kr · ${Math.max(0,Math.ceil((e.until-S.t)/3600))} h left</p>`).join("");
   if(m.study)h+=`<h4>Studying</h4><p>${esc(m.study.n)}</p>`;
   h+=`<h4>Standing</h4><p>${S.title?TITLES[S.title].n:"Nobody in particular"}${m.noto?` · notoriety ${m.noto}`:""}${m.heat>0?` · <span class="warn">heat ${Math.round(m.heat)}</span>`:""}</p>`;
   h+=`<h4>Recently</h4>`+(S.log.slice(0,8).map(l=>`<p><span class="dim">${clockStr(l.t)}</span> ${esc(l.msg)}</p>`).join("")||`<p class="dim">Nothing yet.</p>`);

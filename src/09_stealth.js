@@ -60,7 +60,7 @@ function wakeCheck(b,mult){const m=S.me,n=residents(b);if(!n)return;if(Math.rand
 function startSearch(b,tools){const m=S.me;m.crime={k:"burgle",b:b.i,t0:S.t,dur:260+Math.random()*200,tools};m.inside=true;m.path=null;sfx("creak");toast("You slip inside and search in the dark…")}
 function crimeStep(gdt){const m=S.me,c=m.crime;if(!c||c.k!=="burgle")return;const b=BLD[c.b];
   if(Math.random()<residents(b)*.0005*(1+(m.noise||0))*gdt*(daylight()>.5?2:1)/(1+lvl("stealth")*.2)){m.crime=null;m.inside=false;m.heat=Math.min(100,m.heat+30);sfx("shout");toast("Floorboards creak upstairs. \"THIEF!\" You bolt.","bad");crimeSeen(25,"flee a house");return}
-  if(S.t-c.t0<c.dur)return;m.crime=null;m.inside=false;S.robbed[b.i]=S.t;addXP("stealth",.9);addXP("int",.2);
+  if(S.t-c.t0<c.dur)return;m.crime=null;m.inside=false;S.robbed[b.i]=S.t;deed("burgle");addXP("stealth",.9);addXP("int",.2);
   const rich=W.people.some(p=>p.home===b.i&&hasT(p,"rich"))||b.area>260,shop=W.people.some(p=>p.shopB===b.i),mult=rich?3:1;
   const cash=+(Math.random()*6*mult+(shop?5:0)).toFixed(2);S.money+=cash;sfx("coins");const got=[];const n=1+Math.floor(Math.random()*(rich?3:2));
   for(let i=0;i<n;i++){const k=pick(rich?["silver","watch","candles","brooch","silver","ledger"]:["trinket","candles","tobacco","silver"]);addLoot(k);got.push(LOOT[k].n)}
@@ -70,7 +70,7 @@ function behind(p){const m=S.me,a=Math.atan2(m.y-p.y,m.x-p.x);return Math.abs(no
 function pickpocket(p){const m=S.me;p=p||nearestMark(3);if(!p){toast("Get right up behind someone.");return}if(S.t-(p.picked||0)<DAY){toast("You've already lightened that one.");return}
   const bh=behind(p),easy=(hasT(p,"drunk")?.08:0)+(bh?.1:0)+(m.sneak?.04:0);
   miniOpen({kind:"lift",title:bh?"Fingers in the coat pocket…":"Face to face is risky…",hint:"Tap in the green, quick, before they walk off.",pins:hasT(p,"rich")?2:1,zone:clamp(.1+lvl("agi")*.015+lvl("stealth")*.02+easy-(hasT(p,"nosy")?.05:0),.06,.4),spd:2.2,limit:2600,
-    onDone:()=>{if(hyp(p.x-m.x,p.y-m.y)>4){toast("They walked off before you could.");return}p.picked=S.t;addXP("agi",.4);addXP("stealth",.7);
+    onDone:()=>{if(hyp(p.x-m.x,p.y-m.y)>4){toast("They walked off before you could.");return}p.picked=S.t;deed("pick");addXP("agi",.4);addXP("stealth",.7);
       const cash=+(Math.random()*2.4*(hasT(p,"rich")?4:1)*(hasT(p,"miser")?1.8:1)+.2).toFixed(2);S.money+=cash;sfx("coins");let item="";if(Math.random()<.3){const k=pick(["watch","tobacco","trinket","brooch"]);addLoot(k);item=` and a ${LOOT[k].n}`}
       toast(`Lifted: ${cash} kr${item}.`,"good");if(!bh&&Math.random()<.3)crimeSeen(8,"lift a purse")},
     onFail:()=>{p.picked=S.t;say(p,hasT(p,"hothead")?"Oi! Thief! I'll break your fingers!":"Thief! THIEF!");sfx("shout");m.heat=Math.min(100,m.heat+15);crimeSeen(15,"try to pick a pocket");return false}})}

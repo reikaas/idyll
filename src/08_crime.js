@@ -43,7 +43,7 @@ function chaseStep(c,gdt){const m=S.me;const d=hyp(c.x-m.x,c.y-m.y);
   if(!c.path||(c.repath-=gdt)<=0){c.repath=60;const a=nearestNode(c.x,c.y,false,TOWNC),b=nearestNode(m.x,m.y,false,TOWNC);c.path=a&&b?streetPath(a.i,b.i,false):null;c.pi=0}
   while(s>0&&c.path){const n=NODES[c.path[c.pi+1]];if(!n){c.path=null;break}const dx=n.x-c.x,dy=n.y-c.y,L=hyp(dx,dy);if(L>.01)c.hd=Math.atan2(dy,dx);if(L<=s){c.x=n.x;c.y=n.y;s-=L;c.pi++}else{c.x+=dx/L*s;c.y+=dy/L*s;s=0}}}
 function endChase(c,msg){c.state="patrol";c.path=null;if(!COPS.some(o=>o.state==="chase")){S.me.chased=false;if(msg)toast(msg,"good")}}
-function arrest(c){const m=S.me;for(const o of COPS)if(o.state==="chase"){o.state="patrol";o.path=null}m.chased=false;
+function arrest(c){const m=S.me;deed("arrest");for(const o of COPS)if(o.state==="chase"){o.state="patrol";o.path=null}m.chased=false;
   const fine=Math.min(Math.max(0,S.money),Math.round(5+m.heat*1.5)),hrs=Math.round(6+m.heat/6);S.money-=fine;const lost=Object.values(m.inv||{}).reduce((a,v)=>a+v,0);m.inv={};
   m.noto+=1;m.heat=0;m.crime=null;m.path=null;m.working=false;S.t+=hrs*3600;const n=NODES[P("police").node];m.x=n.x;m.y=n.y;m.energy=Math.max(10,m.energy-20);S.stats.arrests=(S.stats.arrests||0)+1;
   UI.event={text:()=>`<h2>Arrested</h2><p>A heavy hand on your shoulder. "That'll do."</p><p>${hrs} hours in the cells at the Politikammer. Fined <b>${fine} kr</b>.${lost?` They took the ${lost} stolen things you carried.`:""}</p><p class="dim">Notoriety ${m.noto}. The constables will know your face for a while.</p>`,opts:[["Walk out into the daylight",()=>{}]]};UI.modal("event")}
@@ -59,7 +59,7 @@ const LOOT={watch:{n:"pocket watch",v:7},silver:{n:"silver spoons",v:4},trinket:
 function addLoot(k,n){const m=S.me;m.inv[k]=(m.inv[k]||0)+(n||1)}
 function nearestMark(r){const m=S.me;let best=null,bd=r||4;for(const p of W.people.concat((W.amb||[]).filter(a=>!a.veh))){if(p.state==="in"||p.state==="aboard")continue;const d=hyp(p.x-m.x,p.y-m.y);if(d<bd){bd=d;best=p}}return best}
 function mug(p){const m=S.me;p=p||nearestMark(4);if(!p){toast("Nobody close enough.");return}if(daylight()>.5){toast("In broad daylight? Wait for dark.");return}
-  const w=witnesses(m.x,m.y);const ch=clamp(.3+lvl("str")*.04+lvl("fight")*.07-(hasT(p,"hothead")?.15:0),.05,.9);addXP("fight",.8);addXP("str",.2);p.picked=S.t;
+  const w=witnesses(m.x,m.y);const ch=clamp(.3+lvl("str")*.04+lvl("fight")*.07-(hasT(p,"hothead")?.15:0),.05,.9);addXP("fight",.8);addXP("str",.2);p.picked=S.t;deed("mug");
   if(rnd()<ch){const cash=+(1+rnd()*6*(hasT(p,"rich")?3:1)).toFixed(2);S.money+=cash;if(rnd()<.35)addLoot(pick(["watch","brooch","tobacco"]));say(p,"Take it! Just take it!");toast(`They hand over ${cash} kr.`,"good");m.heat=Math.min(100,m.heat+20);crimeSeen(25,"mug someone")}
   else{m.energy=Math.max(0,m.energy-15);say(p,"Help! Help! Constable!");toast("They fight back and scream for help.","bad");m.heat=Math.min(100,m.heat+30);const c=COPS.filter(c=>c.state==="patrol").sort((a,b)=>hyp(a.x-m.x,a.y-m.y)-hyp(b.x-m.x,b.y-m.y))[0];if(c&&hyp(c.x-m.x,c.y-m.y)<400)startChase(c,"Stop right there!")}}
 function cheatCards(stake){const m=S.me;if(S.money<stake){toast("You can't cover the stake.","bad");return}const h=hourOf(S.t);if(h<17&&h>2){toast("The card tables fill up in the evening.");return}
@@ -78,7 +78,7 @@ function say(p,text){if(!W.bub)W.bub=[];W.bub=W.bub.filter(b=>b.p!==p);W.bub.pus
 function bubblesStep(){if(!W.bub)W.bub=[];const now=performance.now();W.bub=W.bub.filter(b=>now-b.t<4200);if(CAM.z<3||W.bub.length>=3||now-(W.lastBub||0)<1600)return;W.lastBub=now;
   const vis=W.people.filter(p=>p.state!=="in"&&p.state!=="aboard"&&sx(p.x)>20&&sx(p.x)<VW-20&&sy(p.y)>120&&sy(p.y)<VH-200).concat((W.amb||[]).filter(a=>!a.veh&&sx(a.x)>20&&sx(a.x)<VW-20&&sy(a.y)>120&&sy(a.y)<VH-200),COPS.filter(c=>c.state!=="in"&&c.state!=="home"&&sx(c.x)>20&&sx(c.x)<VW-20&&sy(c.y)>120&&sy(c.y)<VH-200));
   if(!vis.length)return;const p=pick(vis);if(!p.traits&&p.id<5000)return;const h=hourOf(S.t),drunk=(h>=22||h<2)&&(hasT(p,"drunk")||rnd()<.3)&&p.kind!=="cop";
-  const pool=drunk?LINES.drunk:(p.traits&&p.traits.find(t=>LINES[t]&&rnd()<.5)?LINES[p.traits.find(t=>LINES[t])]:LINES[p.kind]||LINES.home);say(p,pick(pool))}
+  if(p.kind!=="cop"&&rnd()<.18){say(p,gossipLine());return}const pool=drunk?LINES.drunk:(p.traits&&p.traits.find(t=>LINES[t]&&rnd()<.5)?LINES[p.traits.find(t=>LINES[t])]:LINES[p.kind]||LINES.home);say(p,pick(pool))}
 function drawCops(){if(CAM.z<.9)return;const k=CAM.z*EXP,dark=1-daylight();for(const c of COPS){if(c.state==="in")continue;const x=sx(c.x),y=sy(c.y);if(x<-30||x>VW+30||y<-30||y>VH+30)continue;
   if(CAM.z<2.6){ctx.fillStyle="#1f2a44";ctx.beginPath();ctx.arc(x,y,Math.max(2.2,CAM.z*.8),0,6.28);ctx.fill();ctx.strokeStyle=c.state==="chase"?"#ff6a5a":"#e8d9a0";ctx.lineWidth=1;ctx.stroke();continue}
   if(dark>.3){const g=ctx.createRadialGradient(x,y,0,x,y,copVision()*CAM.z);g.addColorStop(0,`rgba(255,210,120,${.16*dark})`);g.addColorStop(1,"rgba(255,210,120,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,copVision()*CAM.z,0,6.28);ctx.fill()}

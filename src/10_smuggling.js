@@ -36,7 +36,7 @@ function cutterChase(c,gdt){const b=boatById(c.target);if(!b||b.state==="away"||
   if((c.repath-=gdt)<=0){c.repath=40;const [tx,ty]=c.last||[b.x,b.y];const p=seaPath(c.x,c.y,tx,ty,5);if(p)c.path=p}
   if(d<32)caughtAtSea(c,b)}
 function cutterGiveUp(c,msg){c.state="patrol";c.path=null;c.det=0;c.target=null;if(msg)toast(msg,"good")}
-function caughtAtSea(c,b){cutterGiveUp(c,"");for(const o of W.cutters)o.cool=S.t+2400,o.det=0,o.state=o.state==="chase"?"patrol":o.state;b.v=0;const q=b.cargo.contra||0;S.speed=Math.min(S.speed,1);
+function caughtAtSea(c,b){deed("caught");cutterGiveUp(c,"");for(const o of W.cutters)o.cool=S.t+2400,o.det=0,o.state=o.state==="chase"?"patrol":o.state;b.v=0;const q=b.cargo.contra||0;S.speed=Math.min(S.speed,1);
   UI.event={text:()=>`<h2>"Heave to, in the King's name!"</h2><p>The cutter ${c.name} comes alongside, searchlight full in your face. Customs officers with lanterns and carbines jump onto your deck.</p>${q?`<p>${q} crates of Danish aquavit sit in plain sight.</p>`:`<p>They search the hold and find nothing. Grumbling, they let you go.</p>`}`,
     opts:q?[["Submit: they'll fine you and take the crates",()=>{const f=Math.round(40+q*4);pay("you",f,"fine");delete b.cargo.contra;S.me.noto+=1;note(`Fined ${f} kr and the crates confiscated.`,"bad");if(S.job)S.job.failed=true}],
       ["Offer the officer a 'tip' (30 kr)",()=>{if(S.money<30){note("You don't have the money. They fine you double.","bad");pay("you",80+q*4,"fine");delete b.cargo.contra;S.me.noto+=1;return}S.money-=30;if(rnd()<.35+lvl("cha")*.06){note("He pockets the coins, looks at the stars and climbs back aboard. \"Fine night for fishing.\"","good")}else{pay("you",60+q*5,"fine");delete b.cargo.contra;S.me.noto+=2;note("Bribing a King's officer! They take the crates, your money and your name.","bad")}}],
@@ -62,7 +62,7 @@ function loadContra(b){const j=S.job;if(!j)return;const room=BOATS[b.type].cap-c
   if(S.t-j.start>-3600)setTimeout(()=>{W.npcShips=W.npcShips.filter(s=>s.type!=="schooner")},4000)}
 function deliverContra(b){const j=S.job;if(!j||!b.cargo.contra)return;if(b.at!==j.dest){toast(`This isn't the place. Land them at ${P(j.dest).n}.`);return}
   const q=b.cargo.contra;delete b.cargo.contra;const pay=Math.round(j.pay*Math.min(1,q/j.qty));S.money+=pay;sfx("coins");j.done=true;S.ev.runs=(S.ev.runs||0)+1;if(j.from==="lodge")S.ev.lodgeRep=(S.ev.lodgeRep||0)+1;S.me.noto+=rnd()<.3?1:0;
-  note(`Delivered ${q} crates. ${pay} kr in your hand, and a nod in the dark.${S.ev.runs===3?" The lodge is starting to trust you.":""}`,"good");S.job=null}
+  deed("run");note(`Delivered ${q} crates. ${pay} kr in your hand, and a nod in the dark.${S.ev.runs===3?" The lodge is starting to trust you.":""}`,"good");S.job=null}
 function smuggleButtons(b){if(!b||b.owner!=="you")return "";let h="";const j=S.job;
   if(nightNow()||b.lightsOff)h+=btn(b.lightsOff?"🌑 Lights out":"💡 Lights on",()=>{b.lightsOff=!b.lightsOff;toast(b.lightsOff?"Lanterns doused. Harder to see, for you too.":"Running lights lit.")},b.lightsOff?"on":"");
   if(j&&!j.loaded&&schoonerNear(b)&&Math.abs(b.v)<1.2)h+=btn("📦 Take on the crates",()=>loadContra(b),"pri");
