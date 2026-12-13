@@ -39,7 +39,7 @@ const BACKGROUNDS=[
 const SKINS=["#f3d9bf","#e9c9a6","#d8ad84","#b9875e","#8a5a3a"],HAIRS=["#2a1d14","#5a3a1e","#7a4a24","#b0703a","#d8b56a","#9a958c"],COATS=["#7a3a22","#3f5f78","#4f6a3a","#2f3a4a","#6a5a3a","#7a6a8a","#9c3424"];
 const HATS=[["none","Bare head"],["cap","Cap"],["sou","Sou'wester"],["scarf","Scarf"],["bonnet","Bonnet"],["top","Top hat"]],STYLES={m:[["short","Short"],["curly","Curly"],["long","Long"],["bald","Bald"]],f:[["long","Long"],["bun","Bun"],["curly","Curly"],["short","Cropped"]]};
 const CCR={};
-function ccOpen(slot){Object.assign(CCR,{slot,fem:false,name:"",bg:0,pts:{agi:0,str:0,int:0,con:0,cha:0},look:{skin:SKINS[1],hair:HAIRS[1],hs:"short",beard:false,hat:"cap",hc:"#3a2a1a",b:COATS[0],eye:0}});ccRandomName();$("#title .tm").innerHTML="";$("#title").classList.add("cc");ccRender()}
+function ccOpen(slot){Object.assign(CCR,{slot,fem:false,name:"",bg:0,hk:"family",hc:HCOLS[0],hn:null,pts:{agi:0,str:0,int:0,con:0,cha:0},look:{skin:SKINS[1],hair:HAIRS[1],hs:"short",beard:false,hat:"cap",hc:"#3a2a1a",b:COATS[0],eye:0}});ccRandomName();$("#title .tm").innerHTML="";$("#title").classList.add("cc");ccRender()}
 function ccRandomName(){CCR.name=`${pick(FIRST.slice(CCR.fem?20:0,CCR.fem?40:20))} ${pick(LASTN)}`}
 const CC_FREE=3,ATN={agi:"Agility",str:"Strength",int:"Intelligence",con:"Constitution",cha:"Charisma"};
 function ccAttrs(){const bg=BACKGROUNDS[CCR.bg],a={};for(const k in ATN)a[k]=2+(bg.at[k]||0)+CCR.pts[k];return a}
@@ -54,11 +54,15 @@ function ccRender(){TACT.clear();const el=$("#title .tm"),bg=BACKGROUNDS[CCR.bg]
   <h4>Looks</h4><div class="lk"><span>Skin</span>${sw(SKINS,L.skin,c=>L.skin=c)}<span>Hair</span>${sw(HAIRS,L.hair,c=>L.hair=c)}<span>Style</span>${ch(STYLES[CCR.fem?"f":"m"],L.hs,v=>L.hs=v)}
     ${CCR.fem?"":`<span>Beard</span>${ch([[false,"Clean-shaven"],[true,"Beard"]],L.beard,v=>L.beard=v)}`}<span>Hat</span>${ch(HATS,L.hat,v=>L.hat=v)}<span>Coat</span>${sw(COATS,L.b,c=>L.b=c)}<span>Eyes</span>${ch([[0,"Blue"],[1,"Brown"],[2,"Green"],[3,"Dark"]],L.eye,v=>L.eye=v)}</div>
   <h4>Where you're from</h4><div class="bgs">${BACKGROUNDS.map((b,i)=>`<button class="bgc ${i===CCR.bg?"on":""}" data-t="${A(()=>{CCR.bg=i})}"><b>${b.n}</b><span>${b.d}</span><small>${[...Object.entries(b.at).map(([k,v])=>`+${v} ${ATN[k]}`),...Object.entries(b.sk).map(([k,v])=>`${SKILL[k]||k} ${v}`),b.money+" kr"].join(" · ")}</small></button>`).join("")}</div>
+  <h4>Your house</h4><p class="dim">As in The Guild, you don't play alone for long: you found a house and grow it.</p>
+  <div class="nm"><input id="ccHouse" value="${esc(CCR.hn??CCR.name.split(" ").slice(-1)[0])}" maxlength="24" placeholder="House name"></div>
+  <div class="chs" style="margin-top:6px">${Object.entries(HOUSEKINDS).map(([k,K])=>`<button class="${CCR.hk===k?"on":""}" data-t="${A(()=>CCR.hk=k)}">${K.n}</button>`).join("")}</div><p class="dim">${HOUSEKINDS[CCR.hk].d}</p>
+  <div class="lk"><span>Colours</span>${sw(HCOLS,CCR.hc,c=>CCR.hc=c)}</div>
   <h4>Make of yourself <span class="pts">${left} point${left===1?"":"s"} left</span></h4><div class="ats">${Object.keys(ATN).map(k=>`<div class="at"><span>${ATN[k]}</span><button data-t="${A(()=>{if(CCR.pts[k]>0)CCR.pts[k]--})}" ${CCR.pts[k]>0?"":"disabled"}>−</button><b>${a[k]}</b><button data-t="${A(()=>{if(left>0&&a[k]<6)CCR.pts[k]++})}" ${left>0&&a[k]<6?"":"disabled"}>+</button></div>`).join("")}</div>
   <p class="dim">Agility: running, climbing, light fingers. Strength: hard work and fights. Intelligence: books and locks. Constitution: long shifts and cold water. Charisma: reading people, talking your way in and out.</p>
   <div class="ccb">${`<button class="tb back" data-t="${tact(()=>{$("#title").classList.remove("cc");titleRender("main")})}">Back</button>`}<button class="tb pri" data-t="${tact(ccBegin)}">Begin${left>0?` <small>(${left} point${left>1?"s":""} unspent)</small>`:""}</button></div></div>`;
-  el.innerHTML=h;const inp=$("#ccName");inp.oninput=()=>CCR.name=inp.value;inp.onkeydown=e=>e.stopPropagation()}
+  el.innerHTML=h;const inp=$("#ccName");inp.oninput=()=>CCR.name=inp.value;inp.onkeydown=e=>e.stopPropagation();const hi=$("#ccHouse");hi.oninput=()=>CCR.hn=hi.value;hi.onkeydown=e=>e.stopPropagation()}
 function ccBegin(){const name=(CCR.name||"").trim()||`${pick(FIRST.slice(CCR.fem?20:0,CCR.fem?40:20))} ${pick(LASTN)}`,bg=BACKGROUNDS[CCR.bg];audioInit();
   SAVEKEY=CCR.slot;S.me=newMe(name.includes(" ")?name:name+" "+pick(LASTN),CCR.fem);S.ev={};const m=S.me;
-  m.at=ccAttrs();for(const k in m.sk)m.sk[k]=0;Object.assign(m.sk,bg.sk);m.look=Object.assign({},CCR.look);m.bg=bg.id;S.money=bg.money;PORTRAITS_.delete("me");
+  m.at=ccAttrs();for(const k in m.sk)m.sk[k]=0;Object.assign(m.sk,bg.sk);m.look=Object.assign({},CCR.look);m.bg=bg.id;S.money=bg.money;S.dyn=null;foundHouse(CCR.hn??m.name.split(" ").slice(-1)[0],CCR.hk,CCR.hc);PORTRAITS_.delete("me");
   $("#title").classList.remove("cc");titleClose();S.sel={k:"me"};CAM.x=m.x;CAM.y=m.y;CAM.z=16;S.follow=true;S.started=true;S.speed=1;S.seen=null;FOG=null;saveGame(true);UI.refresh(true);introScene()}

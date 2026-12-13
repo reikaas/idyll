@@ -46,6 +46,7 @@ window.addEventListener("keydown",e=>{audioInit();if(e.target.tagName==="INPUT")
   if(k==="-"||k==="="||k==="+"){const L=[0,1,3,8,20],i=L.indexOf(S.speed);S.speed=L[clamp(i+(k==="-"?-1:1),0,4)];if(S.speed)S.lastSpeed=S.speed;UI.top();return}
   if(k==="m"){document.body.classList.toggle("nomap");try{localStorage.setItem("idyll-nomap",document.body.classList.contains("nomap")?"1":"")}catch(e){}return}
   if(k==="j"){UI.open==="journal"?UI.close():UI.modal("journal");return}
+  if(k==="h"&&!(S.sel&&S.sel.k==="boat")&&!(S.me&&S.me.aboard)){UI.open==="house"?UI.close():UI.modal("house");return}
   if(k==="escape"){if(UI.open)UI.close();else{S.sel=null;stopHelm();UI.refresh(true)}return}
   if(k==="l"){UI.open==="ledger"?UI.close():UI.modal("ledger");return}if(k==="?"||k==="f1"){e.preventDefault();UI.modal("help");return}
   const b=S.sel&&S.sel.k==="boat"&&boatById(S.sel.id);
@@ -89,7 +90,7 @@ function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;if(d.ca
 /* ================= START ================= */
 let last=0;
 function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on)titleDrift(dt);if(S&&S.wx)skyStep(dt);if(CUT.on)cutStep(dt);
-  if(S.started){if(!CUT.on)keysStep(dt);moveStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);musicTick();if(ts-(W.lifeT||0)>500){W.lifeT=ts;errandsStep();fogStep();voiceStep()}
+  if(S.started){if(!CUT.on)keysStep(dt);moveStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);musicTick();if(ts-(W.lifeT||0)>500){W.lifeT=ts;errandsStep();fogStep();voiceStep()}if(S.speed)famStep(dt*60*S.speed)
     if(!S.sel&&S.me&&!S.me.aboard&&S.follow!==false){}
     if(S.follow&&!CUT.on){const s=S.sel||{k:"me"};const o=s.k==="me"?(S.me.aboard?boatById(S.me.aboard):S.me):s.k==="boat"?(boatById(s.id)||W.npcShips.find(b=>b.id===s.id)):s.k==="person"?W.people[s.id]:s.k==="veh"?W.veh.find(v=>v.id===s.id):null;if(o&&o.state!=="away"){CAM.x+=(o.x-CAM.x)*Math.min(1,dt*4);CAM.y+=(o.y-CAM.y)*Math.min(1,dt*4)}}
     // smart zoom: close on you on foot, pulling back with the size and speed of your boat; your own zooming wins for a while
@@ -110,7 +111,7 @@ function boot(){resize();addEventListener("resize",resize);
   document.querySelectorAll("#speeds button").forEach(b=>b.onclick=()=>{S.speed=+b.dataset.s;if(S.speed)S.lastSpeed=S.speed;UI.top()});
   $("#bLedger").onclick=()=>UI.open==="ledger"?UI.close():UI.modal("ledger");
   $("#bFleet").onclick=()=>{const mine=S.boats.filter(o=>o.owner==="you"&&o.state!=="away");if(!mine.length){toast("You don't own a boat yet.");return}const cur=S.sel&&S.sel.k==="boat"?mine.findIndex(o=>o.id===S.sel.id):-1;const n=mine[(cur+1)%mine.length];stopHelm();S.sel={k:"boat",id:n.id};CAM.x=n.x;CAM.y=n.y;if(CAM.z<1.2)CAM.z=1.8;UI.refresh(true)};
-  $("#bHelp").onclick=()=>UI.modal("help");$("#bSnd").innerHTML=SND_ICON(AU.muted);$("#bSnd").onclick=()=>{audioInit();toggleMute()};document.addEventListener("pointerdown",audioInit,{passive:true});$("#bMap").onclick=()=>{document.body.classList.toggle("nomap");try{localStorage.setItem("idyll-nomap",document.body.classList.contains("nomap")?"1":"")}catch(e){}};try{if(localStorage.getItem("idyll-nomap"))document.body.classList.add("nomap")}catch(e){}
+  $("#bHelp").onclick=()=>UI.modal("help");$("#bSnd").innerHTML=SND_ICON(AU.muted);$("#bSnd").onclick=()=>{audioInit();toggleMute()};document.addEventListener("pointerdown",audioInit,{passive:true});$("#bHouse").onclick=()=>UI.open==="house"?UI.close():UI.modal("house");$("#bMap").onclick=()=>{document.body.classList.toggle("nomap");try{localStorage.setItem("idyll-nomap",document.body.classList.contains("nomap")?"1":"")}catch(e){}};try{if(localStorage.getItem("idyll-nomap"))document.body.classList.add("nomap")}catch(e){}
   $("#abil").onclick=e=>{const b=e.target.closest("button[data-ab]");if(b)useAbility(+b.dataset.ab)};const _meClick=()=>{if(!S.me)return;S.sel={k:"me"};S.follow=true;if(CAM.z<10)CAM.z=16;CAM.man=0;UI.refresh(true)};
   $("#mini").addEventListener("pointerdown",e=>{e.preventDefault();if(e.target.id==="miniX"){miniClose(false,"You back away.");return}miniTap()});
   $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")UI.close()});

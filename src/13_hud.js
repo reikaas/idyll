@@ -52,7 +52,7 @@ function meLook(){const m=S.me;return m.look||m._look||(m._look=m.fem?{b:"#3f6f8
 function meCard(){const el=$("#mecard"),m=S.me;if(!m){el.style.display="none";return}el.style.display="";
   if(!el.dataset.on){el.dataset.on=1;el.onclick=()=>{S.sel={k:"me"};S.follow=true;if(CAM.z<10)CAM.z=16;CAM.man=0;UI.refresh(true)}}
   const ab=m.aboard&&boatById(m.aboard),heat=Math.round(m.heat||0);
-  el.innerHTML=`${porImg(m,meLook())}<div class="mc"><b class="nm">${esc(m.name.split(" ")[0])}</b><b class="mn ${S.money<0?"neg":""}">${S.money<100?S.money.toFixed(2).replace(/\.00$/,"")+" kr":kr(S.money)}</b>
+  el.innerHTML=`${porImg(m,meLook())}<div class="mc"><b class="nm">${esc(m.name.split(" ")[0])}</b>${S.dyn?`<span class="hs" style="color:${S.dyn.col}">⚑ ${esc(S.dyn.name)}</span>`:""}<b class="mn ${S.money<0?"neg":""}">${S.money<100?S.money.toFixed(2).replace(/\.00$/,"")+" kr":kr(S.money)}</b>
     <div class="vb en" title="Energy"><span style="width:${clamp(m.energy,0,100)}%"></span></div><div class="vb st ${m.winded?"wd":""}" title="Breath (Running ${m.sk.run||0})"><span style="width:${clamp((m.stam??staminaMax())/staminaMax()*100,0,100)}%"></span></div>${heat>0?`<div class="vb ht" title="Heat"><span style="width:${clamp(heat,0,100)}%"></span></div>`:""}
     <span class="sub">${m.chased?"<b class=wr>chased!</b>":ab?"aboard "+esc(ab.name):m.working?"at work":m.sleeping?"asleep":m.sneak?"sneaking":m.job?JOBS[m.job].n.toLowerCase():"out of work"}</span></div>`}
 
@@ -110,6 +110,9 @@ function talkHtml(){const T=UI.talk;if(!T)return "";const p=T.p,O=[],add=(t,fn,o
     add("Heard any news?",()=>{T.line=rnd()<.5?`“${gossipLine()}”`:pick(NEWS())();p.likes=(p.likes||0)+(rnd()<.4?1:0)},{tag:"?"});
     if(T.offer){add(`All right, I'll do it. (${T.offer.pay} kr)`,()=>{acceptErrand();T.line="“Good. Off you go, then.”"},{tag:"✓"});add("Not today.",()=>{T.offer=null;T.line="“Suit yourself.”"})}
     else if(p.kind!=="cop")add("Need a hand with anything?",()=>{T.line=offerErrand(p)},{tag:"!"});
+    if(S.dyn&&p.kind!=="cop"&&!p.fam){const K=HOUSEKINDS[S.dyn.kind];add(`${K.join}? (2 kr)`,()=>{T.line=tryRecruit(p)},{tag:"⚑",sub:`about ${Math.round(joinChance(p)*100)}% they say yes`});
+      if(!S.dyn.spouse&&p.fem!==S.me.fem&&p.kind!=="home"){add(p.court>=3&&(p.likes||0)>=3?"Will you marry me? (10 kr)":"(Court) Walk with me a while",()=>{T.line=p.court>=3&&(p.likes||0)>=3?propose(p):courtLine(p)},{tag:"♥",sub:p.court?`courted ${p.court} of 3 days`:null})}}
+    if(p.fam&&famById(p.fam))add("How are you getting on?",()=>{const f=famById(p.fam);T.line=f.loyalty>70?"“Never better. Proud to be one of us.”":f.loyalty>35?"“Well enough. Could use a little more on the table.”":"“Honestly? I've been thinking about leaving.”"});
     if(p.kind==="seeker"||p.kind==="home"&&!p.fem)add("Want to work for me?",()=>{UI.talk=null;UI.modal("hire:"+p.id)},{tag:"kr"});
     if(p.emp==="you")add("How's the work?",()=>{T.line=pick(["“Hard, but it pays.”","“Fine, skipper.”","“Could use a raise, now you ask.”"])});
     if(S.me.at.cha>=4&&!p.likes)add("(Charm) Buy them a dram",()=>{if(S.money<.5){T.line="You pat your pockets. Nothing.";return}S.money-=.5;p.likes=(p.likes||0)+2;T.line="“Well! Skål.” They warm to you at once.";},{tag:"✦",sub:"0.5 kr"});

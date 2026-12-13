@@ -43,7 +43,7 @@ function chaseStep(c,gdt){const m=S.me;const d=hyp(c.x-m.x,c.y-m.y);
   if(!c.path||(c.repath-=gdt)<=0){c.repath=60;const a=nearestNode(c.x,c.y,false,TOWNC),b=nearestNode(m.x,m.y,false,TOWNC);c.path=a&&b?streetPath(a.i,b.i,false):null;c.pi=0}
   while(s>0&&c.path){const n=NODES[c.path[c.pi+1]];if(!n){c.path=null;break}const dx=n.x-c.x,dy=n.y-c.y,L=hyp(dx,dy);if(L>.01)c.hd=Math.atan2(dy,dx);if(L<=s){c.x=n.x;c.y=n.y;s-=L;c.pi++}else{c.x+=dx/L*s;c.y+=dy/L*s;s=0}}}
 function endChase(c,msg){c.state="patrol";c.path=null;if(!COPS.some(o=>o.state==="chase")){S.me.chased=false;if(msg)toast(msg,"good")}}
-function arrest(c){const m=S.me;deed("arrest");for(const o of COPS)if(o.state==="chase"){o.state="patrol";o.path=null}m.chased=false;
+function arrest(c){const m=S.me;if(famRescue()){for(const o of COPS)if(o.state==="chase"){o.state="patrol";o.path=null}m.chased=false;m.heat=Math.max(0,m.heat-10);return}deed("arrest");for(const o of COPS)if(o.state==="chase"){o.state="patrol";o.path=null}m.chased=false;
   const fine=Math.min(Math.max(0,S.money),Math.round(5+m.heat*1.5)),hrs=Math.round(6+m.heat/6);S.money-=fine;const lost=Object.values(m.inv||{}).reduce((a,v)=>a+v,0);m.inv={};
   m.noto+=1;m.heat=0;m.crime=null;m.path=null;m.working=false;S.t+=hrs*3600;const n=NODES[P("police").node];m.x=n.x;m.y=n.y;m.energy=Math.max(10,m.energy-20);S.stats.arrests=(S.stats.arrests||0)+1;
   UI.event={text:()=>`<h2>Arrested</h2><p>A heavy hand on your shoulder. "That'll do."</p><p>${hrs} hours in the cells at the Politikammer. Fined <b>${fine} kr</b>.${lost?` They took the ${lost} stolen things you carried.`:""}</p><p class="dim">Notoriety ${m.noto}. The constables will know your face for a while.</p>`,opts:[["Walk out into the daylight",()=>{}]]};UI.modal("event")}

@@ -85,7 +85,7 @@ input{font:16px var(--sans);padding:7px 10px;border-radius:7px;border:1px solid 
 #mecard .mc{flex:1;min-width:0;line-height:1.1}#mecard .nm{font-size:13px;display:inline}#mecard .mn{float:right;font-size:13px;font-variant-numeric:tabular-nums}#mecard .mn.neg{color:var(--red)}
 .vb{height:5px;border-radius:3px;background:#0000001c;margin-top:4px;overflow:hidden}.vb span{display:block;height:100%;border-radius:3px}
 .vb.en span{background:linear-gradient(90deg,#c7843c,#e2b55a)}.vb.st{height:4px;margin-top:3px}.vb.st span{background:linear-gradient(90deg,#3f6f8f,#7fb3cf)}.vb.st.wd span{background:#b0441c}.vb.ht span{background:linear-gradient(90deg,#9c3424,#e2715c)}
-#mecard .sub{display:block;font-size:10.5px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wr{color:var(--red)}
+#mecard .hs{display:block;font-size:10px;font-weight:700;margin-top:1px}#mecard .sub{display:block;font-size:10.5px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wr{color:var(--red)}
 #clock{text-align:right}
 #speeds{top:calc(52px + env(safe-area-inset-top))}
 #mmap{position:fixed;right:8px;top:calc(86px + env(safe-area-inset-top));width:96px;height:96px;border-radius:50%;border:2.5px solid var(--paper);box-shadow:var(--sh),inset 0 0 0 1px #0004;z-index:3;background:#3e6f80}
@@ -149,11 +149,17 @@ body.cut .bar,body.cut #speeds,body.cut #mmap,body.cut .side,body.cut #obj,body.
 body.title #modal{z-index:50}
 body.title .bar,body.title #speeds,body.title #mmap,body.title .side,body.title #obj,body.title #abil,body.title #panel,body.title #helm{display:none!important}
 
+
+.hh{display:flex;gap:10px;align-items:center;margin-bottom:6px}.hh h2{margin:0}
+.fam{display:flex;flex-direction:column;gap:6px;margin:8px 0}.fm{display:flex;gap:9px;align-items:center;background:#fffaf0;border:1px solid var(--line);border-radius:9px;padding:6px 8px}.fm>div{flex:1;min-width:0}
+.fm b{display:block;font-size:14px}.fm span{font-size:11.5px;color:var(--dim)}.fm .as{display:block;color:var(--navy);font-style:italic}.fm.me{border-color:var(--navy)}
+.por.kid{display:grid;place-items:center;background:#e9dfc8;font-size:20px;color:var(--dim)}.vb.lo{height:4px;margin:3px 0}.vb.lo span{background:linear-gradient(90deg,#4b6b3a,#8fbf6a)}
+.opt.cur{border-color:var(--navy);background:#fff}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div class="bar"><div id="mecard"></div><div id="clock"></div></div><canvas id="mmap" width="192" height="192"></canvas><div id="abil"></div>
 <div id="speeds"><button data-s="0">II</button><button data-s="1">1×</button><button data-s="3">3×</button><button data-s="8">8×</button><button data-s="20">20×</button></div>
-<div class="side"><button id="bMap" title="Minimap (M)"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg></button><button id="bLedger" title="Ledger (L)"><svg class="i" viewBox="0 0 24 24"><path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5M9 8.5h5M9 11.5h4"/></svg></button><button id="bFleet" title="Your boats (Tab)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 7v13M8.5 10.5h7M5 14c0 3.5 3 6 7 6s7-2.5 7-6"/></svg></button><button id="bHelp" title="Help (?)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.3 2.4c-.6.3-.9.8-.9 1.5v.5"/><circle cx="12" cy="16.8" r=".4" fill="currentColor"/></svg></button><button id="bSnd" title="Sound"></button></div>
+<div class="side"><button id="bMap" title="Minimap (M)"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg></button><button id="bHouse" title="Your house (H)"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h14v8c0 5-4 7.5-7 9-3-1.5-7-4-7-9z"/><path d="M9 10h6M12 7v7"/></svg></button><button id="bLedger" title="Ledger (L)"><svg class="i" viewBox="0 0 24 24"><path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5M9 8.5h5M9 11.5h4"/></svg></button><button id="bFleet" title="Your boats (Tab)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 7v13M8.5 10.5h7M5 14c0 3.5 3 6 7 6s7-2.5 7-6"/></svg></button><button id="bHelp" title="Help (?)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.3 2.4c-.6.3-.9.8-.9 1.5v.5"/><circle cx="12" cy="16.8" r=".4" fill="currentColor"/></svg></button><button id="bSnd" title="Sound"></button></div>
 <div id="obj"></div>
 <div id="helm"><div id="wheel"><span><b>◀ port</b><b>stbd ▶</b></span><div id="wheelK"></div></div><div id="thr"><div id="thrK"></div><div id="thrV">stop</div></div></div>
 <div id="mini"><div class="mbox"><div id="miniT"></div><canvas id="miniC" width="260" height="190"></canvas><div id="miniH" class="dim"></div><button id="miniX">Back off</button></div></div>

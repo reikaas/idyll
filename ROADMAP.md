@@ -42,6 +42,15 @@ Also fixed in step 1: sea pathfinding had a rounding bug that made searches run 
 - [x] Your character's own thoughts at first moments (night, fog, Domkirken, cutters, heat…)
 - [ ] Later: lantern lighting with shadows from houses; lifting roofs to see inside; inventory with gear slots; painted portraits for main characters
 
+## Your house (The Guild's dynasty) ✅ first pass
+- [x] Found a house at character creation (or later from the House sheet): name, colours and kind: Family, Gang, Trading house, Militia
+- [x] Grow it: talk people into joining, court someone over several days and marry at Domkirken, send for cousins from the country; children born to the married head grow up (a year every five days) and join at sixteen
+- [x] Orders for every grown member: stay home, walk with you as a bodyguard, take a town job (wages to the purse), run your business, and for gangs work the crowds or raid lobster pots
+- [x] Daily house accounts: wages and takings in, keep out; loyalty grows with time and falls when money runs short; the disloyal leave; members can be caught and jailed
+- [x] Bodyguards can tackle a constable so you get away; militia cools your heat
+- [ ] Play as another member (switch character), succession when the head is jailed or dies
+- [ ] A family home to buy and live in; titles and offices for the house; rival houses (the Gravane Gang, the Brass Compass) competing with you
+
 ## Fighting (rethought)
 - [x] Guns and the skirmish test mode dropped. Fighting will be close-quarters brawls and assassination attempts inside the main game.
 - [x] Click / tap to move: routes planned along streets with corners cut, drawn as a lit trail with travel time; double-tap to hurry; mouse hover previews the route

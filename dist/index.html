@@ -85,7 +85,7 @@ input{font:16px var(--sans);padding:7px 10px;border-radius:7px;border:1px solid 
 #mecard .mc{flex:1;min-width:0;line-height:1.1}#mecard .nm{font-size:13px;display:inline}#mecard .mn{float:right;font-size:13px;font-variant-numeric:tabular-nums}#mecard .mn.neg{color:var(--red)}
 .vb{height:5px;border-radius:3px;background:#0000001c;margin-top:4px;overflow:hidden}.vb span{display:block;height:100%;border-radius:3px}
 .vb.en span{background:linear-gradient(90deg,#c7843c,#e2b55a)}.vb.st{height:4px;margin-top:3px}.vb.st span{background:linear-gradient(90deg,#3f6f8f,#7fb3cf)}.vb.st.wd span{background:#b0441c}.vb.ht span{background:linear-gradient(90deg,#9c3424,#e2715c)}
-#mecard .sub{display:block;font-size:10.5px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wr{color:var(--red)}
+#mecard .hs{display:block;font-size:10px;font-weight:700;margin-top:1px}#mecard .sub{display:block;font-size:10.5px;color:var(--dim);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wr{color:var(--red)}
 #clock{text-align:right}
 #speeds{top:calc(52px + env(safe-area-inset-top))}
 #mmap{position:fixed;right:8px;top:calc(86px + env(safe-area-inset-top));width:96px;height:96px;border-radius:50%;border:2.5px solid var(--paper);box-shadow:var(--sh),inset 0 0 0 1px #0004;z-index:3;background:#3e6f80}
@@ -149,11 +149,17 @@ body.cut .bar,body.cut #speeds,body.cut #mmap,body.cut .side,body.cut #obj,body.
 body.title #modal{z-index:50}
 body.title .bar,body.title #speeds,body.title #mmap,body.title .side,body.title #obj,body.title #abil,body.title #panel,body.title #helm{display:none!important}
 
+
+.hh{display:flex;gap:10px;align-items:center;margin-bottom:6px}.hh h2{margin:0}
+.fam{display:flex;flex-direction:column;gap:6px;margin:8px 0}.fm{display:flex;gap:9px;align-items:center;background:#fffaf0;border:1px solid var(--line);border-radius:9px;padding:6px 8px}.fm>div{flex:1;min-width:0}
+.fm b{display:block;font-size:14px}.fm span{font-size:11.5px;color:var(--dim)}.fm .as{display:block;color:var(--navy);font-style:italic}.fm.me{border-color:var(--navy)}
+.por.kid{display:grid;place-items:center;background:#e9dfc8;font-size:20px;color:var(--dim)}.vb.lo{height:4px;margin:3px 0}.vb.lo span{background:linear-gradient(90deg,#4b6b3a,#8fbf6a)}
+.opt.cur{border-color:var(--navy);background:#fff}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div class="bar"><div id="mecard"></div><div id="clock"></div></div><canvas id="mmap" width="192" height="192"></canvas><div id="abil"></div>
 <div id="speeds"><button data-s="0">II</button><button data-s="1">1×</button><button data-s="3">3×</button><button data-s="8">8×</button><button data-s="20">20×</button></div>
-<div class="side"><button id="bMap" title="Minimap (M)"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg></button><button id="bLedger" title="Ledger (L)"><svg class="i" viewBox="0 0 24 24"><path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5M9 8.5h5M9 11.5h4"/></svg></button><button id="bFleet" title="Your boats (Tab)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 7v13M8.5 10.5h7M5 14c0 3.5 3 6 7 6s7-2.5 7-6"/></svg></button><button id="bHelp" title="Help (?)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.3 2.4c-.6.3-.9.8-.9 1.5v.5"/><circle cx="12" cy="16.8" r=".4" fill="currentColor"/></svg></button><button id="bSnd" title="Sound"></button></div>
+<div class="side"><button id="bMap" title="Minimap (M)"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/></svg></button><button id="bHouse" title="Your house (H)"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h14v8c0 5-4 7.5-7 9-3-1.5-7-4-7-9z"/><path d="M9 10h6M12 7v7"/></svg></button><button id="bLedger" title="Ledger (L)"><svg class="i" viewBox="0 0 24 24"><path d="M5 4.5h10.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h10.5M9 8.5h5M9 11.5h4"/></svg></button><button id="bFleet" title="Your boats (Tab)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><path d="M12 7v13M8.5 10.5h7M5 14c0 3.5 3 6 7 6s7-2.5 7-6"/></svg></button><button id="bHelp" title="Help (?)"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.3 2.4c-.6.3-.9.8-.9 1.5v.5"/><circle cx="12" cy="16.8" r=".4" fill="currentColor"/></svg></button><button id="bSnd" title="Sound"></button></div>
 <div id="obj"></div>
 <div id="helm"><div id="wheel"><span><b>◀ port</b><b>stbd ▶</b></span><div id="wheelK"></div></div><div id="thr"><div id="thrK"></div><div id="thrV">stop</div></div></div>
 <div id="mini"><div class="mbox"><div id="miniT"></div><canvas id="miniC" width="260" height="190"></canvas><div id="miniH" class="dim"></div><button id="miniX">Back off</button></div></div>
@@ -538,7 +544,7 @@ function want(p,t){
 function peopleStep(gdt){
   const t=S.t;let budget=16;
   for(const p of W.people){
-    if(p.state==="aboard")continue;
+    if(p.state==="aboard"||p.state==="follow")continue;
     if(t>=p.next&&p.state!=="walk"){p.next=t+600+((p.id*37)%300);
       const w=want(p,t);p.doing=w.what;
       if(w.stay==="board"&&p.state==="loiter"&&p.atN===w.node){p.goal=w;arrive(p)}
@@ -1166,7 +1172,7 @@ const UI={
     el.innerHTML=`<div class="grab" data-a="${(()=>{const k="a"+(actN++);ACT[k]=()=>{S.panelMin=!S.panelMin};return k})()}"></div><button class="x" data-a="${(()=>{const k="a"+(actN++);ACT[k]=()=>{S.sel=null;S.follow=false;stopHelm()};return k})()}">✕</button>`+(h||"")},
   modal(kind,keep){UI.open=kind;const el=$("#modal");let h="";
     if(kind==="ledger")h=ledgerHtml();else if(kind.startsWith("trade:"))h=tradeHtml(kind.slice(6));else if(kind.startsWith("goto:"))h=gotoHtml(+kind.slice(5));else if(kind.startsWith("voyage:"))h=voyageHtml(+kind.slice(7));
-    else if(kind.startsWith("haul:"))h=haulHtml(+kind.slice(5));else if(kind.startsWith("hire:"))h=hireHtml(kind.slice(5));else if(kind==="help")h=helpHtml();else if(kind==="intro")h=introHtml();else if(kind==="event")h=eventHtml();else if(kind==="enc")h=encHtml();else if(kind==="jobs")h=jobsHtml();else if(kind==="char")h=charHtml();else if(kind==="sheet")h=sheetHtml();else if(kind==="bookshop")h=bookshopHtml();else if(kind==="talk")h=talkHtml();else if(kind==="journal")h=journalHtml();
+    else if(kind.startsWith("haul:"))h=haulHtml(+kind.slice(5));else if(kind.startsWith("hire:"))h=hireHtml(kind.slice(5));else if(kind==="help")h=helpHtml();else if(kind==="intro")h=introHtml();else if(kind==="event")h=eventHtml();else if(kind==="enc")h=encHtml();else if(kind==="jobs")h=jobsHtml();else if(kind==="char")h=charHtml();else if(kind==="sheet")h=sheetHtml();else if(kind==="bookshop")h=bookshopHtml();else if(kind==="talk")h=talkHtml();else if(kind==="house")h=houseHtml();else if(kind.startsWith("assign:"))h=assignHtml(kind.slice(7));else if(kind==="journal")h=journalHtml();
     if(keep&&(kind==="char"))return;const sc=keep?el.querySelector(".body")?.scrollTop:0;el.innerHTML=`<div class="sheet"><button class="x" data-a="${(()=>{const k="a"+(actN++);ACT[k]=()=>UI.close();return k})()}">✕</button><div class="body">${h}</div></div>`;el.style.display="flex";if(sc)el.querySelector(".body").scrollTop=sc},
   close(){UI.open=null;UI.talk=null;$("#modal").style.display="none";abilBar()}
 };
@@ -1303,7 +1309,7 @@ function helpHtml(){return `<h2>How to play</h2>
 <p><b>Sneaking</b>: constables see in a cone of lantern light. Stay in the dark, sneak (C), come at people from behind and watch the 👁 meter. Doors glow brass when you sneak with picks; picking a lock is a timing game, and every miss makes noise.</p>
 <p><b>Smuggling</b>: the Brass Compass and the bowler hat hand out night runs. Meet the Danish schooner, take on the crates and land them before dawn. Customs cutters sweep the fjord with searchlights: douse your lights (O), keep islands between you, and dump the crates if they catch you in the beam.</p>
 <p><b>People</b> live their lives here: fishermen walk to the quays at dawn, dockers start at Tangen at six, and the taverns fill in the evening. Hire them at The Brass Kettle.</p>
-<h4>Keys</h4><table class="px keys">${[["Space","pause"],["Tap / click","walk there (the route is drawn); double-tap to hurry; hover with a mouse to preview"],["WASD / arrows","move the map"],["1 – 6","the action bar: talk, run, sneak, steal, mug, journal (or helm, lights, ashore at sea)"],["− / +","slower / faster"],["M","minimap on / off"],["N","music on / off"],["J","journal"],["W A S D / arrows","pan the map, or steer when you have the helm"],["Q / E","zoom out / in"],["C","sneak (slow, quiet, hard to see)"],["O","lights out / on, when aboard"],["Space / Enter","tap in the lock and pickpocket games"],["H","take the helm of the selected boat"],["F","follow the selection"],["G","send the selected boat home"],["Tab","next of your boats"],["L","ledger"],["Esc","close / deselect"],["Ctrl+S","save"]].map(([k,d])=>`<tr><td>${k}</td><td>${d}</td></tr>`).join("")}</table>`}
+<h4>Keys</h4><table class="px keys">${[["Space","pause"],["Tap / click","walk there (the route is drawn); double-tap to hurry; hover with a mouse to preview"],["WASD / arrows","move the map"],["1 – 6","the action bar: talk, run, sneak, steal, mug, journal (or helm, lights, ashore at sea)"],["− / +","slower / faster"],["M","minimap on / off"],["N","music on / off"],["J","journal"],["H","your house: members, orders, cousins"],["W A S D / arrows","pan the map, or steer when you have the helm"],["Q / E","zoom out / in"],["C","sneak (slow, quiet, hard to see)"],["O","lights out / on, when aboard"],["Space / Enter","tap in the lock and pickpocket games"],["H","take the helm of the selected boat"],["F","follow the selection"],["G","send the selected boat home"],["Tab","next of your boats"],["L","ledger"],["Esc","close / deselect"],["Ctrl+S","save"]].map(([k,d])=>`<tr><td>${k}</td><td>${d}</td></tr>`).join("")}</table>`}
 function introHtml(){if(S.title>=4)return `<h2>Alderman of the Harbour Guild</h2><p>From one leaky launch to a seat on the council. Kristiansand's harbour runs on Ravn coal and Ravn fish. Keep playing as long as you like.</p>`;
   return `<h2>Idyll</h2><p class="lead">Kristiansand, October 1889, a steam age.</p><p>Gaslight in Kvadraturen, steam trams to Lund, an airship moored on Odderøya. The town lives off the sea: fishing smacks leave Fiskebrygga at dawn and coal comes in at Tangen.</p><p>Your grandfather left you one thing: the steam launch <b>Måken</b>, moored at Gjestehavna, and 600 kroner. The houses of <b style="color:${HOUSES.wer.col}">Wergeland</b> and <b style="color:${HOUSES.tid.col}">Tidemand</b> already own half the harbour.</p><p>Make House Ravn the greatest name on the waterfront.</p><div class="btns">${btn("Cast off",()=>{UI.close();S.sel={k:"boat",id:S.flag};const b=boatById(S.flag);CAM.x=b.x;CAM.y=b.y;CAM.z=2.2},"pri")}</div>`}
 // tutorial steps
@@ -1587,7 +1593,7 @@ function chaseStep(c,gdt){const m=S.me;const d=hyp(c.x-m.x,c.y-m.y);
   if(!c.path||(c.repath-=gdt)<=0){c.repath=60;const a=nearestNode(c.x,c.y,false,TOWNC),b=nearestNode(m.x,m.y,false,TOWNC);c.path=a&&b?streetPath(a.i,b.i,false):null;c.pi=0}
   while(s>0&&c.path){const n=NODES[c.path[c.pi+1]];if(!n){c.path=null;break}const dx=n.x-c.x,dy=n.y-c.y,L=hyp(dx,dy);if(L>.01)c.hd=Math.atan2(dy,dx);if(L<=s){c.x=n.x;c.y=n.y;s-=L;c.pi++}else{c.x+=dx/L*s;c.y+=dy/L*s;s=0}}}
 function endChase(c,msg){c.state="patrol";c.path=null;if(!COPS.some(o=>o.state==="chase")){S.me.chased=false;if(msg)toast(msg,"good")}}
-function arrest(c){const m=S.me;deed("arrest");for(const o of COPS)if(o.state==="chase"){o.state="patrol";o.path=null}m.chased=false;
+function arrest(c){const m=S.me;if(famRescue()){for(const o of COPS)if(o.state==="chase"){o.state="patrol";o.path=null}m.chased=false;m.heat=Math.max(0,m.heat-10);return}deed("arrest");for(const o of COPS)if(o.state==="chase"){o.state="patrol";o.path=null}m.chased=false;
   const fine=Math.min(Math.max(0,S.money),Math.round(5+m.heat*1.5)),hrs=Math.round(6+m.heat/6);S.money-=fine;const lost=Object.values(m.inv||{}).reduce((a,v)=>a+v,0);m.inv={};
   m.noto+=1;m.heat=0;m.crime=null;m.path=null;m.working=false;S.t+=hrs*3600;const n=NODES[P("police").node];m.x=n.x;m.y=n.y;m.energy=Math.max(10,m.energy-20);S.stats.arrests=(S.stats.arrests||0)+1;
   UI.event={text:()=>`<h2>Arrested</h2><p>A heavy hand on your shoulder. "That'll do."</p><p>${hrs} hours in the cells at the Politikammer. Fined <b>${fine} kr</b>.${lost?` They took the ${lost} stolen things you carried.`:""}</p><p class="dim">Notoriety ${m.noto}. The constables will know your face for a while.</p>`,opts:[["Walk out into the daylight",()=>{}]]};UI.modal("event")}
@@ -1995,7 +2001,7 @@ function meLook(){const m=S.me;return m.look||m._look||(m._look=m.fem?{b:"#3f6f8
 function meCard(){const el=$("#mecard"),m=S.me;if(!m){el.style.display="none";return}el.style.display="";
   if(!el.dataset.on){el.dataset.on=1;el.onclick=()=>{S.sel={k:"me"};S.follow=true;if(CAM.z<10)CAM.z=16;CAM.man=0;UI.refresh(true)}}
   const ab=m.aboard&&boatById(m.aboard),heat=Math.round(m.heat||0);
-  el.innerHTML=`${porImg(m,meLook())}<div class="mc"><b class="nm">${esc(m.name.split(" ")[0])}</b><b class="mn ${S.money<0?"neg":""}">${S.money<100?S.money.toFixed(2).replace(/\.00$/,"")+" kr":kr(S.money)}</b>
+  el.innerHTML=`${porImg(m,meLook())}<div class="mc"><b class="nm">${esc(m.name.split(" ")[0])}</b>${S.dyn?`<span class="hs" style="color:${S.dyn.col}">⚑ ${esc(S.dyn.name)}</span>`:""}<b class="mn ${S.money<0?"neg":""}">${S.money<100?S.money.toFixed(2).replace(/\.00$/,"")+" kr":kr(S.money)}</b>
     <div class="vb en" title="Energy"><span style="width:${clamp(m.energy,0,100)}%"></span></div><div class="vb st ${m.winded?"wd":""}" title="Breath (Running ${m.sk.run||0})"><span style="width:${clamp((m.stam??staminaMax())/staminaMax()*100,0,100)}%"></span></div>${heat>0?`<div class="vb ht" title="Heat"><span style="width:${clamp(heat,0,100)}%"></span></div>`:""}
     <span class="sub">${m.chased?"<b class=wr>chased!</b>":ab?"aboard "+esc(ab.name):m.working?"at work":m.sleeping?"asleep":m.sneak?"sneaking":m.job?JOBS[m.job].n.toLowerCase():"out of work"}</span></div>`}
 
@@ -2053,6 +2059,9 @@ function talkHtml(){const T=UI.talk;if(!T)return "";const p=T.p,O=[],add=(t,fn,o
     add("Heard any news?",()=>{T.line=rnd()<.5?`“${gossipLine()}”`:pick(NEWS())();p.likes=(p.likes||0)+(rnd()<.4?1:0)},{tag:"?"});
     if(T.offer){add(`All right, I'll do it. (${T.offer.pay} kr)`,()=>{acceptErrand();T.line="“Good. Off you go, then.”"},{tag:"✓"});add("Not today.",()=>{T.offer=null;T.line="“Suit yourself.”"})}
     else if(p.kind!=="cop")add("Need a hand with anything?",()=>{T.line=offerErrand(p)},{tag:"!"});
+    if(S.dyn&&p.kind!=="cop"&&!p.fam){const K=HOUSEKINDS[S.dyn.kind];add(`${K.join}? (2 kr)`,()=>{T.line=tryRecruit(p)},{tag:"⚑",sub:`about ${Math.round(joinChance(p)*100)}% they say yes`});
+      if(!S.dyn.spouse&&p.fem!==S.me.fem&&p.kind!=="home"){add(p.court>=3&&(p.likes||0)>=3?"Will you marry me? (10 kr)":"(Court) Walk with me a while",()=>{T.line=p.court>=3&&(p.likes||0)>=3?propose(p):courtLine(p)},{tag:"♥",sub:p.court?`courted ${p.court} of 3 days`:null})}}
+    if(p.fam&&famById(p.fam))add("How are you getting on?",()=>{const f=famById(p.fam);T.line=f.loyalty>70?"“Never better. Proud to be one of us.”":f.loyalty>35?"“Well enough. Could use a little more on the table.”":"“Honestly? I've been thinking about leaving.”"});
     if(p.kind==="seeker"||p.kind==="home"&&!p.fem)add("Want to work for me?",()=>{UI.talk=null;UI.modal("hire:"+p.id)},{tag:"kr"});
     if(p.emp==="you")add("How's the work?",()=>{T.line=pick(["“Hard, but it pays.”","“Fine, skipper.”","“Could use a raise, now you ask.”"])});
     if(S.me.at.cha>=4&&!p.likes)add("(Charm) Buy them a dram",()=>{if(S.money<.5){T.line="You pat your pockets. Nothing.";return}S.money-=.5;p.likes=(p.likes||0)+2;T.line="“Well! Skål.” They warm to you at once.";},{tag:"✦",sub:"0.5 kr"});
@@ -2343,7 +2352,7 @@ const BACKGROUNDS=[
 const SKINS=["#f3d9bf","#e9c9a6","#d8ad84","#b9875e","#8a5a3a"],HAIRS=["#2a1d14","#5a3a1e","#7a4a24","#b0703a","#d8b56a","#9a958c"],COATS=["#7a3a22","#3f5f78","#4f6a3a","#2f3a4a","#6a5a3a","#7a6a8a","#9c3424"];
 const HATS=[["none","Bare head"],["cap","Cap"],["sou","Sou'wester"],["scarf","Scarf"],["bonnet","Bonnet"],["top","Top hat"]],STYLES={m:[["short","Short"],["curly","Curly"],["long","Long"],["bald","Bald"]],f:[["long","Long"],["bun","Bun"],["curly","Curly"],["short","Cropped"]]};
 const CCR={};
-function ccOpen(slot){Object.assign(CCR,{slot,fem:false,name:"",bg:0,pts:{agi:0,str:0,int:0,con:0,cha:0},look:{skin:SKINS[1],hair:HAIRS[1],hs:"short",beard:false,hat:"cap",hc:"#3a2a1a",b:COATS[0],eye:0}});ccRandomName();$("#title .tm").innerHTML="";$("#title").classList.add("cc");ccRender()}
+function ccOpen(slot){Object.assign(CCR,{slot,fem:false,name:"",bg:0,hk:"family",hc:HCOLS[0],hn:null,pts:{agi:0,str:0,int:0,con:0,cha:0},look:{skin:SKINS[1],hair:HAIRS[1],hs:"short",beard:false,hat:"cap",hc:"#3a2a1a",b:COATS[0],eye:0}});ccRandomName();$("#title .tm").innerHTML="";$("#title").classList.add("cc");ccRender()}
 function ccRandomName(){CCR.name=`${pick(FIRST.slice(CCR.fem?20:0,CCR.fem?40:20))} ${pick(LASTN)}`}
 const CC_FREE=3,ATN={agi:"Agility",str:"Strength",int:"Intelligence",con:"Constitution",cha:"Charisma"};
 function ccAttrs(){const bg=BACKGROUNDS[CCR.bg],a={};for(const k in ATN)a[k]=2+(bg.at[k]||0)+CCR.pts[k];return a}
@@ -2358,13 +2367,17 @@ function ccRender(){TACT.clear();const el=$("#title .tm"),bg=BACKGROUNDS[CCR.bg]
   <h4>Looks</h4><div class="lk"><span>Skin</span>${sw(SKINS,L.skin,c=>L.skin=c)}<span>Hair</span>${sw(HAIRS,L.hair,c=>L.hair=c)}<span>Style</span>${ch(STYLES[CCR.fem?"f":"m"],L.hs,v=>L.hs=v)}
     ${CCR.fem?"":`<span>Beard</span>${ch([[false,"Clean-shaven"],[true,"Beard"]],L.beard,v=>L.beard=v)}`}<span>Hat</span>${ch(HATS,L.hat,v=>L.hat=v)}<span>Coat</span>${sw(COATS,L.b,c=>L.b=c)}<span>Eyes</span>${ch([[0,"Blue"],[1,"Brown"],[2,"Green"],[3,"Dark"]],L.eye,v=>L.eye=v)}</div>
   <h4>Where you're from</h4><div class="bgs">${BACKGROUNDS.map((b,i)=>`<button class="bgc ${i===CCR.bg?"on":""}" data-t="${A(()=>{CCR.bg=i})}"><b>${b.n}</b><span>${b.d}</span><small>${[...Object.entries(b.at).map(([k,v])=>`+${v} ${ATN[k]}`),...Object.entries(b.sk).map(([k,v])=>`${SKILL[k]||k} ${v}`),b.money+" kr"].join(" · ")}</small></button>`).join("")}</div>
+  <h4>Your house</h4><p class="dim">As in The Guild, you don't play alone for long: you found a house and grow it.</p>
+  <div class="nm"><input id="ccHouse" value="${esc(CCR.hn??CCR.name.split(" ").slice(-1)[0])}" maxlength="24" placeholder="House name"></div>
+  <div class="chs" style="margin-top:6px">${Object.entries(HOUSEKINDS).map(([k,K])=>`<button class="${CCR.hk===k?"on":""}" data-t="${A(()=>CCR.hk=k)}">${K.n}</button>`).join("")}</div><p class="dim">${HOUSEKINDS[CCR.hk].d}</p>
+  <div class="lk"><span>Colours</span>${sw(HCOLS,CCR.hc,c=>CCR.hc=c)}</div>
   <h4>Make of yourself <span class="pts">${left} point${left===1?"":"s"} left</span></h4><div class="ats">${Object.keys(ATN).map(k=>`<div class="at"><span>${ATN[k]}</span><button data-t="${A(()=>{if(CCR.pts[k]>0)CCR.pts[k]--})}" ${CCR.pts[k]>0?"":"disabled"}>−</button><b>${a[k]}</b><button data-t="${A(()=>{if(left>0&&a[k]<6)CCR.pts[k]++})}" ${left>0&&a[k]<6?"":"disabled"}>+</button></div>`).join("")}</div>
   <p class="dim">Agility: running, climbing, light fingers. Strength: hard work and fights. Intelligence: books and locks. Constitution: long shifts and cold water. Charisma: reading people, talking your way in and out.</p>
   <div class="ccb">${`<button class="tb back" data-t="${tact(()=>{$("#title").classList.remove("cc");titleRender("main")})}">Back</button>`}<button class="tb pri" data-t="${tact(ccBegin)}">Begin${left>0?` <small>(${left} point${left>1?"s":""} unspent)</small>`:""}</button></div></div>`;
-  el.innerHTML=h;const inp=$("#ccName");inp.oninput=()=>CCR.name=inp.value;inp.onkeydown=e=>e.stopPropagation()}
+  el.innerHTML=h;const inp=$("#ccName");inp.oninput=()=>CCR.name=inp.value;inp.onkeydown=e=>e.stopPropagation();const hi=$("#ccHouse");hi.oninput=()=>CCR.hn=hi.value;hi.onkeydown=e=>e.stopPropagation()}
 function ccBegin(){const name=(CCR.name||"").trim()||`${pick(FIRST.slice(CCR.fem?20:0,CCR.fem?40:20))} ${pick(LASTN)}`,bg=BACKGROUNDS[CCR.bg];audioInit();
   SAVEKEY=CCR.slot;S.me=newMe(name.includes(" ")?name:name+" "+pick(LASTN),CCR.fem);S.ev={};const m=S.me;
-  m.at=ccAttrs();for(const k in m.sk)m.sk[k]=0;Object.assign(m.sk,bg.sk);m.look=Object.assign({},CCR.look);m.bg=bg.id;S.money=bg.money;PORTRAITS_.delete("me");
+  m.at=ccAttrs();for(const k in m.sk)m.sk[k]=0;Object.assign(m.sk,bg.sk);m.look=Object.assign({},CCR.look);m.bg=bg.id;S.money=bg.money;S.dyn=null;foundHouse(CCR.hn??m.name.split(" ").slice(-1)[0],CCR.hk,CCR.hc);PORTRAITS_.delete("me");
   $("#title").classList.remove("cc");titleClose();S.sel={k:"me"};CAM.x=m.x;CAM.y=m.y;CAM.z=16;S.follow=true;S.started=true;S.speed=1;S.seen=null;FOG=null;saveGame(true);UI.refresh(true);introScene()}
 
 /* ================= STREET FURNITURE AND COVER =================
@@ -2428,6 +2441,103 @@ function drawProp(p,k){const px=sx(p.x),py=sy(p.y),T=PT[p.type],ink="#1d1611";ct
       ctx.fillStyle="#d8b56a";for(let i=0;i<5;i++){ctx.beginPath();ctx.arc((-1.1+i*.55)*k,.35*k-.24*k,.16*k,0,6.28);ctx.fill()}break}}
   ctx.restore()}
 
+/* ================= YOUR HOUSE: a dynasty, gang, company or militia, as in The Guild =================
+   You found a house with a name, a colour and a kind. People join it (talk them round, court and marry, send for
+   cousins), children are born and grow up, and every grown member can be given something to do: a job that pays into
+   the house purse, staffing your businesses, working the crowds for the gang, or walking at your shoulder. */
+const HOUSEKINDS={
+  family:{n:"Family",w:"family",join:"Join the family",member:"kin",d:"A dynasty: marry, raise children, send for cousins. Kin are loyal and cheap to keep.",upkeep:.1,loyal:1.5,kids:.6},
+  gang:{n:"Gang",w:"gang",join:"Join the gang",member:"gang member",d:"Your boys work the crowds and the night. More money, more trouble.",upkeep:.25,crime:true,kids:.35},
+  company:{n:"Trading house",w:"company",join:"Join the company",member:"partner",d:"A merchant house: members' wages come home with a bonus, and trade comes easier.",upkeep:.2,wage:1.2,kids:.45},
+  militia:{n:"Militia",w:"company",join:"Join the militia",member:"militia guard",d:"A citizens' guard: good with fists, friends with the constables. Heat cools quicker.",upkeep:.2,guard:true,kids:.45}};
+const HCOLS=["#9c3424","#25394a","#4b6b3a","#c9a24a","#5a3a6a","#2a2622"];
+const FYEAR=5*DAY;// the family's clock runs fast: a year passes every five days
+function houseOf(){return S.dyn||null}
+function foundHouse(name,kind,col){S.dyn={name:name.trim()||S.me.name.split(" ").slice(-1)[0],kind:HOUSEKINDS[kind]?kind:"family",col:col||HCOLS[0],founded:S.t,day:dayOf(S.t),m:[],nid:1};
+  note(`The house of ${S.dyn.name} is founded.`,"good")}
+const famById=id=>(S.dyn&&S.dyn.m.find(f=>f.id===id))||null;
+const famPerson=f=>f&&f.pid!=null?W.people[f.pid]:null;
+const famAge=f=>Math.floor(f.age0+(S.t-f.since)/FYEAR);
+function famAdd(o){const D=S.dyn;const f=Object.assign({id:D.nid++,loyalty:60,assign:"idle",since:S.t},o);D.m.push(f);const p=famPerson(f);if(p){p.fam=f.id;p.emp=p.emp||null}return f}
+function famLeave(f,why){const D=S.dyn;D.m=D.m.filter(x=>x!==f);const p=famPerson(f);if(p){p.fam=null;if(f.oldJob)p.job=f.oldJob;if(p.state==="follow")p.state="loiter";p.next=0}note(`${f.name} ${why||"leaves the house"}.`,"bad")}
+// can this person be talked into joining?
+function joinChance(p){const D=S.dyn,K=HOUSEKINDS[D.kind];let c=.15+lvl("cha")*.07+(p.likes||0)*.1;if(K.crime&&["dock","fisher","seeker","crew"].includes(p.kind))c+=.15;if(K.guard&&p.kind==="dock")c+=.1;if(S.title)c+=S.title*.04;return clamp(c,.05,.9)}
+function tryRecruit(p){const D=S.dyn;if(D.m.filter(f=>famAge(f)>=16).length>=4+(S.title||0)*2)return "“You've more people than you can feed already.”";if(S.money<2)return "You'd need a couple of kroner for the handshake. You haven't got them.";
+  S.money-=2;if(rnd()<joinChance(p)){famAdd({pid:p.id,name:p.name,fem:p.fem,rel:"member",age0:18+Math.floor(rnd()*20)});addXP("cha",.4);sfx&&sfx("coins");note(`${p.name} joins the house of ${D.name}.`,"good");return `“All right. I'm with you.” You shake on it.`}
+  p.likes=(p.likes||0)-1;return pick(["“Not for two kroner, I'm not.” They keep the money anyway.","“Ha! No.”","“Ask me again when you're somebody.”"])}
+// courting: a few good days, a small gift, and then the question
+function courtLine(p){p.court=(p.court||0);if(p.courtDay===dayOf(S.t))return "“You again? Tomorrow, maybe.” But they smile.";p.courtDay=dayOf(S.t);const ok=rnd()<.35+lvl("cha")*.08+(p.likes||0)*.06;
+  if(ok){p.court++;p.likes=(p.likes||0)+1;addXP("cha",.3);return pick(["They laugh at your joke, a real laugh.","“You're not like the others down at the quay.”","A walk along Strandpromenaden, and they take your arm.","They let you carry their basket all the way to Markens."])}
+  return pick(["“I'm busy.” They don't look busy.","They glance at your boots and change the subject.","“My father wouldn't like you.”"])}
+function propose(p){const D=S.dyn;if(S.money<10)return "A wedding at Domkirken costs ten kroner. You haven't got it.";if((p.court||0)<3||(p.likes||0)<3)return "“It's too soon. Ask me again when I know you better.”";
+  S.money-=10;const f=famAdd({pid:p.id,name:p.name,fem:p.fem,rel:"spouse",age0:19+Math.floor(rnd()*8),loyalty:85});D.spouse=f.id;deed("wedding");note(`You marry ${p.name} at Domkirken. The bells ring for the house of ${D.name}.`,"good");return "“Yes. Yes, you fool.” The bells of Domkirken ring on Saturday."}
+function sendForCousin(){const D=S.dyn;if(S.money<3){toast("A ticket from the country costs 3 kr.","bad");return}if(D.cousinDue){toast("A cousin is already on the way.");return}S.money-=3;D.cousinDue=S.t+2*DAY;note("You send a letter and a ticket home. A cousin should come in two days.")}
+function cousinArrives(){const D=S.dyn;D.cousinDue=null;const fem=rnd()<.5,last=S.me.name.split(" ").slice(-1)[0],homes=homeBuildings(),b=pick(homes),hn=nearestNode(b.x,b.y,false,TOWNC);
+  const p={id:W.people.length,name:`${pick(FIRST.slice(fem?20:0,fem?40:20))} ${last}`,fem,kind:"seeker",home:b.i,homeN:hn.i,x:hn.x,y:hn.y,state:"in",where:"home",job:{kind:"seeker",place:null,start:8,end:17},atN:hn.i,skill:1+Math.floor(rnd()*2),wage:3,path:null,pi:0,off:Math.floor(rnd()*40)-20,emp:null,next:0,lane:1,spd:1,eve:null,likes:3};
+  W.people.push(p);const f=famAdd({pid:p.id,name:p.name,fem,rel:"cousin",age0:16+Math.floor(rnd()*6),loyalty:75});note(`Your cousin ${p.name} steps off the coastal steamer at Tollbodbrygga.`,"good");S.sel={k:"person",id:p.id}}
+
+// ---------- assignments ----------
+function assignOptions(f){const p=famPerson(f),K=HOUSEKINDS[S.dyn.kind],O=[["idle","Stay at home","Costs only their keep."]];if(!p||famAge(f)<16)return O;
+  O.push(["guard","Walk with me",`Follows you about. Can step in when a constable grabs you${K.guard?" (militia: often)":""}.`]);
+  for(const [k,J] of Object.entries(JOBS)){if(J.boat||J.need)continue;O.push(["job:"+k,`Work as ${J.n.toLowerCase()}`,`${fmtH(J.start)}–${fmtH(J.end)} at ${placeName(J.place)} · about ${(J.pay*(J.end-J.start)*(K.wage||1)).toFixed(1)} kr a day to the purse`])}
+  for(const q of (W.plotList||[]).filter(q=>S.biz[q.id].owner==="you"))O.push(["biz:"+q.id,`Run ${BIZ[q.biz].n.toLowerCase()} at ${q.n}`,"Works your business for nothing but their keep."]);
+  if(K.crime)O.push(["crime:park","Work the crowds in Wergelandsparken","Pickpocketing, evenings. 0–3 kr a night, and sometimes a night in the cells."],["crime:pots","Raid lobster pots at night","Out in a borrowed færing. A kroner or two, if the owners don't catch them."]);
+  return O}
+function setAssign(f,a){const p=famPerson(f);if(!p)return;if(!f.oldJob)f.oldJob=p.job;f.assign=a;p.state=p.state==="follow"?"loiter":p.state;p.next=0;
+  if(a==="idle")p.job={kind:"home",place:null,start:8,end:17};
+  else if(a==="guard"){p.state="follow";p.x=S.me.x+1;p.y=S.me.y+1}
+  else if(a.startsWith("job:")){const J=JOBS[a.slice(4)];p.job={kind:"fam",place:J.place,start:J.start,end:J.end}}
+  else if(a.startsWith("biz:"))p.job={kind:"worker",place:a,start:7,end:18};
+  else if(a==="crime:park")p.job={kind:"fam",place:"park",start:18,end:23};
+  else if(a==="crime:pots")p.job={kind:"fam",place:"fiske",start:22,end:28};
+  UI.refresh(true)}
+// followers walk a pace behind you, ignoring their timetable
+function famStep(gdt){const D=S.dyn;if(!D||!S.me)return;const m=S.me;
+  for(const f of D.m){if(f.assign!=="guard")continue;const p=famPerson(f);if(!p)continue;if(m.aboard||m.inside||m.sleeping){p.state="in";continue}if(p.state!=="follow"){p.state="follow";p.x=m.x+1;p.y=m.y}
+    const i=D.m.filter(g=>g.assign==="guard").indexOf(f),a=(m.hd||0)+Math.PI+(i-.5)*.8,tx=m.x+Math.cos(a)*1.8,ty=m.y+Math.sin(a)*1.8,dx=tx-p.x,dy=ty-p.y,L=hyp(dx,dy);
+    if(L>40){p.x=tx;p.y=ty;continue}if(L>.3){const s=Math.min(L,(L>6?20:12)*gdt*MK*7.5/60*1.0);const nx=p.x+dx/L*s,ny=p.y+dy/L*s;if(walkable(nx,ny)){p.x=nx;p.y=ny}else{p.x+=dx/L*s*.5;p.y+=dy/L*s*.5}p.hd=Math.atan2(dy,dx)}}
+  // every morning: wages in, upkeep out, crimes done, loyalty, a year passing, children
+  const day=dayOf(S.t);if(D.day!==day&&hourOf(S.t)>=6){D.day=day;famDaily()}
+  if(D.cousinDue&&S.t>=D.cousinDue)cousinArrives()}
+function famDaily(){const D=S.dyn,K=HOUSEKINDS[D.kind];let inc=0,up=0,lines=[];
+  for(const f of D.m.slice()){const p=famPerson(f),age=famAge(f);
+    if(f.jailUntil&&S.t<f.jailUntil)continue;f.jailUntil=null;
+    up+=K.upkeep*(age<16?.5:1);
+    if(f.assign.startsWith("job:")){const J=JOBS[f.assign.slice(4)];const w=J.pay*(J.end-J.start)*(K.wage||1)*(isSunday(S.t-DAY)?0:1);inc+=w}
+    else if(f.assign.startsWith("crime:")){const r=rnd(),agi=(p&&p.skill)||1;if(r<.12){f.jailUntil=S.t+3*DAY;S.me.heat=Math.min(100,(S.me.heat||0)+6);lines.push(`${f.name} was caught and sits three days in the Politikammeret.`);f.loyalty-=8}
+      else if(r<.62+agi*.03){const g=+(f.assign==="crime:pots"?.8+rnd()*1.6:.5+rnd()*2.5).toFixed(2);inc+=g;deed(f.assign==="crime:pots"?"pots":"pick")}}
+    if(f.assign==="guard"&&K.guard)S.me.heat=Math.max(0,(S.me.heat||0)-3);
+    f.loyalty=clamp(f.loyalty+(K.loyal||1)*(f.rel==="spouse"||f.rel==="child"?1:.5),0,100)}
+  // children, once a family year, if there's a spouse
+  if(D.spouse&&famById(D.spouse)&&S.t-(D.lastKid||D.founded)>FYEAR*.9&&rnd()<K.kids*.35){D.lastKid=S.t;const fem=rnd()<.5,last=S.me.name.split(" ").slice(-1)[0];
+    famAdd({pid:null,name:`${pick(FIRST.slice(fem?20:0,fem?40:20))} ${last}`,fem,rel:"child",age0:0,loyalty:90});lines.push(`A ${fem?"daughter":"son"} is born to the house of ${D.name}!`)}
+  // children who come of age step out into the town
+  for(const f of D.m)if(f.rel==="child"&&f.pid==null&&famAge(f)>=16){const homes=homeBuildings(),b=pick(homes),hn=nearestNode(b.x,b.y,false,TOWNC);
+    const p={id:W.people.length,name:f.name,fem:f.fem,kind:"seeker",home:b.i,homeN:hn.i,x:hn.x,y:hn.y,state:"in",where:"home",job:{kind:"seeker",place:null,start:8,end:17},atN:hn.i,skill:2,wage:3,path:null,pi:0,off:0,emp:null,next:0,lane:1,spd:1,eve:null,likes:5,fam:f.id};W.people.push(p);f.pid=p.id;lines.push(`${f.name} is grown, and ready to work for the house.`)}
+  const net=+(inc-up).toFixed(2);S.money+=net;if(net<0&&S.money<0){for(const f of D.m)f.loyalty-=6;lines.push("There wasn't enough for everyone's keep. Grumbling at the table.")}
+  for(const f of D.m.slice())if(f.loyalty<15&&f.rel!=="child"&&f.rel!=="spouse")famLeave(f,"has had enough and leaves the house");
+  if(D.m.length)note(`House of ${D.name}: ${net>=0?"+":""}${net.toFixed(2)} kr (${inc.toFixed(2)} in, ${up.toFixed(2)} keep)${lines.length?" · "+lines.join(" "):""}`,net>=0?"good":"bad")}
+// a bodyguard can get between you and the constable
+function famRescue(){const D=S.dyn;if(!D)return false;const K=HOUSEKINDS[D.kind];const g=D.m.find(f=>f.assign==="guard"&&famPerson(f)&&hyp(famPerson(f).x-S.me.x,famPerson(f).y-S.me.y)<6);if(!g||rnd()>(K.guard?.6:.35))return false;
+  g.jailUntil=S.t+DAY;g.loyalty-=5;setAssign(g,"idle");say&&say(S.me,"Run!");note(`${g.name} throws himself at the constable. You get away; ${g.name} spends a night in the cells.`,"good");return true}
+
+// ---------- the House sheet ----------
+function crest(D,s){s=s||34;return `<svg width="${s}" height="${s}" viewBox="0 0 34 34"><path d="M5 4h24v12c0 8-6 12-12 15C11 28 5 24 5 16z" fill="${D.col}" stroke="#1a1210" stroke-width="1.6"/><text x="17" y="21" text-anchor="middle" font-family="Georgia,serif" font-size="14" font-weight="700" fill="#f3ecdc">${esc(D.name[0]||"?")}</text></svg>`}
+function houseHtml(){const D=S.dyn;
+  if(!D){let h=`<h2>Found a house</h2><p class="dim">In Kristiansand you are nobody until you belong to something. Give your house a name and decide what it is.</p>
+    <p><input id="hName" value="${esc(S.me.name.split(" ").slice(-1)[0])}" maxlength="24"></p><div class="opts">`;
+    Object.entries(HOUSEKINDS).forEach(([k,K],i)=>h+=`<button class="opt" data-a="${(()=>{const a="a"+(actN++);ACT[a]=()=>{foundHouse($("#hName").value,k,HCOLS[i%HCOLS.length]);UI.modal("house")};return a})()}"><em>${i+1}</em><span>${K.n}<small>${K.d}</small></span></button>`);return h+`</div>`}
+  const K=HOUSEKINDS[D.kind],adults=D.m.filter(f=>famAge(f)>=16);let h=`<div class="hh">${crest(D,44)}<div><h2>House of ${esc(D.name)}</h2><span class="dim">${K.n} · founded ${dateStr(D.founded)} · ${D.m.length+1} souls</span></div></div>`;
+  h+=`<div class="fam"><div class="fm me">${porImg(S.me,meLook())}<div><b>${esc(S.me.name)}</b><span>Head of the house</span></div></div>`;
+  for(const f of D.m){const p=famPerson(f),age=famAge(f),o=assignOptions(f).find(x=>x[0]===f.assign);
+    h+=`<div class="fm">${p?porImg(p,lookOf(p)):`<div class="por kid">${f.fem?"♀":"♂"}</div>`}<div><b>${esc(f.name)}</b><span>${{spouse:f.fem?"wife":"husband",child:f.fem?"daughter":"son",cousin:"cousin",member:K.member}[f.rel]||f.rel} · ${age} yrs${f.jailUntil&&S.t<f.jailUntil?" · <i class=warn>in the cells</i>":""}</span>
+      <div class="vb lo" title="Loyalty"><span style="width:${f.loyalty}%"></span></div><span class="as">${age<16?"growing up":o?o[1]:"idle"}</span></div>${age>=16&&p?btn("Orders",()=>UI.modal("assign:"+f.id),"sm"):""}</div>`}
+  h+=`</div>`;if(!D.m.length)h+=`<p class="dim">Nobody yet. Talk to people about joining${K.kids?", court someone":""}, or send for a cousin.</p>`;
+  h+=`<div class="btns">${btn("Send for a cousin (3 kr)",sendForCousin)}${btn("Rename",()=>{const n=prompt("New name for the house:",D.name);if(n&&n.trim()){D.name=n.trim();UI.modal("house")}})}</div>`;
+  h+=`<p class="dim">Keep costs ${(K.upkeep).toFixed(2)} kr a day for each grown member. Children are born to married heads of house; the family's clock runs fast here, a year every five days, and at sixteen they step out to work for you. Loyalty rises with time and falls when there isn't enough money; the disloyal leave.</p>`;return h}
+function assignHtml(id){const f=famById(+id);if(!f)return "";let h=`<h2>Orders for ${esc(f.name)}</h2><div class="opts">`;assignOptions(f).forEach(([a,n,d],i)=>h+=`<button class="opt ${f.assign===a?"cur":""}" data-a="${(()=>{const k="a"+(actN++);ACT[k]=()=>{setAssign(f,a);UI.modal("house")};return k})()}"><em>${i+1}</em><span>${esc(n)}${f.assign===a?" ✓":""}<small>${esc(d)}</small></span></button>`);
+  return h+`</div><div class="btns">${btn("Back",()=>UI.modal("house"))}${f.rel!=="spouse"&&f.rel!=="child"?btn("Send away",()=>{famLeave(f,"is sent away");UI.modal("house")}):""}</div>`}
+
 /* ================= INPUT ================= */
 const ptrs=new Map();let drag=null,pinch=null;
 function hitTest(px,py){const x=wx(px),y=wy(py),z=CAM.z;
@@ -2476,6 +2586,7 @@ window.addEventListener("keydown",e=>{audioInit();if(e.target.tagName==="INPUT")
   if(k==="-"||k==="="||k==="+"){const L=[0,1,3,8,20],i=L.indexOf(S.speed);S.speed=L[clamp(i+(k==="-"?-1:1),0,4)];if(S.speed)S.lastSpeed=S.speed;UI.top();return}
   if(k==="m"){document.body.classList.toggle("nomap");try{localStorage.setItem("idyll-nomap",document.body.classList.contains("nomap")?"1":"")}catch(e){}return}
   if(k==="j"){UI.open==="journal"?UI.close():UI.modal("journal");return}
+  if(k==="h"&&!(S.sel&&S.sel.k==="boat")&&!(S.me&&S.me.aboard)){UI.open==="house"?UI.close():UI.modal("house");return}
   if(k==="escape"){if(UI.open)UI.close();else{S.sel=null;stopHelm();UI.refresh(true)}return}
   if(k==="l"){UI.open==="ledger"?UI.close():UI.modal("ledger");return}if(k==="?"||k==="f1"){e.preventDefault();UI.modal("help");return}
   const b=S.sel&&S.sel.k==="boat"&&boatById(S.sel.id);
@@ -2519,7 +2630,7 @@ function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;if(d.ca
 /* ================= START ================= */
 let last=0;
 function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on)titleDrift(dt);if(S&&S.wx)skyStep(dt);if(CUT.on)cutStep(dt);
-  if(S.started){if(!CUT.on)keysStep(dt);moveStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);musicTick();if(ts-(W.lifeT||0)>500){W.lifeT=ts;errandsStep();fogStep();voiceStep()}
+  if(S.started){if(!CUT.on)keysStep(dt);moveStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);musicTick();if(ts-(W.lifeT||0)>500){W.lifeT=ts;errandsStep();fogStep();voiceStep()}if(S.speed)famStep(dt*60*S.speed)
     if(!S.sel&&S.me&&!S.me.aboard&&S.follow!==false){}
     if(S.follow&&!CUT.on){const s=S.sel||{k:"me"};const o=s.k==="me"?(S.me.aboard?boatById(S.me.aboard):S.me):s.k==="boat"?(boatById(s.id)||W.npcShips.find(b=>b.id===s.id)):s.k==="person"?W.people[s.id]:s.k==="veh"?W.veh.find(v=>v.id===s.id):null;if(o&&o.state!=="away"){CAM.x+=(o.x-CAM.x)*Math.min(1,dt*4);CAM.y+=(o.y-CAM.y)*Math.min(1,dt*4)}}
     // smart zoom: close on you on foot, pulling back with the size and speed of your boat; your own zooming wins for a while
@@ -2540,7 +2651,7 @@ function boot(){resize();addEventListener("resize",resize);
   document.querySelectorAll("#speeds button").forEach(b=>b.onclick=()=>{S.speed=+b.dataset.s;if(S.speed)S.lastSpeed=S.speed;UI.top()});
   $("#bLedger").onclick=()=>UI.open==="ledger"?UI.close():UI.modal("ledger");
   $("#bFleet").onclick=()=>{const mine=S.boats.filter(o=>o.owner==="you"&&o.state!=="away");if(!mine.length){toast("You don't own a boat yet.");return}const cur=S.sel&&S.sel.k==="boat"?mine.findIndex(o=>o.id===S.sel.id):-1;const n=mine[(cur+1)%mine.length];stopHelm();S.sel={k:"boat",id:n.id};CAM.x=n.x;CAM.y=n.y;if(CAM.z<1.2)CAM.z=1.8;UI.refresh(true)};
-  $("#bHelp").onclick=()=>UI.modal("help");$("#bSnd").innerHTML=SND_ICON(AU.muted);$("#bSnd").onclick=()=>{audioInit();toggleMute()};document.addEventListener("pointerdown",audioInit,{passive:true});$("#bMap").onclick=()=>{document.body.classList.toggle("nomap");try{localStorage.setItem("idyll-nomap",document.body.classList.contains("nomap")?"1":"")}catch(e){}};try{if(localStorage.getItem("idyll-nomap"))document.body.classList.add("nomap")}catch(e){}
+  $("#bHelp").onclick=()=>UI.modal("help");$("#bSnd").innerHTML=SND_ICON(AU.muted);$("#bSnd").onclick=()=>{audioInit();toggleMute()};document.addEventListener("pointerdown",audioInit,{passive:true});$("#bHouse").onclick=()=>UI.open==="house"?UI.close():UI.modal("house");$("#bMap").onclick=()=>{document.body.classList.toggle("nomap");try{localStorage.setItem("idyll-nomap",document.body.classList.contains("nomap")?"1":"")}catch(e){}};try{if(localStorage.getItem("idyll-nomap"))document.body.classList.add("nomap")}catch(e){}
   $("#abil").onclick=e=>{const b=e.target.closest("button[data-ab]");if(b)useAbility(+b.dataset.ab)};const _meClick=()=>{if(!S.me)return;S.sel={k:"me"};S.follow=true;if(CAM.z<10)CAM.z=16;CAM.man=0;UI.refresh(true)};
   $("#mini").addEventListener("pointerdown",e=>{e.preventDefault();if(e.target.id==="miniX"){miniClose(false,"You back away.");return}miniTap()});
   $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")UI.close()});

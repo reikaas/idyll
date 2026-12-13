@@ -102,7 +102,7 @@ function want(p,t){
 function peopleStep(gdt){
   const t=S.t;let budget=16;
   for(const p of W.people){
-    if(p.state==="aboard")continue;
+    if(p.state==="aboard"||p.state==="follow")continue;
     if(t>=p.next&&p.state!=="walk"){p.next=t+600+((p.id*37)%300);
       const w=want(p,t);p.doing=w.what;
       if(w.stay==="board"&&p.state==="loiter"&&p.atN===w.node){p.goal=w;arrive(p)}
