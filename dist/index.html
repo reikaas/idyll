@@ -172,11 +172,12 @@ body.title .bar,body.title #speeds,body.title #mmap,body.title .side,body.title 
 /* ================= SAVES THAT SURVIVE (after Beyond the Vale's STORE) =================
    Every save key lives in memory first, is written through to localStorage when the browser allows it, and on the
    published page is mirrored to the artifact's private per-player storage. Each value carries a time; the newer copy wins. */
-const STORE={keys:["idyll-slot1","idyll-slot2","idyll-slot3"],mem:{},mt:{},ls:true,db:null,base:"",dirty:new Set(),tm:0,state:"local",onSync:null};
-(()=>{try{const old=localStorage.getItem("idyll-save1")||localStorage.getItem("brass-brine-save1");if(old&&!localStorage.getItem("idyll-slot1"))localStorage.setItem("idyll-slot1",old);
-  for(const k of STORE.keys){const v=localStorage.getItem(k);if(v!=null)STORE.mem[k]=v}STORE.mt=JSON.parse(localStorage.getItem("idyll-mt")||"{}")}catch(e){STORE.ls=false}})();
+const STORE={keys:["idyll2-slot1","idyll2-slot2","idyll2-slot3"],mem:{},mt:{},ls:true,db:null,base:"",dirty:new Set(),tm:0,state:"local",onSync:null};
+// December 2026: the old saves were wiped (new intro, landmarks moved); new games use the idyll2- keys
+(()=>{try{for(const k of ["idyll-slot1","idyll-slot2","idyll-slot3","idyll-mt","idyll-save1","brass-brine-save1"])localStorage.removeItem(k);
+  for(const k of STORE.keys){const v=localStorage.getItem(k);if(v!=null)STORE.mem[k]=v}STORE.mt=JSON.parse(localStorage.getItem("idyll2-mt")||"{}")}catch(e){STORE.ls=false}})();
 function storeGet(k){return k in STORE.mem?STORE.mem[k]:null}
-function storeLocal(k){try{if(k in STORE.mem)localStorage.setItem(k,STORE.mem[k]);else localStorage.removeItem(k);localStorage.setItem("idyll-mt",JSON.stringify(STORE.mt));STORE.ls=true}catch(e){STORE.ls=false}}
+function storeLocal(k){try{if(k in STORE.mem)localStorage.setItem(k,STORE.mem[k]);else localStorage.removeItem(k);localStorage.setItem("idyll2-mt",JSON.stringify(STORE.mt));STORE.ls=true}catch(e){STORE.ls=false}}
 function storeSet(k,v){if(STORE.mem[k]===v)return;STORE.mem[k]=v;STORE.mt[k]=Date.now();storeLocal(k);STORE.dirty.add(k);storeFlushSoon()}
 function storeDel(k){delete STORE.mem[k];STORE.mt[k]=Date.now();storeLocal(k);STORE.dirty.add(k);storeFlushSoon()}
 function storeFlushSoon(){if(!STORE.db||STORE.tm)return;STORE.tm=setTimeout(storeFlush,4000)}
@@ -2410,7 +2411,7 @@ function drawHoverRoute(){const m=S.me;if(!m||!S.started||m.aboard||m.working||m
 /* ================= MAIN MENU, SAVE SLOTS AND CHARACTER CREATION ================= */
 const TACT=new Map();let tactN=0;const tact=f=>{const k="t"+(tactN++);TACT.set(k,f);return k};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;const f=TACT.get(b.dataset.t);if(f){e.stopPropagation();f()}});
-const SLOTS=["idyll-slot1","idyll-slot2","idyll-slot3"],TITLE={on:false,t:0};
+const SLOTS=["idyll2-slot1","idyll2-slot2","idyll2-slot3"],TITLE={on:false,t:0};
 function saveMeta(){const m=S.me;return m?{name:m.name,fem:m.fem,look:m.look||null,bg:m.bg||null,t:S.t,money:S.money,job:m.job?JOBS[m.job].n:null,boats:S.boats.filter(b=>b.owner==="you").length,real:Date.now()}:null}
 function slotInfo(k){const raw=storeGet(k);if(!raw)return null;try{const d=JSON.parse(raw);if(d.meta)return d.meta;const m=d.S&&d.S.me;return m?{name:m.name,fem:m.fem,look:m.look||null,t:d.S.t,money:d.S.money,job:m.job&&JOBS[m.job]?JOBS[m.job].n:null,real:STORE.mt[k]||0}:null}catch(e){return null}}
 const ago=ms=>{const s=(Date.now()-ms)/1000;return !ms?"":s<90?"just now":s<5400?Math.round(s/60)+" min ago":s<129600?Math.round(s/3600)+" h ago":Math.round(s/86400)+" days ago"};
@@ -2865,7 +2866,7 @@ function helmInput(){const th=$("#thr"),wh=$("#wheel");
   const rel=()=>{HELM.r=0;$("#wheelK").style.left="50%"};wh.addEventListener("pointerup",rel);wh.addEventListener("pointercancel",rel)}
 
 /* ================= SAVE ================= */
-let SAVEKEY="idyll-slot1";
+let SAVEKEY="idyll2-slot1";
 function saveGame(quiet){if(!S||!S.started)return;try{fogSave();const people=W.people.map(p=>p.emp&&p.emp!=="npc"?[p.id,p.emp,p.kind,p.job,p.boat||null]:null).filter(Boolean);
   storeSet(SAVEKEY,JSON.stringify({meta:saveMeta(),S:Object.assign({},S,{sel:null,follow:false}),people,cam:CAM,shoals:W.shoals.map(s=>s.d)}))}catch(e){if(!quiet)toast("Couldn't save: "+e.message)}}
 function loadGame(){try{const d=JSON.parse(storeGet(SAVEKEY)||"null");if(!d)return false;S=d.S;S.sel=null;

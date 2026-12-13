@@ -1,7 +1,7 @@
 /* ================= MAIN MENU, SAVE SLOTS AND CHARACTER CREATION ================= */
 const TACT=new Map();let tactN=0;const tact=f=>{const k="t"+(tactN++);TACT.set(k,f);return k};
 document.addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(!b)return;const f=TACT.get(b.dataset.t);if(f){e.stopPropagation();f()}});
-const SLOTS=["idyll-slot1","idyll-slot2","idyll-slot3"],TITLE={on:false,t:0};
+const SLOTS=["idyll2-slot1","idyll2-slot2","idyll2-slot3"],TITLE={on:false,t:0};
 function saveMeta(){const m=S.me;return m?{name:m.name,fem:m.fem,look:m.look||null,bg:m.bg||null,t:S.t,money:S.money,job:m.job?JOBS[m.job].n:null,boats:S.boats.filter(b=>b.owner==="you").length,real:Date.now()}:null}
 function slotInfo(k){const raw=storeGet(k);if(!raw)return null;try{const d=JSON.parse(raw);if(d.meta)return d.meta;const m=d.S&&d.S.me;return m?{name:m.name,fem:m.fem,look:m.look||null,t:d.S.t,money:d.S.money,job:m.job&&JOBS[m.job]?JOBS[m.job].n:null,real:STORE.mt[k]||0}:null}catch(e){return null}}
 const ago=ms=>{const s=(Date.now()-ms)/1000;return !ms?"":s<90?"just now":s<5400?Math.round(s/60)+" min ago":s<129600?Math.round(s/3600)+" h ago":Math.round(s/86400)+" days ago"};

@@ -73,7 +73,7 @@ function helmInput(){const th=$("#thr"),wh=$("#wheel");
   const rel=()=>{HELM.r=0;$("#wheelK").style.left="50%"};wh.addEventListener("pointerup",rel);wh.addEventListener("pointercancel",rel)}
 
 /* ================= SAVE ================= */
-let SAVEKEY="idyll-slot1";
+let SAVEKEY="idyll2-slot1";
 function saveGame(quiet){if(!S||!S.started)return;try{fogSave();const people=W.people.map(p=>p.emp&&p.emp!=="npc"?[p.id,p.emp,p.kind,p.job,p.boat||null]:null).filter(Boolean);
   storeSet(SAVEKEY,JSON.stringify({meta:saveMeta(),S:Object.assign({},S,{sel:null,follow:false}),people,cam:CAM,shoals:W.shoals.map(s=>s.d)}))}catch(e){if(!quiet)toast("Couldn't save: "+e.message)}}
 function loadGame(){try{const d=JSON.parse(storeGet(SAVEKEY)||"null");if(!d)return false;S=d.S;S.sel=null;
