@@ -440,6 +440,36 @@ const LASTN=["Olsen","Hansen","Larsen","Nilsen","Johansen","Pedersen","Andersen"
 const BOATNAMES=["Måken","Terna","Sølvpil","Hermine","Brisen","Lykken","Haabet","Anna Kathrine","Sjøblomsten","Kobberkjelen","Stormfuglen","Fremad","Dampjenta","Sørlandet",
   "Kristine","Odin","Tordenskjold","Sild","Havørn","Messing","Valkyrjen","Nordstjernen","Ternen","Skarven","Ærfuglen","Tobias","Laksen","Rosa","Gamle Jens","Kvikk"];
 
+/* ================= THE YEAR: four seasons =================
+   A year in Idyll is eight days: two of spring, two of summer, two of autumn, two of winter. The game opens in autumn 1889.
+   Seasons change the light (long white summer nights, short grey winter days), the weather (snow in winter, calm
+   summers), the colours of the land, what's in the sea and the fields, and how busy the town is. */
+const SEASON_DAYS=2,YEAR_DAYS=SEASON_DAYS*4,YEAR0=1889,SEASON_OFFSET=4;// day 0 is the first day of autumn
+const SEASONS=[
+  {n:"Spring",ic:"🌱",sun:[5.2,21],temp:8,wx:[.55,.35,.1],snow:.05,park:1,yachts:.5,fish:{herring:1.1,cod:1,mackerel:.9},crops:"planting"},
+  {n:"Summer",ic:"☀",sun:[3.6,22.8],temp:19,wx:[.72,.23,.05],snow:0,park:1.8,yachts:1.4,fish:{herring:.7,cod:.9,mackerel:1.4},crops:"growing"},
+  {n:"Autumn",ic:"🍂",sun:[6.6,18.6],temp:9,wx:[.48,.37,.15],snow:.08,park:.8,yachts:.6,fish:{herring:1,cod:1,mackerel:1},crops:"harvest"},
+  {n:"Winter",ic:"❄",sun:[8.8,15.6],temp:-3,wx:[.4,.38,.22],snow:.85,park:.35,yachts:.15,fish:{herring:1.5,cod:1.3,mackerel:.5},crops:null}];
+const yearDay=t=>dayOf(t)+SEASON_OFFSET,seasonIdx=t=>Math.floor((yearDay(t)%YEAR_DAYS)/SEASON_DAYS),SEA=t=>SEASONS[seasonIdx(t)];
+const yearOf=t=>YEAR0+Math.floor((yearDay(t)-SEASON_OFFSET+4)/YEAR_DAYS);// a new year begins with spring
+function seasonDateStr(t){const d=dayOf(t),s=SEA(t),ds=(yearDay(t)%SEASON_DAYS)+1;return `${WEEKDAY[(d+1)%7]} · ${s.n} ${ds===1?"I":"II"}, ${yearOf(t)}`}
+// light: sunrise and sunset move with the season, eased across each change
+function sunTimes(t){const y=(yearDay(t)%YEAR_DAYS)/SEASON_DAYS,i=Math.floor(y),f=y-i,a=SEASONS[i%4].sun,b=SEASONS[(i+1)%4].sun,e=f*f*(3-2*f)*.5;return [a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e]}
+function tempNow(t){t=t||S.t;const s=SEA(t),h=hourOf(t),day=dayOf(t);return Math.round(s.temp+Math.sin((h-9)/24*6.283)*4+((day*7919)%9-4)*.8-(S.wx&&S.wx.w==="gale"?3:0))}
+// the land's colours for each season; roofs carry snow in winter
+const PAL={
+  0:{land:"#d6c9aa",grass:"#b3bd7a",forest:"#5f7d4e",trees:["#4d7040","#55783f","#466a3c","#5e8046"],tint:"rgba(190,220,140,.22)",roofSnow:0},
+  1:{land:"#d9cba8",grass:"#9fb06a",forest:"#4f7044",trees:["#3e5a3a","#46633e","#355236","#4d6a40"],tint:"rgba(170,200,130,.22)",roofSnow:0},
+  2:{land:"#d3c4a2",grass:"#b8a86a",forest:"#6a6a42",trees:["#a0622c","#b8853a","#7a5a2e","#4a5e3a","#c49a40","#8c4a24"],tint:"rgba(230,180,110,.2)",roofSnow:0},
+  3:{land:"#e9ecee",grass:"#dfe5e8",forest:"#4a5a52",trees:["#2f4a3e","#3a5446","#2a4238","#dfe6ea"],tint:"rgba(255,255,255,.45)",roofSnow:.62}};
+let PALC=PAL[2];
+function applySeason(force){const i=seasonIdx(S.t);if(!force&&W.seasonI===i)return;const first=W.seasonI===undefined;W.seasonI=i;PALC=PAL[i];COL.land=PALC.land;COL.grass=PALC.grass;TCACHE.clear();
+  if(!first&&S.started){const s=SEASONS[i];note(`${s.ic} ${s.n} comes to Kristiansand. ${["The ice goes out of the Otra and the boats are tarred.","White nights, yachts in Gjestehavna, and everyone in the park.","Storms, herring, and the potato harvest in Lund.","Snow on the roofs, short days, and the herring running."][i]}`,"good")}}
+const roofSeason=c=>PALC.roofSnow&&c[0]==="#"?mixC(c,"#f4f6f8",PALC.roofSnow):c;
+function mixC(a,b,k){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return "#"+A.map((v,i)=>Math.round(v+(B[i]-v)*k).toString(16).padStart(2,"0")).join("")}
+// seasonal weather odds
+function seasonWeather(){const w=SEA(S.t).wx,r=rnd();return r<w[0]?"fair":r<w[0]+w[1]?"fresh":"gale"}
+
 /* ================= STATE & START-UP ================= */
 const MK=1/7.5;           // motion runs slower than the clock, so walking a street doesn't take a blink
 const DAY=86400,START_T=4.5*3600;
@@ -448,7 +478,7 @@ let S=null;               // everything that is saved
 const W={people:[],veh:[],plc:{},shoals:[],npcShips:[],air:null,fx:[],qN:[]};
 const P=id=>W.plc[id];
 const hourOf=t=>(t%DAY)/3600,dayOf=t=>Math.floor(t/DAY);
-function dateStr(t){const d=dayOf(t),dt=new Date(1889,9,1+d);return `${WEEKDAY[(d+1)%7]} ${dt.getDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][dt.getMonth()]} ${dt.getFullYear()}`}
+function dateStr(t){return seasonDateStr(t)}
 const clockStr=t=>{const h=Math.floor(hourOf(t)),m=Math.floor((t%3600)/60);return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`};
 const kr=v=>`${Math.round(v).toLocaleString("en-US")} kr`;
 
@@ -791,7 +821,7 @@ function hireTo(p,role,owner){owner=owner||"you";p.emp=owner;p.kind=role.kind===
   if(owner==="you")S.hires[p.id]=role;else{const bz=role.biz&&S.biz[role.biz];if(bz)bz.workers.push(p.id)}
   if(p.state==="aboard"){const b=boatById(p.boat);if(b)b.crew=Math.max(0,b.crew-1);p.state="in"}p.next=0}
 function fire(p){delete S.hires[p.id];if(p.state==="aboard"){const b=boatById(p.boat);if(b)b.crew=Math.max(0,b.crew-1)}p.emp=null;p.kind="seeker";p.boat=null;p.job={kind:"seeker",place:null,start:0,end:0};p.state="in";p.next=0}
-function rollWeather(){const r=rnd();const w=r<.55?"fair":r<.85?"fresh":"gale";S.wx={w,wind:w==="fair"?3+rnd()*4:w==="fresh"?8+rnd()*5:15+rnd()*7,dir:180+rnd()*120};S.wx.sky=skyFor(w)
+function rollWeather(){const w=seasonWeather();S.wx={w,wind:w==="fair"?3+rnd()*4:w==="fresh"?8+rnd()*5:15+rnd()*7,dir:180+rnd()*120};S.wx.sky=skyFor(w)
   if(w==="gale")note("A gale is blowing in from the Skagerrak. Small boats stay home today.","bad")}
 
 /* ================= THE CLOCK ================= */
@@ -837,15 +867,15 @@ function drawStatic(g,x0,y0,x1,y1,s){
     const fo=(i,j)=>i>=0&&j>=0&&i<FW&&j<FH&&FOREST[j*FW+i],edge=(i,j)=>!fo(i-1,j)||!fo(i+1,j)||!fo(i,j-1)||!fo(i,j+1);
     // a soft halo of scrub and young trees where the forest gives way to fields
     for(const [r,c] of [[24,"rgba(93,118,80,.16)"],[19,"rgba(93,118,80,.26)"]]){g.fillStyle=c;g.beginPath();for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]&&edge(i,j)){const h=((i*2654435761)^(j*40503))>>>0,x=X0+(i+.5)*FR+(h%9-4),y=Y1-(j+.5)*FR+((h>>5)%9-4);g.moveTo(x+r,y);g.arc(x,y,r,0,6.28)}g.fill()}
-    g.fillStyle="#5d7650";g.beginPath();for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]){const e=edge(i,j),h=((i*2654435761)^(j*40503))>>>0,r=e?10+h%4:15,x=X0+(i+.5)*FR+(e?(h%11-5):0),y=Y1-(j+.5)*FR+(e?((h>>6)%11-5):0);g.moveTo(x+r,y);g.arc(x,y,r,0,6.28)}g.fill();
+    g.fillStyle=PALC.forest;g.beginPath();for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]){const e=edge(i,j),h=((i*2654435761)^(j*40503))>>>0,r=e?10+h%4:15,x=X0+(i+.5)*FR+(e?(h%11-5):0),y=Y1-(j+.5)*FR+(e?((h>>6)%11-5):0);g.moveTo(x+r,y);g.arc(x,y,r,0,6.28)}g.fill();
     if(s>=.9){const T=[];for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]){for(let k=0;k<3;k++){const h=((i*73856093)^(j*19349663)^(k*83492791))>>>0;T.push([X0+i*FR+(h%997)/997*FR,Y1-j*FR-((h>>10)%991)/991*FR,3.2+(h%5),h])}
         // stray trees and bushes spilling out past the edge
         if(edge(i,j))for(const [di,dj] of [[-1,0],[1,0],[0,-1],[0,1]])if(!fo(i+di,j+dj))for(let k=0;k<3;k++){const h=((i*92821)^(j*68917)^((k+di*3+dj*7+20)*83492791))>>>0,d=(h%1000)/1000;if(d>.7)continue;
           const x=X0+(i+.5)*FR+di*FR*(.45+d*.7)+((h>>11)%13-6),y=Y1-(j+.5)*FR-dj*FR*(.45+d*.7)+((h>>15)%13-6);if(isWater(x,y)||bldAt(x,y))continue;T.push([x,y,(1.6+(h%3))*(1-d*.5),h])}}
       T.sort((a,b)=>b[1]-a[1]);
       g.fillStyle="rgba(25,35,20,.35)";g.beginPath();for(const [x,y,r] of T){g.moveTo(x+r+1.2,y-1.2);g.arc(x+1.2,y-1.2,r,0,6.28)}g.fill();
-      for(const [x,y,r,h] of T){g.fillStyle=["#3e5a3a","#46633e","#355236","#4d6a40"][h%4];g.beginPath();g.arc(x,y,r,0,6.28);g.fill();if(s>=2){g.strokeStyle="rgba(20,18,10,.6)";g.lineWidth=.25;g.stroke()}
-        g.fillStyle="rgba(170,200,130,.22)";g.beginPath();g.arc(x-r*.3,y+r*.3,r*.45,0,6.28);g.fill()}}}
+      for(const [x,y,r,h] of T){g.fillStyle=PALC.trees[h%PALC.trees.length];g.beginPath();g.arc(x,y,r,0,6.28);g.fill();if(s>=2){g.strokeStyle="rgba(20,18,10,.6)";g.lineWidth=.25;g.stroke()}
+        g.fillStyle=PALC.tint;g.beginPath();g.arc(x-r*.3,y+r*.3,r*.45,0,6.28);g.fill()}}}
   // a soft darker rim where land meets water
   g.strokeStyle=COL.ink;g.globalAlpha=.75;g.lineWidth=Math.max(.6,1.4/s);g.beginPath();for(const p of LAND)if(vis(p))tracePoly(g,p);g.stroke();g.globalAlpha=1;
   // streets: edge then fill, wider for big roads
@@ -864,7 +894,7 @@ function drawStatic(g,x0,y0,x1,y1,s){
   g.fillStyle="rgba(40,30,20,.28)";g.beginPath();for(const b of bl){const hgt=bH(b);g.moveTo(b.p[0][0]+hgt*.45,b.p[0][1]-hgt*.25);for(let i=1;i<4;i++)g.lineTo(b.p[i][0]+hgt*.45,b.p[i][1]-hgt*.25);g.closePath()}g.fill();
   for(const b of bl){if(b.tag==="church"){drawCathedral(g,b,s);continue}const pl=PLOTB.get(b.i),hgt=bH(b),off=hgt*.32,wear=((b.i*2654435761)>>>0)%100,big=b.area>900,boat=!big&&b.area<320&&clearance(b.x,b.y-6)<14&&clearance(b.x,b.y-6)>=0&&nearWaterB(b);
     let wall=pl?pl:big?"#d9d2c4":boat?"#9b3b26":(b.hue%11===0?"#e9cf86":b.hue%13===0?"#a9c3c8":"#f4f0e6");
-    let roof=COL.roof[b.hue%6];if(big)roof=["#5b6a6e","#6b5a52","#4e5a5e"][b.hue%3];if(boat)roof="#2f2a29";
+    let roof=COL.roof[b.hue%6];if(big)roof=["#5b6a6e","#6b5a52","#4e5a5e"][b.hue%3];if(boat)roof="#2f2a29";roof=roofSeason(roof);
     if(wear<5&&!pl&&!b.tag&&!big){wall=shade(wall,-.18);roof=shade(roof,-.2)}else if(wear%7===0&&!pl&&wall[0]==="#")wall=shade(wall,-.07);
     if(b.tag==="lodge"){wall="#4a4038";roof="#4f7f6a"}else if(b.tag==="tower"){wall="#8f877a";roof="#3a3530"}else if(b.tag==="boathouse"||b.tag==="landing"){wall="#2f2a26";roof="#4a3a2c"}
     g.fillStyle=wall;g.beginPath();tracePoly(g,b.p);g.fill();g.strokeStyle=COL.ink;g.lineWidth=Math.max(.35,.9/s);g.stroke();
@@ -951,7 +981,8 @@ function drawMap(){const need=CAM.z*DPR;let level=0;while(level<LS.length-1&&LS[
       const k=TPX/T2,sxp=(i*T-ii*T2)*k,syp=((jj+1)*T2-(j+1)*T)*k;ctx.drawImage(t2.c,sxp,syp,T*k,T*k,sx(i*T),sy((j+1)*T),T*CAM.z+.6,T*CAM.z+.6);break}}}
 // light from the time of day
 // October: dark from about half past seven in the evening to six in the morning
-function daylight(){const h=hourOf(S.t);if(h<6||h>19.6)return 0;if(h<7.4)return (h-6)/1.4;if(h>18.1)return (19.6-h)/1.5;return 1}
+function daylight(){const h=hourOf(S.t),[r,s]=sunTimes(S.t),dusk=s>22?.55:0;// summer nights never get fully dark
+  if(h<r-1.4||h>s+1.5)return dusk;if(h<r)return Math.max(dusk,(h-(r-1.4))/1.4);if(h>s)return Math.max(dusk,(s+1.5-h)/1.5);return 1}
 function drawWater(){const dl=daylight();ctx.fillStyle=COL.water;ctx.fillRect(0,0,VW,VH);
   drawWaves();
   if(false){ctx.strokeStyle=`rgba(220,235,235,${.05+.05*dl})`;ctx.lineWidth=1;const step=34,t=S.t/40;const x0=Math.floor(wx(0)/step)*step,x1=wx(VW),y0=Math.floor(wy(VH)/step)*step,y1=wy(0);
@@ -1156,7 +1187,7 @@ const ACT={};let actN=0;const btn=(label,f,cls,dis)=>{const k="a"+(actN++);ACT[k
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const f=ACT[b.dataset.a];if(f){e.stopPropagation();f();UI.refresh(true)}});
 const UI={
   open:null,
-  top(){$("#clock").innerHTML=`<b>${clockStr(S.t)}</b><span>${dateStr(S.t).replace(/^(\w{3})\w*/,"$1").replace(/ \d{4}$/,"")} · ${WXN()}</span>`;
+  top(){$("#clock").innerHTML=`<b>${clockStr(S.t)}</b><span>${SEA(S.t).ic} ${dateStr(S.t).replace(/^(\w{3})\w*/,"$1").replace(/, \d{4}$/,"")} · ${tempNow()}° · ${WXN()}</span>`;
     meCard();
     document.querySelectorAll("#speeds button").forEach(b=>b.classList.toggle("on",+b.dataset.s===S.speed))},
   refresh(force){if(!force&&performance.now()-(UI.lastR||0)<400)return;UI.lastR=performance.now();actN=0;for(const k in ACT)delete ACT[k];UI.top();UI.panel();if(UI.open)UI.modal(UI.open,true);UI.obj();abilBar()},
@@ -1877,9 +1908,10 @@ function audioStep(dt){if(!AU.ctx||!S.started)return;const C=AU.ctx,t=C.currentT
 
 /* ================= SEA AND SKY: waves, clouds, rain, snow, fog ================= */
 // --- weather state: gameplay keeps S.wx.w (fair / fresh / gale); the sky adds cloud, rain, fog and snow on top
-function skyFor(w){const r=rnd();const cold=dayOf(S.t)>=44;
+function skyFor(w){const r=rnd();const cold=rnd()<SEA(S.t).snow;
   const sky=w==="gale"?{cloud:.95,rain:.75+rnd()*.25,fog:0,shower:0}:w==="fresh"?{cloud:.55+rnd()*.35,rain:r<.45?.35+rnd()*.4:0,fog:0,shower:r<.45?1:0}:
     {cloud:r<.35?.05+rnd()*.2:r<.75?.25+rnd()*.35:.65+rnd()*.25,rain:r>.85?.25+rnd()*.3:0,fog:r<.22?.55+rnd()*.4:0,shower:r>.85?1:0};
+  if(SEA(S.t).n==="Winter"&&sky.rain===0&&r<.45){sky.rain=.25+rnd()*.35;sky.shower=1}if(SEA(S.t).n==="Summer"&&!sky.shower&&w==="fair")sky.cloud*=.6;
   sky.snow=cold&&sky.rain>0?1:0;return sky}
 const WXN=()=>{const k=W.sky||{};if(k.fog>.35)return "fog";if(k.rain>.15)return k.snow?"snow":k.rain>.6?"heavy rain":"rain";if(S.wx.w==="gale")return "gale";if(k.cloud>.7)return "overcast";if(k.cloud>.35)return "cloudy";return S.wx.w==="fresh"?"breezy":"fair"};
 // the sky eases toward the day's weather: showers come and go, morning fog burns off before noon
@@ -2451,7 +2483,7 @@ const HOUSEKINDS={
   company:{n:"Trading house",w:"company",join:"Join the company",member:"partner",d:"A merchant house: members' wages come home with a bonus, and trade comes easier.",upkeep:.2,wage:1.2,kids:.45},
   militia:{n:"Militia",w:"company",join:"Join the militia",member:"militia guard",d:"A citizens' guard: good with fists, friends with the constables. Heat cools quicker.",upkeep:.2,guard:true,kids:.45}};
 const HCOLS=["#9c3424","#25394a","#4b6b3a","#c9a24a","#5a3a6a","#2a2622"];
-const FYEAR=5*DAY;// the family's clock runs fast: a year passes every five days
+const FYEAR=YEAR_DAYS*DAY;// a family year is a calendar year: eight days, four seasons
 function houseOf(){return S.dyn||null}
 function foundHouse(name,kind,col){S.dyn={name:name.trim()||S.me.name.split(" ").slice(-1)[0],kind:HOUSEKINDS[kind]?kind:"family",col:col||HCOLS[0],founded:S.t,day:dayOf(S.t),m:[],nid:1};
   note(`The house of ${S.dyn.name} is founded.`,"good")}
@@ -2534,7 +2566,7 @@ function houseHtml(){const D=S.dyn;
       <div class="vb lo" title="Loyalty"><span style="width:${f.loyalty}%"></span></div><span class="as">${age<16?"growing up":o?o[1]:"idle"}</span></div>${age>=16&&p?btn("Orders",()=>UI.modal("assign:"+f.id),"sm"):""}</div>`}
   h+=`</div>`;if(!D.m.length)h+=`<p class="dim">Nobody yet. Talk to people about joining${K.kids?", court someone":""}, or send for a cousin.</p>`;
   h+=`<div class="btns">${btn("Send for a cousin (3 kr)",sendForCousin)}${btn("Rename",()=>{const n=prompt("New name for the house:",D.name);if(n&&n.trim()){D.name=n.trim();UI.modal("house")}})}</div>`;
-  h+=`<p class="dim">Keep costs ${(K.upkeep).toFixed(2)} kr a day for each grown member. Children are born to married heads of house; the family's clock runs fast here, a year every five days, and at sixteen they step out to work for you. Loyalty rises with time and falls when there isn't enough money; the disloyal leave.</p>`;return h}
+  h+=`<p class="dim">Keep costs ${(K.upkeep).toFixed(2)} kr a day for each grown member. Children are born to married heads of house; a year passes every eight days (two for each season), and at sixteen they step out to work for you. Loyalty rises with time and falls when there isn't enough money; the disloyal leave.</p>`;return h}
 function assignHtml(id){const f=famById(+id);if(!f)return "";let h=`<h2>Orders for ${esc(f.name)}</h2><div class="opts">`;assignOptions(f).forEach(([a,n,d],i)=>h+=`<button class="opt ${f.assign===a?"cur":""}" data-a="${(()=>{const k="a"+(actN++);ACT[k]=()=>{setAssign(f,a);UI.modal("house")};return k})()}"><em>${i+1}</em><span>${esc(n)}${f.assign===a?" ✓":""}<small>${esc(d)}</small></span></button>`);
   return h+`</div><div class="btns">${btn("Back",()=>UI.modal("house"))}${f.rel!=="spouse"&&f.rel!=="child"?btn("Send away",()=>{famLeave(f,"is sent away");UI.modal("house")}):""}</div>`}
 
@@ -2629,7 +2661,7 @@ function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;if(d.ca
   return S.started}
 /* ================= START ================= */
 let last=0;
-function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on)titleDrift(dt);if(S&&S.wx)skyStep(dt);if(CUT.on)cutStep(dt);
+function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on)titleDrift(dt);if(S&&S.wx){skyStep(dt);applySeason()}if(CUT.on)cutStep(dt);
   if(S.started){if(!CUT.on)keysStep(dt);moveStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);musicTick();if(ts-(W.lifeT||0)>500){W.lifeT=ts;errandsStep();fogStep();voiceStep()}if(S.speed)famStep(dt*60*S.speed)
     if(!S.sel&&S.me&&!S.me.aboard&&S.follow!==false){}
     if(S.follow&&!CUT.on){const s=S.sel||{k:"me"};const o=s.k==="me"?(S.me.aboard?boatById(S.me.aboard):S.me):s.k==="boat"?(boatById(s.id)||W.npcShips.find(b=>b.id===s.id)):s.k==="person"?W.people[s.id]:s.k==="veh"?W.veh.find(v=>v.id===s.id):null;if(o&&o.state!=="away"){CAM.x+=(o.x-CAM.x)*Math.min(1,dt*4);CAM.y+=(o.y-CAM.y)*Math.min(1,dt*4)}}

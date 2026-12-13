@@ -6,7 +6,7 @@ let S=null;               // everything that is saved
 const W={people:[],veh:[],plc:{},shoals:[],npcShips:[],air:null,fx:[],qN:[]};
 const P=id=>W.plc[id];
 const hourOf=t=>(t%DAY)/3600,dayOf=t=>Math.floor(t/DAY);
-function dateStr(t){const d=dayOf(t),dt=new Date(1889,9,1+d);return `${WEEKDAY[(d+1)%7]} ${dt.getDate()} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][dt.getMonth()]} ${dt.getFullYear()}`}
+function dateStr(t){return seasonDateStr(t)}
 const clockStr=t=>{const h=Math.floor(hourOf(t)),m=Math.floor((t%3600)/60);return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`};
 const kr=v=>`${Math.round(v).toLocaleString("en-US")} kr`;
 

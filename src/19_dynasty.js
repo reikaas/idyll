@@ -8,7 +8,7 @@ const HOUSEKINDS={
   company:{n:"Trading house",w:"company",join:"Join the company",member:"partner",d:"A merchant house: members' wages come home with a bonus, and trade comes easier.",upkeep:.2,wage:1.2,kids:.45},
   militia:{n:"Militia",w:"company",join:"Join the militia",member:"militia guard",d:"A citizens' guard: good with fists, friends with the constables. Heat cools quicker.",upkeep:.2,guard:true,kids:.45}};
 const HCOLS=["#9c3424","#25394a","#4b6b3a","#c9a24a","#5a3a6a","#2a2622"];
-const FYEAR=5*DAY;// the family's clock runs fast: a year passes every five days
+const FYEAR=YEAR_DAYS*DAY;// a family year is a calendar year: eight days, four seasons
 function houseOf(){return S.dyn||null}
 function foundHouse(name,kind,col){S.dyn={name:name.trim()||S.me.name.split(" ").slice(-1)[0],kind:HOUSEKINDS[kind]?kind:"family",col:col||HCOLS[0],founded:S.t,day:dayOf(S.t),m:[],nid:1};
   note(`The house of ${S.dyn.name} is founded.`,"good")}
@@ -91,6 +91,6 @@ function houseHtml(){const D=S.dyn;
       <div class="vb lo" title="Loyalty"><span style="width:${f.loyalty}%"></span></div><span class="as">${age<16?"growing up":o?o[1]:"idle"}</span></div>${age>=16&&p?btn("Orders",()=>UI.modal("assign:"+f.id),"sm"):""}</div>`}
   h+=`</div>`;if(!D.m.length)h+=`<p class="dim">Nobody yet. Talk to people about joining${K.kids?", court someone":""}, or send for a cousin.</p>`;
   h+=`<div class="btns">${btn("Send for a cousin (3 kr)",sendForCousin)}${btn("Rename",()=>{const n=prompt("New name for the house:",D.name);if(n&&n.trim()){D.name=n.trim();UI.modal("house")}})}</div>`;
-  h+=`<p class="dim">Keep costs ${(K.upkeep).toFixed(2)} kr a day for each grown member. Children are born to married heads of house; the family's clock runs fast here, a year every five days, and at sixteen they step out to work for you. Loyalty rises with time and falls when there isn't enough money; the disloyal leave.</p>`;return h}
+  h+=`<p class="dim">Keep costs ${(K.upkeep).toFixed(2)} kr a day for each grown member. Children are born to married heads of house; a year passes every eight days (two for each season), and at sixteen they step out to work for you. Loyalty rises with time and falls when there isn't enough money; the disloyal leave.</p>`;return h}
 function assignHtml(id){const f=famById(+id);if(!f)return "";let h=`<h2>Orders for ${esc(f.name)}</h2><div class="opts">`;assignOptions(f).forEach(([a,n,d],i)=>h+=`<button class="opt ${f.assign===a?"cur":""}" data-a="${(()=>{const k="a"+(actN++);ACT[k]=()=>{setAssign(f,a);UI.modal("house")};return k})()}"><em>${i+1}</em><span>${esc(n)}${f.assign===a?" ✓":""}<small>${esc(d)}</small></span></button>`);
   return h+`</div><div class="btns">${btn("Back",()=>UI.modal("house"))}${f.rel!=="spouse"&&f.rel!=="child"?btn("Send away",()=>{famLeave(f,"is sent away");UI.modal("house")}):""}</div>`}

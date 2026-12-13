@@ -1,8 +1,9 @@
 /* ================= SEA AND SKY: waves, clouds, rain, snow, fog ================= */
 // --- weather state: gameplay keeps S.wx.w (fair / fresh / gale); the sky adds cloud, rain, fog and snow on top
-function skyFor(w){const r=rnd();const cold=dayOf(S.t)>=44;
+function skyFor(w){const r=rnd();const cold=rnd()<SEA(S.t).snow;
   const sky=w==="gale"?{cloud:.95,rain:.75+rnd()*.25,fog:0,shower:0}:w==="fresh"?{cloud:.55+rnd()*.35,rain:r<.45?.35+rnd()*.4:0,fog:0,shower:r<.45?1:0}:
     {cloud:r<.35?.05+rnd()*.2:r<.75?.25+rnd()*.35:.65+rnd()*.25,rain:r>.85?.25+rnd()*.3:0,fog:r<.22?.55+rnd()*.4:0,shower:r>.85?1:0};
+  if(SEA(S.t).n==="Winter"&&sky.rain===0&&r<.45){sky.rain=.25+rnd()*.35;sky.shower=1}if(SEA(S.t).n==="Summer"&&!sky.shower&&w==="fair")sky.cloud*=.6;
   sky.snow=cold&&sky.rain>0?1:0;return sky}
 const WXN=()=>{const k=W.sky||{};if(k.fog>.35)return "fog";if(k.rain>.15)return k.snow?"snow":k.rain>.6?"heavy rain":"rain";if(S.wx.w==="gale")return "gale";if(k.cloud>.7)return "overcast";if(k.cloud>.35)return "cloudy";return S.wx.w==="fresh"?"breezy":"fair"};
 // the sky eases toward the day's weather: showers come and go, morning fog burns off before noon

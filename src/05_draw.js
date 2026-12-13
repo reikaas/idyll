@@ -20,15 +20,15 @@ function drawStatic(g,x0,y0,x1,y1,s){
     const fo=(i,j)=>i>=0&&j>=0&&i<FW&&j<FH&&FOREST[j*FW+i],edge=(i,j)=>!fo(i-1,j)||!fo(i+1,j)||!fo(i,j-1)||!fo(i,j+1);
     // a soft halo of scrub and young trees where the forest gives way to fields
     for(const [r,c] of [[24,"rgba(93,118,80,.16)"],[19,"rgba(93,118,80,.26)"]]){g.fillStyle=c;g.beginPath();for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]&&edge(i,j)){const h=((i*2654435761)^(j*40503))>>>0,x=X0+(i+.5)*FR+(h%9-4),y=Y1-(j+.5)*FR+((h>>5)%9-4);g.moveTo(x+r,y);g.arc(x,y,r,0,6.28)}g.fill()}
-    g.fillStyle="#5d7650";g.beginPath();for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]){const e=edge(i,j),h=((i*2654435761)^(j*40503))>>>0,r=e?10+h%4:15,x=X0+(i+.5)*FR+(e?(h%11-5):0),y=Y1-(j+.5)*FR+(e?((h>>6)%11-5):0);g.moveTo(x+r,y);g.arc(x,y,r,0,6.28)}g.fill();
+    g.fillStyle=PALC.forest;g.beginPath();for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]){const e=edge(i,j),h=((i*2654435761)^(j*40503))>>>0,r=e?10+h%4:15,x=X0+(i+.5)*FR+(e?(h%11-5):0),y=Y1-(j+.5)*FR+(e?((h>>6)%11-5):0);g.moveTo(x+r,y);g.arc(x,y,r,0,6.28)}g.fill();
     if(s>=.9){const T=[];for(let j=fj0;j<=fj1;j++)for(let i=fi0;i<=fi1;i++)if(FOREST[j*FW+i]){for(let k=0;k<3;k++){const h=((i*73856093)^(j*19349663)^(k*83492791))>>>0;T.push([X0+i*FR+(h%997)/997*FR,Y1-j*FR-((h>>10)%991)/991*FR,3.2+(h%5),h])}
         // stray trees and bushes spilling out past the edge
         if(edge(i,j))for(const [di,dj] of [[-1,0],[1,0],[0,-1],[0,1]])if(!fo(i+di,j+dj))for(let k=0;k<3;k++){const h=((i*92821)^(j*68917)^((k+di*3+dj*7+20)*83492791))>>>0,d=(h%1000)/1000;if(d>.7)continue;
           const x=X0+(i+.5)*FR+di*FR*(.45+d*.7)+((h>>11)%13-6),y=Y1-(j+.5)*FR-dj*FR*(.45+d*.7)+((h>>15)%13-6);if(isWater(x,y)||bldAt(x,y))continue;T.push([x,y,(1.6+(h%3))*(1-d*.5),h])}}
       T.sort((a,b)=>b[1]-a[1]);
       g.fillStyle="rgba(25,35,20,.35)";g.beginPath();for(const [x,y,r] of T){g.moveTo(x+r+1.2,y-1.2);g.arc(x+1.2,y-1.2,r,0,6.28)}g.fill();
-      for(const [x,y,r,h] of T){g.fillStyle=["#3e5a3a","#46633e","#355236","#4d6a40"][h%4];g.beginPath();g.arc(x,y,r,0,6.28);g.fill();if(s>=2){g.strokeStyle="rgba(20,18,10,.6)";g.lineWidth=.25;g.stroke()}
-        g.fillStyle="rgba(170,200,130,.22)";g.beginPath();g.arc(x-r*.3,y+r*.3,r*.45,0,6.28);g.fill()}}}
+      for(const [x,y,r,h] of T){g.fillStyle=PALC.trees[h%PALC.trees.length];g.beginPath();g.arc(x,y,r,0,6.28);g.fill();if(s>=2){g.strokeStyle="rgba(20,18,10,.6)";g.lineWidth=.25;g.stroke()}
+        g.fillStyle=PALC.tint;g.beginPath();g.arc(x-r*.3,y+r*.3,r*.45,0,6.28);g.fill()}}}
   // a soft darker rim where land meets water
   g.strokeStyle=COL.ink;g.globalAlpha=.75;g.lineWidth=Math.max(.6,1.4/s);g.beginPath();for(const p of LAND)if(vis(p))tracePoly(g,p);g.stroke();g.globalAlpha=1;
   // streets: edge then fill, wider for big roads
@@ -47,7 +47,7 @@ function drawStatic(g,x0,y0,x1,y1,s){
   g.fillStyle="rgba(40,30,20,.28)";g.beginPath();for(const b of bl){const hgt=bH(b);g.moveTo(b.p[0][0]+hgt*.45,b.p[0][1]-hgt*.25);for(let i=1;i<4;i++)g.lineTo(b.p[i][0]+hgt*.45,b.p[i][1]-hgt*.25);g.closePath()}g.fill();
   for(const b of bl){if(b.tag==="church"){drawCathedral(g,b,s);continue}const pl=PLOTB.get(b.i),hgt=bH(b),off=hgt*.32,wear=((b.i*2654435761)>>>0)%100,big=b.area>900,boat=!big&&b.area<320&&clearance(b.x,b.y-6)<14&&clearance(b.x,b.y-6)>=0&&nearWaterB(b);
     let wall=pl?pl:big?"#d9d2c4":boat?"#9b3b26":(b.hue%11===0?"#e9cf86":b.hue%13===0?"#a9c3c8":"#f4f0e6");
-    let roof=COL.roof[b.hue%6];if(big)roof=["#5b6a6e","#6b5a52","#4e5a5e"][b.hue%3];if(boat)roof="#2f2a29";
+    let roof=COL.roof[b.hue%6];if(big)roof=["#5b6a6e","#6b5a52","#4e5a5e"][b.hue%3];if(boat)roof="#2f2a29";roof=roofSeason(roof);
     if(wear<5&&!pl&&!b.tag&&!big){wall=shade(wall,-.18);roof=shade(roof,-.2)}else if(wear%7===0&&!pl&&wall[0]==="#")wall=shade(wall,-.07);
     if(b.tag==="lodge"){wall="#4a4038";roof="#4f7f6a"}else if(b.tag==="tower"){wall="#8f877a";roof="#3a3530"}else if(b.tag==="boathouse"||b.tag==="landing"){wall="#2f2a26";roof="#4a3a2c"}
     g.fillStyle=wall;g.beginPath();tracePoly(g,b.p);g.fill();g.strokeStyle=COL.ink;g.lineWidth=Math.max(.35,.9/s);g.stroke();
@@ -134,7 +134,8 @@ function drawMap(){const need=CAM.z*DPR;let level=0;while(level<LS.length-1&&LS[
       const k=TPX/T2,sxp=(i*T-ii*T2)*k,syp=((jj+1)*T2-(j+1)*T)*k;ctx.drawImage(t2.c,sxp,syp,T*k,T*k,sx(i*T),sy((j+1)*T),T*CAM.z+.6,T*CAM.z+.6);break}}}
 // light from the time of day
 // October: dark from about half past seven in the evening to six in the morning
-function daylight(){const h=hourOf(S.t);if(h<6||h>19.6)return 0;if(h<7.4)return (h-6)/1.4;if(h>18.1)return (19.6-h)/1.5;return 1}
+function daylight(){const h=hourOf(S.t),[r,s]=sunTimes(S.t),dusk=s>22?.55:0;// summer nights never get fully dark
+  if(h<r-1.4||h>s+1.5)return dusk;if(h<r)return Math.max(dusk,(h-(r-1.4))/1.4);if(h>s)return Math.max(dusk,(s+1.5-h)/1.5);return 1}
 function drawWater(){const dl=daylight();ctx.fillStyle=COL.water;ctx.fillRect(0,0,VW,VH);
   drawWaves();
   if(false){ctx.strokeStyle=`rgba(220,235,235,${.05+.05*dl})`;ctx.lineWidth=1;const step=34,t=S.t/40;const x0=Math.floor(wx(0)/step)*step,x1=wx(VW),y0=Math.floor(wy(VH)/step)*step,y1=wy(0);

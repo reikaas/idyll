@@ -9,7 +9,7 @@ const ACT={};let actN=0;const btn=(label,f,cls,dis)=>{const k="a"+(actN++);ACT[k
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const f=ACT[b.dataset.a];if(f){e.stopPropagation();f();UI.refresh(true)}});
 const UI={
   open:null,
-  top(){$("#clock").innerHTML=`<b>${clockStr(S.t)}</b><span>${dateStr(S.t).replace(/^(\w{3})\w*/,"$1").replace(/ \d{4}$/,"")} · ${WXN()}</span>`;
+  top(){$("#clock").innerHTML=`<b>${clockStr(S.t)}</b><span>${SEA(S.t).ic} ${dateStr(S.t).replace(/^(\w{3})\w*/,"$1").replace(/, \d{4}$/,"")} · ${tempNow()}° · ${WXN()}</span>`;
     meCard();
     document.querySelectorAll("#speeds button").forEach(b=>b.classList.toggle("on",+b.dataset.s===S.speed))},
   refresh(force){if(!force&&performance.now()-(UI.lastR||0)<400)return;UI.lastR=performance.now();actN=0;for(const k in ACT)delete ACT[k];UI.top();UI.panel();if(UI.open)UI.modal(UI.open,true);UI.obj();abilBar()},
