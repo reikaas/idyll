@@ -42,17 +42,11 @@ Also fixed in step 1: sea pathfinding had a rounding bug that made searches run 
 - [x] Your character's own thoughts at first moments (night, fog, Domkirken, cutters, heat…)
 - [ ] Later: lantern lighting with shadows from houses; lifting roofs to see inside; inventory with gear slots; painted portraits for main characters
 
-## Street fighting (in progress)
-- [x] Skirmish mode from the main menu: you with a Jarmann rifle and three goons vs the Gravane Gang at Fiskebrygga, two waves and Svarte-Ola
-- [x] Twin-stick controls (mouse / right stick / touch aim stick), steadying, reload, roll, bandages, hold/follow orders, reviving downed goons
-- [x] Cover: parked steam cars, wagons, carts, crates, barrels, ash bins, fish boxes all over town; tall cover stops bullets and sight, low cover shelters whoever crouches behind
-- [x] Smarter enemies: take cover, get pinned by near misses, flank, shout to each other, chase your last known position, weave when rushing, run when beaten
-- [x] Black-powder smoke, tracers, muzzle flash
-- [x] Five test fights: Market day on Torvet, Night on Fiskebrygga, Hold the line at Gjestehavna, Three against one, Turn-based standoff
-- [x] Turn mode (T in any fight): time stops while you plan a move and a shot with hit chances, then a 1.5 s turn plays out
-- [x] No auto-aim
-- [ ] Walk-in interiors: roofs lift when you step inside; rooms, doors, furniture as cover; burglary and fights indoors
-- [ ] Next: fights inside the main game (gang turf, robberies gone wrong), more weapons, dynamite, wounds that last
+## Fighting (rethought)
+- [x] Guns and the skirmish test mode dropped. Fighting will be close-quarters brawls and assassination attempts inside the main game.
+- [x] Click / tap to move: routes planned along streets with corners cut, drawn as a lit trail with travel time; double-tap to hurry; mouse hover previews the route
+- [ ] Brawls and assassinations (turn-based or pausable, to be decided)
+- [ ] Walk-in interiors: roofs lift when you step inside; rooms, doors, furniture
 
 ## Step 4 — New opening and main quest
 - [ ] Start waiting on the quay at Tømmerstø; your cousin picks you up in his leaky boat

@@ -13,7 +13,7 @@ function hitTest(px,py){const x=wx(px),y=wy(py),z=CAM.z;
   const b=bldAt(x,y);if(b){const pl=Object.values(W.plc).find(p=>p.b===b);return pl?{k:"place",id:pl.id}:{k:"bld",id:b.i}}
   if(isWater(x,y))return {k:"water",x,y};return null}
 function tap(px,py){if(S.me&&S.me.sleeping){wake();UI.refresh(true);return}const h=hitTest(px,py),s=S.sel;
-  const walk=(x,y)=>{if(S.me&&!S.me.aboard&&!S.me.working){meWalkTo(x,y);S.sel={k:"me"};S.follow=true;UI.refresh(true);return true}return false};
+  const run=tapRun(px,py),walk=(x,y)=>{if(S.me&&!S.me.aboard&&!S.me.working){meWalkTo(x,y,run);S.sel={k:"me"};S.follow=true;UI.refresh(true);return true}return false};
   if(h&&h.k==="bld"){if(walk(wx(px),wy(py)))return}
   if(!h&&!isWater(wx(px),wy(py))){if(walk(wx(px),wy(py)))return}
   if(h&&h.k==="water"){const b=(s&&s.k==="boat"&&boatById(s.id))||(S.me&&S.me.aboard&&boatById(S.me.aboard));if(b&&b.owner==="you"&&!b.manual&&b.state!=="away"){
@@ -24,21 +24,20 @@ function tap(px,py){if(S.me&&S.me.sleeping){wake();UI.refresh(true);return}const
     S.sel=null;S.follow=false;stopHelm();UI.refresh(true);return}
   if(h&&h.k==="boat"&&s&&s.k==="boat"&&s.id!==h.id)stopHelm();
   S.sel=h;if(!h){S.follow=false;stopHelm()}S.panelMin=false;UI.refresh(true)}
-cv.addEventListener("pointerdown",e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}if(SK.on){skPointerDown(e);return}if(stickDown(e))return;if(e.pointerType==="touch")MV.touch=true;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+cv.addEventListener("pointerdown",e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,[e.clientX,e.clientY]);
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:hyp(a[0]-b[0],a[1]-b[1]),z:CAM.z};drag=null}else drag={x:e.clientX,y:e.clientY,cx:CAM.x,cy:CAM.y,moved:false,t:performance.now()}});
-cv.addEventListener("pointermove",e=>{if(SK.on){skPointerMove(e);return}if(stickMove(e))return;if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+cv.addEventListener("pointermove",e=>{routeHover(e);if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
   if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=hyp(a[0]-b[0],a[1]-b[1]);zoomAt(clamp(pinch.z*d/pinch.d,.06,20),(a[0]+b[0])/2,(a[1]+b[1])/2);return}
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(hyp(dx,dy)>7)drag.moved=true;if(drag.moved){CAM.x=drag.cx-dx/CAM.z;CAM.y=drag.cy+dy/CAM.z;S.follow=false}}});
-const endPtr=e=>{if(SK.on){skPointerUp(e);return}if(stickUp(e))return;if(drag&&!drag.moved&&ptrs.size===1)tap(e.clientX,e.clientY);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)drag=null};
-cv.addEventListener("pointerup",endPtr);cv.addEventListener("pointercancel",e=>{if(SK.on){skPointerUp(e);return}stickUp(e);ptrs.delete(e.pointerId);drag=null;pinch=null});
+const endPtr=e=>{if(drag&&!drag.moved&&ptrs.size===1)tap(e.clientX,e.clientY);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)drag=null};
+cv.addEventListener("pointerup",endPtr);cv.addEventListener("pointercancel",e=>{ptrs.delete(e.pointerId);drag=null;pinch=null});
 cv.addEventListener("contextmenu",e=>e.preventDefault());cv.addEventListener("wheel",e=>{e.preventDefault();zoomAt(clamp(CAM.z*Math.pow(1.0015,-e.deltaY),.06,20),e.clientX,e.clientY)},{passive:false});
-function zoomMin(){return SK.on?9:S.started&&S.me&&!S.me.aboard?.35:.06}
+function zoomMin(){return S.started&&S.me&&!S.me.aboard?.35:.06}
 function zoomAt(z,px,py){CAM.man=performance.now();z=Math.max(z,zoomMin());const x=wx(px),y=wy(py);CAM.z=z;CAM.x=x-(px-VW/2)/z;CAM.y=y+(py-VH/2)/z}
 const KEYS=new Set();
 window.addEventListener("keydown",e=>{audioInit();if(e.target.tagName==="INPUT")return;const k=e.key.toLowerCase();if(CUT.on){e.preventDefault();cutKey(k);return}if(k==="n"&&!e.ctrlKey&&!e.metaKey){toggleMusic();return}
   if((e.ctrlKey||e.metaKey)&&k==="s"){e.preventDefault();saveGame();toast("Saved");return}if(e.ctrlKey||e.metaKey||e.altKey)return;
   KEYS.add(e.code);
-  if(SK.on){if(k==="escape"){location.reload();return}if(skKey(k))e.preventDefault();return}
   if(MINI.open&&(k===" "||k==="enter")){e.preventDefault();miniTap();return}
   if(k==="o"&&S.me&&S.me.aboard){const b=boatById(S.me.aboard);if(b){b.lightsOff=!b.lightsOff;toast(b.lightsOff?"Lights out":"Lights on");UI.refresh(true)}return}
   if(k==="c"&&S.me&&!S.me.aboard){S.me.sneak=!S.me.sneak;toast(S.me.sneak?"Sneaking":"Walking normally");UI.refresh(true);return}
@@ -59,7 +58,7 @@ window.addEventListener("keyup",e=>KEYS.delete(e.code));window.addEventListener(
 function keysStep(dt){const kd=(...c)=>c.some(x=>KEYS.has(x));const helm=S.boats.find(b=>b.manual);
   const up=kd("KeyW","ArrowUp"),dn=kd("KeyS","ArrowDown"),lf=kd("KeyA","ArrowLeft"),rt=kd("KeyD","ArrowRight");
   if(helm){if(up||dn){helm.thr=clamp(helm.thr+(up?1:-1)*dt*.8,-.5,1);syncHelm()}helm.rud=lf?1:rt?-1:(HELM.r||0)}
-  else if(!S.me||S.me.aboard||S.me.working||S.me.sleeping){const s=480*dt/CAM.z;if(up)CAM.y+=s;if(dn)CAM.y-=s;if(lf)CAM.x-=s;if(rt)CAM.x+=s;if(up||dn||lf||rt)S.follow=false}
+  else{const s=480*dt/CAM.z;if(up)CAM.y+=s;if(dn)CAM.y-=s;if(lf)CAM.x-=s;if(rt)CAM.x+=s;if(up||dn||lf||rt)S.follow=false}
   if(kd("KeyQ"))zoomAt(clamp(CAM.z*Math.pow(.25,dt),.06,20),VW/2,VH/2);if(kd("KeyE"))zoomAt(clamp(CAM.z*Math.pow(4,dt),.18,20),VW/2,VH/2)}
 // on-screen helm: a throttle lever and a wheel strip
 const HELM={r:0};
@@ -89,7 +88,7 @@ function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;if(d.ca
   return S.started}
 /* ================= START ================= */
 let last=0;
-function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on)titleDrift(dt);if(SK.on){skPad();skStep(dt);audioStep&&0}if(S&&S.wx)skyStep(dt);if(CUT.on)cutStep(dt);
+function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on)titleDrift(dt);if(S&&S.wx)skyStep(dt);if(CUT.on)cutStep(dt);
   if(S.started){if(!CUT.on)keysStep(dt);moveStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);musicTick();if(ts-(W.lifeT||0)>500){W.lifeT=ts;errandsStep();fogStep();voiceStep()}
     if(!S.sel&&S.me&&!S.me.aboard&&S.follow!==false){}
     if(S.follow&&!CUT.on){const s=S.sel||{k:"me"};const o=s.k==="me"?(S.me.aboard?boatById(S.me.aboard):S.me):s.k==="boat"?(boatById(s.id)||W.npcShips.find(b=>b.id===s.id)):s.k==="person"?W.people[s.id]:s.k==="veh"?W.veh.find(v=>v.id===s.id):null;if(o&&o.state!=="away"){CAM.x+=(o.x-CAM.x)*Math.min(1,dt*4);CAM.y+=(o.y-CAM.y)*Math.min(1,dt*4)}}

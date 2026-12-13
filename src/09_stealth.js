@@ -74,7 +74,7 @@ function pickpocket(p){const m=S.me;p=p||nearestMark(3);if(!p){toast("Get right 
       const cash=+(Math.random()*2.4*(hasT(p,"rich")?4:1)*(hasT(p,"miser")?1.8:1)+.2).toFixed(2);S.money+=cash;sfx("coins");let item="";if(Math.random()<.3){const k=pick(["watch","tobacco","trinket","brooch"]);addLoot(k);item=` and a ${LOOT[k].n}`}
       toast(`Lifted: ${cash} kr${item}.`,"good");if(!bh&&Math.random()<.3)crimeSeen(8,"lift a purse")},
     onFail:()=>{p.picked=S.t;say(p,hasT(p,"hothead")?"Oi! Thief! I'll break your fingers!":"Thief! THIEF!");sfx("shout");m.heat=Math.min(100,m.heat+15);crimeSeen(15,"try to pick a pocket");return false}})}
-function drawCopsV(){if(CAM.z<.9||SK.on)return;const k=CAM.z*EXP,dark=1-daylight(),m=S.me,show=dark>.3||m&&(m.sneak||m.heat>=20||m.crime);
+function drawCopsV(){if(CAM.z<.9)return;const k=CAM.z*EXP,dark=1-daylight(),m=S.me,show=dark>.3||m&&(m.sneak||m.heat>=20||m.crime);
   for(const c of COPS){if(c.state==="in")continue;const x=sx(c.x),y=sy(c.y);if(x<-200||x>VW+200||y<-200||y>VH+200)continue;
     if(CAM.z<2.6){ctx.fillStyle="#1f2a44";ctx.beginPath();ctx.arc(x,y,Math.max(2.4,CAM.z*.8),0,6.28);ctx.fill();ctx.strokeStyle=c.state==="chase"?"#ff6a5a":"#e8d9a0";ctx.lineWidth=1;ctx.stroke()}
     else figure(x,y,c.hd,c._look,S.t*(c.state==="chase"?3:1.6)+c.id,!!c.path||c.state==="chase"||!!c.inv,k,false);

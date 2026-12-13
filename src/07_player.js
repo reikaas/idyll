@@ -49,12 +49,9 @@ function newMe(name,fem){const at={agi:3,str:3,int:3,con:3,cha:3};for(let i=0;i<
   const lodge=P("lodge"),n=NODES[lodge.node];return {name,fem,x:n.x,y:n.y,atN:lodge.node,path:null,pi:0,at,sk,xp:{},books:{},inv:{},heat:0,energy:85,job:null,working:false,aboard:null,
     shifts:0,cards:0,noto:0,jail:0,hd:0,lodgePaid:-1,deckBoat:null,inside:false}}
 // walking: along the streets when tapped, or freely with the keys
-function meWalkTo(x,y){const m=S.me;if(m.working||m.aboard)return;const a=nearestNode(m.x,m.y),b=nearestNode(x,y);if(!a||!b)return;
-  const end=walkable(x,y)?[x,y]:null;m.inside=false;W.fx.push({x,y,r:2,c:"#ffd56a",t:S.t,a:.9});
-  // in plain sight: just walk there
-  if(end&&hyp(x-m.x,y-m.y)<90&&walkLOS(m.x,m.y,x,y)){m.path=[end];return}
-  if(COMP[a.i]!==COMP[b.i]){toast("No road leads there from here. You'll need a boat.");return}const path=streetPath(a.i,b.i,false);if(!path){toast("You can't find a way there.");return}
-  const pts=path.map(i=>[NODES[i].x,NODES[i].y]);if(end&&hyp(x-b.x,y-b.y)<60)pts.push(end);m.path=smoothPath(m.x,m.y,pts)}
+function meWalkTo(x,y,run){const m=S.me;if(m.working||m.aboard)return;const p=planRoute(m.x,m.y,x,y);
+  if(!p){toast(nearestNode(x,y)&&COMP[nearestNode(x,y).i]!==COMP[nearestNode(m.x,m.y).i]?"No road leads there from here. You'll need a boat.":"You can't find a way there.");return}
+  m.inside=false;m.path=p;m.runRoute=!!run;m.stuck=0;const [ex,ey]=p[p.length-1];W.fx.push({x:ex,y:ey,r:2,c:run?"#ff9a4a":"#ffd56a",t:S.t,a:.9})}
 // cut the corners a person would cut: keep only the turns you can't see past
 function smoothPath(x,y,pts){const out=[];let cx=x,cy=y,i=0;while(i<pts.length){let j=Math.min(pts.length-1,i+12);while(j>i&&!walkLOS(cx,cy,pts[j][0],pts[j][1]))j--;out.push(pts[j]);[cx,cy]=pts[j];i=j+1}return out}
 function meStep(gdt,dtReal){const m=S.me;if(m.working||m.aboard)return;
@@ -197,7 +194,7 @@ function mePanel(){const m=S.me,j=JOBS[m.job];const here=nearPlaces(40);let h=`<
   }
   if(!m.aboard){const own=Object.keys(m.books).filter(k=>lvl(BOOKS[k].sk)<BOOKS[k].cap);for(const k of own)h+=btn(`📖 Read: ${BOOKS[k].n}`,()=>{if(!meetsReq({need:BOOKS[k].need}))return toast(`You need ${Object.entries(BOOKS[k].need).map(([s,v])=>STATS[s]+" "+v).join(", ")} to follow this book.`,"bad");startStudy("book",k)},"sm")}
   const myBoat=S.boats.find(b=>b.owner==="you"&&b.state==="moored"&&hyp(b.x-m.x,b.y-m.y)<70);if(myBoat&&!m.aboard)h+=btn(`Board the ${esc(myBoat.name)}`,()=>boardBoat(myBoat),"pri");
-  h+=`</div>`;if(!here.length&&!m.aboard)h+=`<p class="dim">Walk with the stick (or WASD, Shift to run), or tap a far street to walk there. Workplaces: Gjestehavna, Fiskebrygga, the Lund potato fields, Tangen, Torvet, the shipyard, the tavern.</p>`;
+  h+=`</div>`;if(!here.length&&!m.aboard)h+=`<p class="dim">Tap where you want to go; double-tap to hurry. Workplaces: Gjestehavna, Fiskebrygga, the Lund potato fields, Tangen, Torvet, the shipyard, the tavern.</p>`;
   return h}
 function jobsHtml(){const p=P(UI.jobAt);const jobs=Object.entries(JOBS).filter(([,j])=>j.place===p.id);
   return `<h2>Work at ${esc(p.n)}</h2>`+jobs.map(([id,j])=>{const ok=meetsReq(j);return `<div class="row"><div><b>${j.n}</b> · ${(j.pay*(j.end-j.start)).toFixed(1)} kr/shift${j.share?" + share":""}${j.tips?" + tips":""}<br><span class="dim">${esc(j.desc)}<br>${fmtH(j.start)}–${fmtH(j.end)} · needs ${Object.keys(j.req).length?Object.entries(j.req).map(([k,v])=>`<span class="${lvl(k)>=v?"":"warn"}">${STATS[k]} ${v}</span>`).join(", "):"nothing"} · trains ${Object.keys(j.xp).map(k=>STATS[k]).join(", ")}</span></div>${S.me.job===id?`<span class="tag">your job</span>`:btn(ok?"Apply":"🔒",()=>{applyJob(id);if(S.me.job===id)UI.close()},ok?"pri sm":"sm",!ok)}</div>`}).join("")}
