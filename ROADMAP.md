@@ -48,6 +48,10 @@ Also fixed in step 1: sea pathfinding had a rounding bug that made searches run 
 - [x] Cover: parked steam cars, wagons, carts, crates, barrels, ash bins, fish boxes all over town; tall cover stops bullets and sight, low cover shelters whoever crouches behind
 - [x] Smarter enemies: take cover, get pinned by near misses, flank, shout to each other, chase your last known position, weave when rushing, run when beaten
 - [x] Black-powder smoke, tracers, muzzle flash
+- [x] Five test fights: Market day on Torvet, Night on Fiskebrygga, Hold the line at Gjestehavna, Three against one, Turn-based standoff
+- [x] Turn mode (T in any fight): time stops while you plan a move and a shot with hit chances, then a 1.5 s turn plays out
+- [x] No auto-aim
+- [ ] Walk-in interiors: roofs lift when you step inside; rooms, doors, furniture as cover; burglary and fights indoors
 - [ ] Next: fights inside the main game (gang turf, robberies gone wrong), more weapons, dynamite, wounds that last
 
 ## Step 4 — New opening and main quest

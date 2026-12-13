@@ -17,16 +17,42 @@ function skUnit(team,kind,x,y,o){const w=WPN[o.wpn];return Object.assign({id:SKI
   look:skLook(team,SKID),down:false,dead:false,bleed:0,flash:0,seen:0,strafe:rnd()<.5?1:-1,strafeT:0},o)}
 
 // ---------- start and finish ----------
-function skStart(){if(SK.started){location.hash="skirmish";location.reload();return}SK.started=true;audioInit();titleClose();Object.assign(SK,{on:true,u:[],fx:[],smoke:[],bodies:[],t:0,wave:0,over:null,stats:{shots:0,hits:0,kills:0,t0:performance.now()}});
-  document.body.classList.add("sk");S.started=false;S.t=Math.floor(S.t/DAY)*DAY+18.75*3600;S.wx.w="fair";S.wx.wind=5;S.wx.sky={cloud:.45,rain:0,fog:.15,snow:0,shower:0};W.sky=Object.assign({},S.wx.sky);
-  const f=P("torvet"),n=NODES[f.node];SK.home=n;const me=skUnit("us","me",n.x,n.y,{name:"You",wpn:"rifle",hp:100,band:3});me.look=Object.assign({},meLookFor());SK.me=me;SK.u.push(me);
-  [["Kåre","revolver",80],["Torsk","shotgun",85],["Lillebror","cudgel",130]].forEach(([nm,w,hp],i)=>{const a=i*2.1;SK.u.push(skUnit("us","goon",n.x+Math.cos(a)*2,n.y+Math.sin(a)*2,{name:nm,wpn:w,hp}))});
+const SCEN={
+  market:{n:"Market day on Torvet",d:"Rifle and three goons against the Gravane Gang among the stalls. Two waves, then Svarte-Ola.",place:"torvet",hour:18.75,wpn:"rifle",dress:"market",
+    goons:[["Kåre","revolver",80],["Torsk","shotgun",85],["Lillebror","cudgel",130]],
+    waves:[{r:[32,70],idle:true,list:[["thug","knife",70],["thug","cudgel",70],["thug","knife",70],["shooter","pistol",60],["shooter","pistol",60,"flank"],["brute","shotgun",190,null,"Store-Knut"]]},
+           {r:[60,110],list:[["thug","knife",70],["thug","cudgel",70],["shooter","pistol",60,"flank"],["shooter","revolver",60,"flank"],["boss","revolver",280,null,"Svarte-Ola"]],say:["Svarte-Ola comes with the rest of his boys!","Who's shooting up MY market?!"]}],
+    intro:"Gravane boys, all over the market. Say the word.",goal:"Drive the Gravane Gang off Torvet",win:["Torvet is yours","The Gravane Gang scatters into the dark. Svarte-Ola won't forget this."],lose:["You go down among the cabbages","You wake up in the gutter, purse gone, ribs singing."]},
+  night:{n:"Night on Fiskebrygga",d:"Dark, one goon, six of them on watch at the fish quay. Their eyes are bad at night: get close before you start it.",place:"fiske",hour:22.6,wpn:"rifle",dress:"quay",sight:.55,
+    goons:[["Kåre","revolver",80]],waves:[{r:[25,60],idle:true,list:[["thug","knife",70],["thug","cudgel",70],["shooter","pistol",60],["shooter","pistol",60,"flank"],["shooter","revolver",60],["brute","shotgun",190,null,"Store-Knut"]]}],
+    intro:"Quiet now. They can't see much past their own lanterns.",goal:"Clear the fish quay",win:["The quay is quiet","Only the gulls saw it."],lose:["Into the harbour","They roll you off the quay edge. The water is very cold."]},
+  hold:{n:"Hold the line at Gjestehavna",d:"You and three goons behind a barricade of crates. Three waves come at you from different streets. Don't let the line break.",place:"gjeste",hour:15,wpn:"rifle",dress:"barricade",hold:true,
+    goons:[["Kåre","revolver",80],["Torsk","shotgun",85],["Lillebror","cudgel",130]],
+    waves:[{r:[45,80],side:0,list:[["thug","knife",70],["thug","cudgel",70],["shooter","pistol",60],["shooter","pistol",60]]},{r:[45,80],side:1,list:[["thug","knife",70],["shooter","pistol",60,"flank"],["shooter","revolver",60],["brute","shotgun",190,null,"Store-Knut"]]},
+           {r:[50,90],side:2,list:[["thug","knife",70],["thug","knife",70],["shooter","pistol",60,"flank"],["shooter","revolver",60],["boss","revolver",280,null,"Svarte-Ola"]],say:["Last of them, and Svarte-Ola with them!","Break their line, boys!"]}],
+    intro:"Here they come. Keep your heads behind the crates.",goal:"Hold the barricade through three waves",win:["The line held","Gjestehavna is still yours."],lose:["The line breaks","They come over the crates and that's the end of it."]},
+  duel:{n:"Three against one",d:"No goons, a revolver, and Svarte-Ola with two of his men in the cathedral square. Roll, use cover, make every shot count.",place:"church",hour:12.5,wpn:"revolver",dress:"square",goons:[],
+    waves:[{r:[22,40],list:[["shooter","pistol",60],["shooter","pistol",60,"flank"],["boss","revolver",280,null,"Svarte-Ola"]]}],
+    intro:null,goal:"Svarte-Ola and his two men",win:["Still standing","Svarte-Ola lies on the cathedral steps."],lose:["Down on the cathedral steps","Svarte-Ola tips his top hat and walks away."]},
+  turns:{n:"Turn-based: standoff on Torvet",d:"An experiment: time stops until you act. Pick where to move and whom to shoot, see your chance to hit, then play out the turn.",place:"torvet",hour:17,wpn:"rifle",dress:"market",turn:true,
+    goons:[["Kåre","revolver",80],["Torsk","shotgun",85]],waves:[{r:[28,55],list:[["thug","knife",70],["shooter","pistol",60],["shooter","pistol",60,"flank"],["shooter","revolver",60],["brute","shotgun",190,null,"Store-Knut"]]}],
+    intro:"Easy now. One thing at a time.",goal:"Win the standoff",win:["Standoff won","Every move counted."],lose:["Outplayed","They read you like a newspaper."]}};
+function skStart(id){id=SCEN[id]?id:"market";if(SK.started){location.hash="skirmish="+id;location.reload();return}SK.started=true;const C=SCEN[id];audioInit();titleClose();
+  Object.assign(SK,{on:true,id,C,u:[],fx:[],smoke:[],bodies:[],t:0,wave:0,over:null,hold:!!C.hold,stats:{shots:0,hits:0,kills:0,t0:performance.now()},turn:C.turn?{on:true,phase:"plan",t:0,len:1.5,n:1}:{on:false}});
+  document.body.classList.add("sk");S.started=false;S.t=Math.floor(S.t/DAY)*DAY+C.hour*3600;S.wx.w="fair";S.wx.wind=5;S.wx.sky={cloud:.45,rain:0,fog:C.hour>21?.3:.1,snow:0,shower:0};W.sky=Object.assign({},S.wx.sky);
+  const f=P(C.place),n=NODES[f.node];SK.home=n;const me=skUnit("us","me",n.x,n.y,{name:"You",wpn:C.wpn,hp:100,band:3});me.look=Object.assign({},meLookFor());SK.me=me;SK.u.push(me);
+  C.goons.forEach(([nm,w,hp],i)=>{const a=i*2.1;SK.u.push(skUnit("us","goon",n.x+Math.cos(a)*2,n.y+Math.sin(a)*2,{name:nm,wpn:w,hp}))});
+  for(const u of SK.u)if(u.kind==="goon")u.holdAt=[u.x,u.y];
   skDress();skWave(1);CAM.x=n.x;CAM.y=n.y;CAM.z=innerWidth<700?24:26;S.follow=false;skHud(true);
-  setTimeout(()=>{skBark(SK.u[1],"Gravane boys, all over the market. Say the word.");toast("Drive the Gravane Gang off Torvet")},600)}
+  setTimeout(()=>{if(C.intro)skBark(SK.u[1]||me,C.intro);toast(C.goal);if(SK.turn.on)toast("Turn mode: tap where to go, tap a foe to shoot, then Go ▸")},600)}
 // lay out a fighting ground: cover round your start, cover in front of every gang spot, and clutter in between
-function skDress(){const h=SK.home,r=mulberry(4242),pk=a=>a[Math.floor(r()*a.length)];SK.spots=skSpots(h.x,h.y,32,70,8);SK.spots2=skSpots(h.x,h.y,60,110,6);
+function skDress(){const h=SK.home,r=mulberry(4242),pk=a=>a[Math.floor(r()*a.length)];SK.spots=skSpots(h.x,h.y,SK.C.waves[0].r[0],SK.C.waves[0].r[1],8);SK.spots2=skSpots(h.x,h.y,60,110,6);
   const ring=(x,y,n,r0,r1,types)=>{let k=0;for(let i=0;i<n*6&&k<n;i++){const a=r()*6.283,d=r0+r()*(r1-r0),px=x+Math.cos(a)*d,py=y+Math.sin(a)*d;if(!walkable(px,py))continue;if(addProp(pk(types),px,py,r()*Math.PI))k++}};
-  ring(h.x,h.y,5,3,7,["crates","barrel","cart","crate","wagon"]);
+  ring(h.x,h.y,5,3,7,["crates","barrel","cart","crate","wagon"]);const D=SK.C.dress;
+  if(D==="barricade"){// a ring of crates and carts round you, gaps to shoot through
+    for(let a=0;a<6.283;a+=.42){const px=h.x+Math.cos(a)*7.5,py=h.y+Math.sin(a)*7.5;if(walkable(px,py))addProp(pk(["crates","crates","cart","wagon","barrel"]),px,py,a+Math.PI/2)}}
+  if(D==="quay")for(let i=0;i<45;i++){const a=r()*6.283,d=5+r()*55,px=h.x+Math.cos(a)*d,py=h.y+Math.sin(a)*d;if(walkable(px,py)&&propNear(px,py,3).length===0)addProp(pk(["fishbox","fishbox","nets","barrel","crates","crate","cart"]),px,py,r()*Math.PI)}
+  if(D==="market"||D==="square")
   // market day on Torvet and in the park: rows of stalls, carts and crates
   for(let i=0;i<40;i++){const a=r()*6.283,d=6+r()*55,px=h.x+Math.cos(a)*d,py=h.y+Math.sin(a)*d;if(walkable(px,py)&&propNear(px,py,4).length===0)addProp(pk(["stall","stall","stall","cart","crates","barrel"]),px,py,Math.round(r()*4)*Math.PI/4)}
   for(const s of SK.spots.concat(SK.spots2)){const dx=h.x-s.x,dy=h.y-s.y,L=hyp(dx,dy)||1;for(let j=0;j<2;j++){const px=s.x+dx/L*(2.2+j*2)+(-dy/L)*(r()-.5)*5,py=s.y+dy/L*(2.2+j*2)+(dx/L)*(r()-.5)*5;if(walkable(px,py))addProp(pk(["crates","barrel","crate","cart","fishbox"]),px,py,Math.atan2(dy,dx)+Math.PI/2)}}
@@ -34,17 +60,18 @@ function skDress(){const h=SK.home,r=mulberry(4242),pk=a=>a[Math.floor(r()*a.len
 function meLookFor(){return S.me&&S.me.look||{b:"#7a3a22",hat:"cap",hc:"#3a2a1a",skin:"#e9c9a6",hair:"#5a3a1e"}}
 function skSpots(cx,cy,r0,r1,n){const c=COMP[nearestNode(cx,cy).i],cand=NODES.filter(o=>WALKOK[o.i]&&COMP[o.i]===c&&hyp(o.x-cx,o.y-cy)>r0&&hyp(o.x-cx,o.y-cy)<r1&&walkable(o.x,o.y));
   const out=[];for(const o of cand.sort(()=>rnd()-.5)){if(out.every(p=>hyp(p.x-o.x,p.y-o.y)>9))out.push(o);if(out.length>=n)break}return out}
-function skWave(w){SK.wave=w;const h=SK.home;
-  if(w===1){const sp=SK.spots.length>=6?SK.spots:skSpots(h.x,h.y,32,70,6);const roster=[["thug","knife",70],["thug","cudgel",70],["thug","knife",70],["shooter","pistol",60],["shooter","pistol",60],["brute","shotgun",190]];
-    roster.forEach(([k,wp,hp],i)=>{const s=sp[i%sp.length];if(!s)return;SK.u.push(skUnit("them",k,s.x+rnd()*2,s.y+rnd()*2,{name:k==="brute"?"Store-Knut":pick(["Gravane lad","Gravane tough","Gravane man"]),wpn:wp,hp,hd:rnd()*6.28,role:i===4?"flank":null}))})}
-  else{const me=SK.me,sp=SK.spots2.length>=5?SK.spots2:skSpots(me.x,me.y,70,120,5);const roster=[["thug","knife",70],["thug","cudgel",70],["shooter","pistol",60],["shooter","revolver",60],["boss","revolver",280]];
-    roster.forEach(([k,wp,hp],i)=>{const s=sp[i%Math.max(1,sp.length)];if(!s)return;const u=skUnit("them",k,s.x+rnd()*3,s.y+rnd()*3,{name:k==="boss"?"Svarte-Ola":"Gravane man",wpn:wp,hp,state:"hunt",role:i===2||i===3?"flank":null});if(k==="boss")u.look=Object.assign({},GANG,{hat:"top",hc:"#1a1410",b:"#1f1b18",band:"#9c3424"});SK.u.push(u)});
-    toast("Svarte-Ola comes with the rest of his boys!","bad");skBark(SK.u.find(u=>u.kind==="boss"),"Who's shooting up MY quay?!")}}
+function skWave(w){SK.wave=w;const C=SK.C,W_=C.waves[w-1];if(!W_)return;const h=SK.home,me=SK.me;
+  let sp=w===1&&SK.spots&&SK.spots.length>=W_.list.length?SK.spots:skSpots(me.x,me.y,W_.r[0],W_.r[1],W_.list.length+2);
+  for(let g=1;sp.length<W_.list.length&&g<5;g++)sp=skSpots(me.x,me.y,W_.r[0]*Math.pow(.75,g),W_.r[1]*(1+g*.4),W_.list.length+2);
+  if(W_.side!==undefined&&sp.length){const ang=W_.side*2.1;sp=sp.slice().sort((a,b)=>Math.abs(turn(0,Math.atan2(a.y-h.y,a.x-h.x)-ang,1))-Math.abs(turn(0,Math.atan2(b.y-h.y,b.x-h.x)-ang,1)))}
+  W_.list.forEach(([k,wp,hp,role,name],i)=>{const s=sp[i%Math.max(1,sp.length)];if(!s)return;const u=skUnit("them",k,s.x+rnd()*2,s.y+rnd()*2,{name:name||pick(["Gravane lad","Gravane tough","Gravane man"]),wpn:wp,hp,hd:rnd()*6.28,role:role||null,state:W_.idle?"idle":"hunt"});
+    if(!W_.idle)u.tgt=me;if(k==="boss")u.look=Object.assign({},GANG,{hat:"top",hc:"#1a1410",b:"#1f1b18",band:"#9c3424"});SK.u.push(u)});
+  if(W_.say){toast(W_.say[0],"bad");skBark(SK.u.find(u=>u.kind==="boss")||SK.u[SK.u.length-1],W_.say[1])}else if(w>1)toast(`Wave ${w}!`,"bad")}
 function skEnd(win){if(SK.over)return;SK.over=win?"win":"lose";const s=SK.stats,secs=Math.round((performance.now()-s.t0)/1000),goons=SK.u.filter(u=>u.kind==="goon"&&!u.dead&&!u.down).length;
-  setTimeout(()=>{const el=$("#skov");el.style.display="flex";el.innerHTML=`<div class="ccw"><h3>${win?"Torvet is yours":"You go down among the cabbages"}</h3>
-    <p class="lead">${win?"The Gravane Gang scatters into the dark. Svarte-Ola won't forget this, and neither will the quay.":"The last thing you hear is Svarte-Ola laughing. You wake up in the gutter, purse gone, ribs singing."}</p>
-    <p>${s.kills} down · ${s.shots} shots, ${s.hits} hits (${s.shots?Math.round(s.hits/s.shots*100):0}%) · ${goons} of 3 goons standing · ${Math.floor(secs/60)}:${String(secs%60).padStart(2,"0")}</p>
-    <div class="ccb"><button class="tb back" onclick="location.reload()">Main menu</button><button class="tb pri" onclick="location.hash='skirmish';location.reload()">Fight again</button></div></div>`},win?900:1400)}
+  setTimeout(()=>{const el=$("#skov");el.style.display="flex";el.innerHTML=`<div class="ccw"><h3>${(win?SK.C.win:SK.C.lose)[0]}</h3>
+    <p class="lead">${(win?SK.C.win:SK.C.lose)[1]}</p>
+    <p>${s.kills} down · ${s.shots} shots, ${s.hits} hits (${s.shots?Math.round(s.hits/s.shots*100):0}%) · ${SK.C.goons.length?`${goons} of ${SK.C.goons.length} goons standing · `:""}${SK.turn.on?`${SK.turn.n} turns · `:""} · ${Math.floor(secs/60)}:${String(secs%60).padStart(2,"0")}</p>
+    <div class="ccb"><button class="tb back" onclick="location.hash='skirmishes';location.reload()">Other fights</button><button class="tb pri" onclick="location.hash='skirmish=${SK.id}';location.reload()">Fight again</button></div></div>`},win?900:1400)}
 
 // ---------- the simulation ----------
 const skAlive=u=>!u.dead&&!u.down;
@@ -84,19 +111,24 @@ function skSound(k,u){if(!AU.ctx||AU.muted)return;const me=SK.me,d=hyp(u.x-me.x,
   else if(k==="swing")burst(2200,"bandpass",.12,.12*v,2);else if(k==="thud")sfx("thud");else if(k==="reload")sfx("click")}
 function skBark(u,t){if(!u)return;W.bub=W.bub||[];W.bub=W.bub.filter(b=>b.p!==u);W.bub.push({p:u,text:t,t:performance.now()})}
 function skTarget(u,range){let best=null,bs=1e9;for(const o of SK.u){if(o.team===u.team||!skAlive(o))continue;const d=hyp(o.x-u.x,o.y-u.y);if(d>range)continue;if(!skLOS(u.x,u.y,o.x,o.y))continue;const s=d*(o===SK.me?.8:1);if(s<bs){bs=s;best=o}}return best}
-function skStep(dt){if(!SK.on)return;SK.t+=dt;const me=SK.me;
+function skStep(dt){if(!SK.on)return;const me=SK.me,TB=SK.turn;
+  if(TB.on&&!SK.over){if(TB.phase==="plan"){skHud();const lx=me.x,ly=me.y;CAM.x+=(lx-CAM.x)*Math.min(1,dt*4);CAM.y+=(ly-CAM.y)*Math.min(1,dt*4);CAM.z=clamp(CAM.z,9,34);return}
+    TB.t+=dt;if(TB.t>=TB.len){TB.phase="plan";TB.t=0;TB.n++;TB.move=null;TB.fired=false;if(TB.shoot&&!skAlive(TB.shoot))TB.shoot=null;SK.rmb=false;KEYS.clear()}}
+  SK.t+=dt;
   // you
-  if(skAlive(me)){const I=moveInput();let spd=me.band>0&&me.healT>0?2.5:(I.run?8.5:5.6)*(SK.steady>0?.55:1);if(me.roll){const r=me.roll;r.t+=dt;skMove(me,Math.cos(r.a),Math.sin(r.a),13*(1-r.t/.38*.5),dt);if(r.t>.38)me.roll=null}
+  if(skAlive(me)){const I=TB.on?skPlanInput():moveInput();let spd=me.band>0&&me.healT>0?2.5:(I.run?8.5:5.6)*(SK.steady>0?.55:1);if(me.roll){const r=me.roll;r.t+=dt;skMove(me,Math.cos(r.a),Math.sin(r.a),13*(1-r.t/.38*.5),dt);if(r.t>.38)me.roll=null}
     else skMove(me,I.mx,I.my,spd*Math.max(I.ml,I.ml>.05?.5:0),dt);
     // aim: mouse, right stick, pad
     let aimA=null;const g=SK.padAim;if(SK.aimStick)aimA=SK.aimStick.a;else if(g)aimA=g;else if(!MV.touch)aimA=Math.atan2(wy(SK.my)-me.y,wx(SK.mx)-me.x);
-    if(aimA===null&&MV.touch){const t=skTarget(me,40);aimA=t?Math.atan2(t.y-me.y,t.x-me.x):me.hd}
+    if(I.ml>.2)SK.walkA=Math.atan2(I.my,I.mx);if(aimA===null)aimA=SK.lastAim!=null&&performance.now()-(SK.lastAimT||0)<1500?SK.lastAim:(SK.walkA!=null?SK.walkA:me.hd);if(SK.aimStick||g){SK.lastAim=aimA;SK.lastAimT=performance.now()}
     SK.coverT=(SK.coverT||0)-dt;if(SK.coverT<=0){SK.coverT=.15;const p=propNear(me.x,me.y,1.3).filter(p=>!p.soft&&inProp(p,me.x,me.y,1.1))[0];SK.cover=p||null}SK.inCover=!!SK.cover&&hyp(me.vx,me.vy)<1.2&&!me.roll;
+    if(TB.on){aimA=TB.shoot&&skAlive(TB.shoot)?Math.atan2(TB.shoot.y-me.y,TB.shoot.x-me.x):TB.move?Math.atan2(TB.move[1]-me.y,TB.move[0]-me.x):me.hd;SK.rmb=!!TB.steady;
+      if(TB.shoot&&skAlive(TB.shoot)&&!TB.fired&&me.cool<=0&&me.rel<=0&&Math.abs(turn(0,aimA-me.hd,1))<.04&&(!TB.steady||TB.t>.95)){SK.fire=true;TB.fired=true}}
     me.aim=aimA;me.aiming=true;me.hd=turn(me.hd,aimA,dt*16);
     const holding=SK.rmb||(SK.aimStick&&SK.aimStick.far);SK.steady=holding?Math.min(1,(SK.steady||0)+dt/.6):Math.max(0,(SK.steady||0)-dt*2);
-    me.cool-=dt;if(me.rel>0){me.rel-=dt;if(me.rel<=0){me.ammo=WPN.rifle.mag;skSound("reload",me)}}
+    me.cool-=dt;if(me.rel>0){me.rel-=dt;if(me.rel<=0){me.ammo=WPN[SK.me.wpn].mag;skSound("reload",me)}}
     if(me.healT>0){me.healT-=dt;me.hp=Math.min(me.max,me.hp+35/1.5*dt)}
-    if(SK.fire){SK.fire=false;if(me.rel<=0&&me.cool<=0&&!me.roll&&!(me.healT>0)){if(me.ammo>0){const mv=hyp(me.vx,me.vy)/5.6,sp=lerp(WPN.rifle.sp[1],WPN.rifle.sp[0],clamp(.25+mv*.75-SK.steady,0,1));skFire(me,me.hd,sp);SK.steady=0;if(me.ammo<=0)skReload()}else skReload()}}}
+    if(SK.fire){SK.fire=false;if(me.rel<=0&&me.cool<=0&&!me.roll&&!(me.healT>0)){if(me.ammo>0){const mv=hyp(me.vx,me.vy)/5.6,sp=lerp(WPN[SK.me.wpn].sp[1],WPN[SK.me.wpn].sp[0],clamp(.25+mv*.75-SK.steady,0,1));skFire(me,me.hd,sp);SK.steady=0;if(me.ammo<=0)skReload()}else skReload()}}}
   // goons and the gang
   for(const u of SK.u){if(u===me||u.dead)continue;u.cool-=dt;u.flash=Math.max(0,u.flash-dt);u.hurt=Math.max(0,(u.hurt||0)-dt);const w=WPN[u.wpn];
     if(u.down){u.bleed-=dt;if(u.bleed<=0){u.dead=true;SK.bodies.push(u);skBark(SK.u.find(o=>o.kind==="goon"&&skAlive(o)),`${u.name}'s gone…`)}
@@ -105,14 +137,35 @@ function skStep(dt){if(!SK.on)return;SK.t+=dt;const me=SK.me;
     if(u.team==="us")skGoon(u,w,dt);else skGang(u,w,dt)}
   skSep();
   // the fight's state
-  const them=SK.u.filter(u=>u.team==="them"&&!u.dead);if(!SK.over){if(SK.wave===1&&them.length<=1)skWave(2);else if(SK.wave===2&&!them.length)skEnd(true)}
+  const them=SK.u.filter(u=>u.team==="them"&&!u.dead);if(!SK.over){const more=SK.wave<SK.C.waves.length;if(more&&them.length<=1)skWave(SK.wave+1);else if(!more&&!them.length)skEnd(true)}
   for(const f of SK.fx)f.t+=dt;SK.fx=SK.fx.filter(f=>f.t<(f.k==="num"?.8:f.k==="blood"?.5:f.k==="tracer"?.12:.25));
   for(const s of SK.smoke){s.t+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.vx*=.97;s.vy*=.97;s.r+=dt*1.2}SK.smoke=SK.smoke.filter(s=>s.t<3.5);
   // the camera leads your aim a little
   CAM.z=clamp(CAM.z,9,34);
   if(skAlive(me)){const lx=Math.cos(me.hd)*4,ly=Math.sin(me.hd)*4;CAM.x+=(me.x+lx-CAM.x)*Math.min(1,dt*5);CAM.y+=(me.y+ly-CAM.y)*Math.min(1,dt*5)}
   skHud()}
-function skReload(){const me=SK.me;if(me.rel>0||me.ammo>=WPN.rifle.mag)return;me.rel=WPN.rifle.rel;skSound("reload",me);if(rnd()<.4)skBark(SK.u.find(u=>u.kind==="goon"&&skAlive(u)),pick(["Cover him!","He's loading, keep their heads down!"]))}
+const TB_MOVE=5.6*1.5;
+function skPlanInput(){const me=SK.me,TB=SK.turn;if(!TB.move||TB.steady)return {mx:0,my:0,ml:0,run:false};const dx=TB.move[0]-me.x,dy=TB.move[1]-me.y,L=hyp(dx,dy);if(L<.35)return {mx:0,my:0,ml:0,run:false};return {mx:dx/L,my:dy/L,ml:Math.min(1,L/1.2+.3),run:false}}
+// what a shot would actually do: the spread against a man's width at that range, and whatever cover stands in the way
+function hitChance(fx,fy,o,steady,moving){const me=SK.me,w=WPN[me.wpn],d=hyp(o.x-fx,o.y-fy);if(d>w.rng||!skLOS(fx,fy,o.x,o.y))return 0;
+  const s=lerp(w.sp[1],w.sp[0],clamp(.25+(moving?.75:0)-steady,0,1)),a=Math.atan(.42/Math.max(.5,d))/D2R;let p=a>=s?1:1-Math.pow(1-a/s,2);p=1-Math.pow(1-p,w.pel||1);
+  const ang=Math.atan2(o.y-fy,o.x-fx);for(let k=1.2;k<d;k+=.4){const x=fx+Math.cos(ang)*k,y=fy+Math.sin(ang)*k;const pr=propAt(x,y);if(pr&&!pr.soft){if(pr.hi)return 0;if(hyp(o.x-x,o.y-y)<2.3){p*=1-(o.crouch?.85:.45);break}}}return p}
+function skTurnTap(cx,cy){const TB=SK.turn,me=SK.me,x=wx(cx),y=wy(cy);const foe=SK.u.filter(o=>o.team==="them"&&skAlive(o)).sort((a,b)=>hyp(a.x-x,a.y-y)-hyp(b.x-x,b.y-y))[0];
+  if(foe&&hyp(foe.x-x,foe.y-y)<1.6){TB.shoot=TB.shoot===foe?null:foe;return}
+  let dx=x-me.x,dy=y-me.y,L=hyp(dx,dy);if(L>TB_MOVE){dx*=TB_MOVE/L;dy*=TB_MOVE/L}const tx=me.x+dx,ty=me.y+dy;if(walkable(tx,ty)){TB.move=[tx,ty];TB.steady=false}else toast("Can't stand there.")}
+function skGoTurn(){const TB=SK.turn;if(!TB.on||TB.phase!=="plan"||SK.over)return;TB.phase="run";TB.t=0;TB.fired=false}
+function drawTurnPlan(){const TB=SK.turn,me=SK.me;if(!TB.on||SK.over||!skAlive(me))return;const k=CAM.z*EXP,px=sx(me.x),py=sy(me.y);
+  if(TB.phase==="run"){ctx.fillStyle="rgba(255,213,106,.9)";ctx.fillRect(VW/2-60,VH-14,120*(1-TB.t/TB.len),4);return}
+  ctx.strokeStyle="rgba(243,236,220,.55)";ctx.lineWidth=1.5;ctx.setLineDash([3,6]);ctx.beginPath();ctx.arc(px,py,TB_MOVE*CAM.z,0,6.283);ctx.stroke();ctx.setLineDash([]);
+  if(TB.move&&!TB.steady){const mx=sx(TB.move[0]),my=sy(TB.move[1]);ctx.strokeStyle="#8fbf6a";ctx.lineWidth=2.5;ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(mx,my);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle="rgba(143,191,106,.35)";ctx.beginPath();ctx.arc(mx,my,k*.5,0,6.283);ctx.fill();ctx.strokeStyle="#8fbf6a";ctx.stroke();
+    const p=propNear(TB.move[0],TB.move[1],1.4).find(q=>!q.soft&&inProp(q,TB.move[0],TB.move[1],1.1));if(p){ctx.fillStyle="#8fbf6a";ctx.font="bold 12px Georgia,serif";ctx.textAlign="center";ctx.fillText("⛉ cover",mx,my+k*.9)}}
+  // chance to hit for every foe in view, and the chosen target in red
+  const fx=TB.steady||!TB.move?me.x:TB.move[0],fy=TB.steady||!TB.move?me.y:TB.move[1];
+  for(const o of SK.u){if(o.team!=="them"||!skAlive(o))continue;const p=hitChance(fx,fy,o,TB.steady?1:0,!!TB.move&&!TB.steady),ox=sx(o.x),oy=sy(o.y)-k*2.4;const sel=TB.shoot===o;
+    if(sel){ctx.strokeStyle="rgba(255,106,74,.9)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx(fx),sy(fy)-k*.75);ctx.lineTo(sx(o.x),sy(o.y)-k*.75);ctx.stroke();ctx.beginPath();ctx.arc(sx(o.x),sy(o.y)-k*.8,k*.7,0,6.283);ctx.stroke()}
+    ctx.font=`bold ${sel?14:11}px Georgia,serif`;ctx.textAlign="center";const txt=p>0?Math.round(p*100)+"%":"no shot";ctx.lineWidth=3;ctx.strokeStyle="rgba(0,0,0,.7)";ctx.strokeText(txt,ox,oy);ctx.fillStyle=p>.6?"#8fbf6a":p>.3?"#ffd56a":"#ff8a6a";ctx.fillText(txt,ox,oy)}}
+function skReload(){const me=SK.me;if(me.rel>0||me.ammo>=WPN[SK.me.wpn].mag)return;me.rel=WPN[SK.me.wpn].rel;skSound("reload",me);if(rnd()<.4)skBark(SK.u.find(u=>u.kind==="goon"&&skAlive(u)),pick(["Cover him!","He's loading, keep their heads down!"]))}
 function skGoon(u,w,dt){const me=SK.me,slot=SK.u.filter(o=>o.kind==="goon").indexOf(u),fa=me.hd+Math.PI+(slot-1)*.8,home=SK.hold&&u.holdAt?u.holdAt:[me.x+Math.cos(fa)*2.6,me.y+Math.sin(fa)*2.6];
   const t=skTarget(u,w.melee?16:w.rng*1.2),leash=hyp(u.x-me.x,u.y-me.y);u.aiming=false;
   if(t&&(SK.hold?hyp(t.x-u.x,t.y-u.y)<w.rng*1.1||w.melee&&hyp(t.x-u.x,t.y-u.y)<8:leash<20)){const d=hyp(t.x-u.x,t.y-u.y),a=Math.atan2(t.y-u.y,t.x-u.x);
@@ -120,7 +173,7 @@ function skGoon(u,w,dt){const me=SK.me,slot=SK.u.filter(o=>o.kind==="goon").inde
     else skShooter(u,w,dt,t,[me.x,me.y],12)}
   else{const d=hyp(home[0]-u.x,home[1]-u.y);if(d>1.2)skGo(u,home[0],home[1],d>8?8:5.8,dt);else skMove(u,0,0,0,dt)}}
 function skGang(u,w,dt){u.aiming=false;
-  if(u.state==="idle"){const t=skTarget(u,u.kind==="boss"?40:30);if(t&&(Math.abs(turn(0,Math.atan2(t.y-u.y,t.x-u.x)-u.hd,1))<1.4||hyp(t.x-u.x,t.y-u.y)<9)){u.state="hunt";u.tgt=t;skBark(u,pick(["Oi! Who are you?","It's them! Get 'em!","Faen, they've got guns!","Kom igjen, boys!"]));for(const o of SK.u)if(o.team==="them"&&o.state==="idle"&&hyp(o.x-u.x,o.y-u.y)<38){o.state="hunt";o.tgt=t}}else{skMove(u,0,0,0,dt);u.hd+=Math.sin(SK.t*.5+u.id)*dt*.3}return}
+  if(u.state==="idle"){const t=skTarget(u,u.kind==="boss"?40:30);if(t&&hyp(t.x-u.x,t.y-u.y)<(u.kind==="boss"?40:30)*(SK.C.sight||1)*(SK.inCover?.8:1)&&(Math.abs(turn(0,Math.atan2(t.y-u.y,t.x-u.x)-u.hd,1))<1.4||hyp(t.x-u.x,t.y-u.y)<9*(SK.C.sight||1))){u.state="hunt";u.tgt=t;skBark(u,pick(["Oi! Who are you?","It's them! Get 'em!","Faen, they've got guns!","Kom igjen, boys!"]));for(const o of SK.u)if(o.team==="them"&&o.state==="idle"&&hyp(o.x-u.x,o.y-u.y)<38){o.state="hunt";o.tgt=t}}else{skMove(u,0,0,0,dt);u.hd+=Math.sin(SK.t*.5+u.id)*dt*.3}return}
   let t=u.tgt&&skAlive(u.tgt)?u.tgt:null;const seen=skTarget(u,45);if(seen&&(!t||rnd()<.01))t=seen;if(!t){t=SK.u.filter(o=>o.team==="us"&&skAlive(o)).sort((a,b)=>hyp(a.x-u.x,a.y-u.y)-hyp(b.x-u.x,b.y-u.y))[0];if(!t){skMove(u,0,0,0,dt);return}}u.tgt=t;
   const d=hyp(t.x-u.x,t.y-u.y),a=Math.atan2(t.y-u.y,t.x-u.x),los=skLOS(u.x,u.y,t.x,t.y);
   if(u.hp<u.max*.22&&u.kind!=="boss"&&!u.fled&&rnd()<dt*.6){u.fled=true;skBark(u,"I'm out! Not worth it!")}
@@ -183,7 +236,7 @@ function drawSkirmish(){if(!SK.on)return;const k=CAM.z*EXP;
   // powder smoke: 1889 cartridges are black powder, and every shot leaves a cloud
   for(const s of SK.smoke){const px=sx(s.x),py=sy(s.y)-k*.7,r=s.r*k,a=.42*(1-s.t/3.5);const g=ctx.createRadialGradient(px,py,0,px,py,r);g.addColorStop(0,`rgba(225,222,215,${a})`);g.addColorStop(1,"rgba(225,222,215,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,r,0,6.28);ctx.fill()}
   // your aim: a cone that narrows as you steady
-  const me=SK.me;if(skAlive(me)){const w=WPN.rifle,mv=hyp(me.vx,me.vy)/5.6,sp=lerp(w.sp[1],w.sp[0],clamp(.25+mv*.75-(SK.steady||0),0,1))*D2R,px=sx(me.x),py=sy(me.y)-k*.75;
+  const me=SK.me;if(skAlive(me)){const w=WPN[SK.me.wpn],mv=hyp(me.vx,me.vy)/5.6,sp=lerp(w.sp[1],w.sp[0],clamp(.25+mv*.75-(SK.steady||0),0,1))*D2R,px=sx(me.x),py=sy(me.y)-k*.75;
     // how far the shot would actually fly before a wall or tall cover stops it
     let reach=Math.min(40,w.rng);for(let s=1;s<reach;s+=.5){const x=me.x+Math.cos(me.hd)*s,y=me.y+Math.sin(me.hd)*s;const pr=propAt(x,y);if(bldAt(x,y)||pr&&pr.hi&&s>1.2){reach=s;break}}const L=reach*CAM.z,ok=me.rel<=0&&me.cool<=0,ca=Math.cos(-me.hd),sa=Math.sin(-me.hd);
     ctx.fillStyle=`rgba(255,213,106,${ok?.16+.14*(SK.steady||0):.06})`;ctx.beginPath();ctx.moveTo(px,py);ctx.arc(px,py,L,-me.hd-sp,-me.hd+sp);ctx.closePath();ctx.fill();
@@ -192,36 +245,39 @@ function drawSkirmish(){if(!SK.on)return;const k=CAM.z*EXP;
     // the reticle where it lands; red when it would hit someone
     const ex=px+ca*L,ey=py+sa*L,hit=SK.u.some(o=>o.team==="them"&&skAlive(o)&&(()=>{const rx=o.x-me.x,ry=o.y-me.y,t=rx*Math.cos(me.hd)+ry*Math.sin(me.hd);return t>0&&t<reach&&Math.abs(rx*Math.sin(me.hd)-ry*Math.cos(me.hd))<.5})());
     ctx.strokeStyle="rgba(0,0,0,.6)";ctx.lineWidth=4;ctx.beginPath();ctx.arc(ex,ey,9,0,6.28);ctx.stroke();ctx.strokeStyle=hit?"#ff6a4a":"#ffd56a";ctx.lineWidth=2;ctx.beginPath();ctx.arc(ex,ey,9,0,6.28);ctx.moveTo(ex-14,ey);ctx.lineTo(ex-5,ey);ctx.moveTo(ex+5,ey);ctx.lineTo(ex+14,ey);ctx.moveTo(ex,ey-14);ctx.lineTo(ex,ey-5);ctx.moveTo(ex,ey+5);ctx.lineTo(ex,ey+14);ctx.stroke()}
-  if(SK.aimStick)skDrawAimStick()}
+  if(SK.aimStick)skDrawAimStick();drawTurnPlan()}
 
 // ---------- HUD and touch ----------
-function skHud(build){const el=$("#skhud");if(!SK.on){el.style.display="none";return}el.style.display="block";const me=SK.me,w=WPN.rifle,them=SK.u.filter(u=>u.team==="them"&&!u.dead).length;
+function skHud(build){const el=$("#skhud");if(!SK.on){el.style.display="none";return}el.style.display="block";const me=SK.me,w=WPN[SK.me.wpn],them=SK.u.filter(u=>u.team==="them"&&!u.dead).length;
   if(build||!el.dataset.b){el.dataset.b=1;el.innerHTML=`<div class="skme"><div class="vb hp"><span></span></div><b class="skn"></b><span class="ska"></span><span class="skc"></span></div><div class="skgoons"></div><div class="skfoe"></div>
-    <div class="skbtns"><button data-k="r">Reload<em>R</em></button><button data-k="q">Bandage<em>Q</em></button><button data-k="f">Hold<em>F</em></button><button data-k=" ">Roll<em>␣</em></button></div>`;
+    <div class="skbtns">${SK.turn.on?`<button data-k="go" class="go">Go ▸<em>␣</em></button><button data-k="steady">Steady</button>`:""}<button data-k="r">Reload<em>R</em></button><button data-k="q">Bandage<em>Q</em></button><button data-k="f">Hold<em>F</em></button>${SK.turn.on?"":`<button data-k=" ">Roll<em>␣</em></button>`}<button data-k="t">${SK.turn.on?"Real time":"Turns"}<em>T</em></button></div>`;
     el.querySelector(".skbtns").onclick=e=>{const b=e.target.closest("button[data-k]");if(b)skKey(b.dataset.k)}}
   el.querySelector(".hp span").style.width=`${Math.max(0,me.hp/me.max*100)}%`;el.querySelector(".skn").textContent=`${Math.max(0,Math.round(me.hp))} / ${me.max}`;
   el.querySelector(".ska").innerHTML=`${me.rel>0?`<i>reloading… ${me.rel.toFixed(1)}s</i>`:"▮".repeat(me.ammo)+`<span class="emp">${"▯".repeat(w.mag-me.ammo)}</span>`} · ✚${me.band}`;
   el.querySelector(".skgoons").innerHTML=SK.u.filter(u=>u.kind==="goon").map(u=>`<div class="${u.dead?"dead":u.down?"down":""}"><b>${u.name}</b><small>${WPN[u.wpn].n}</small><div class="vb hp"><span style="width:${u.dead?0:Math.max(0,u.hp/u.max*100)}%"></span></div></div>`).join("");
   el.querySelector(".skc").textContent=SK.inCover?`⛉ In cover behind the ${SK.cover.type.replace("steamcar","steam car").replace("crates","crate stack")}`:"";
   el.querySelector(".skfoe").textContent=SK.over?"":`Gravane Gang: ${them} left${SK.wave===2?" · Svarte-Ola is here":""}`;
-  el.querySelector('[data-k="f"]').firstChild.textContent=SK.hold?"Follow":"Hold"}
-function skKey(k){const me=SK.me;if(!SK.on||SK.over||!skAlive(me))return false;
+  el.querySelector('[data-k="f"]').firstChild.textContent=SK.hold?"Follow":"Hold";const st=el.querySelector('[data-k="steady"]');if(st)st.classList.toggle("lit",!!SK.turn.steady);const g=el.querySelector('[data-k="go"]');if(g)g.firstChild.textContent=SK.turn.phase==="run"?"…":`Go ▸ (turn ${SK.turn.n})`}
+function skKey(k){const me=SK.me;if(!SK.on||SK.over||!skAlive(me))return false;const TB=SK.turn;
+  if(k==="t"){TB.on=!TB.on;TB.phase="plan";TB.t=0;TB.n=TB.n||1;toast(TB.on?"Turn mode: time stops until you act":"Real time");skHud(true);return true}
+  if(TB.on&&(k===" "||k==="enter"||k==="go")){skGoTurn();return true}
+  if(TB.on&&k==="steady"){TB.steady=!TB.steady;if(TB.steady)TB.move=null;return true}
   if(k==="r")skReload();else if(k==="q"){if(me.band>0&&me.hp<me.max&&!(me.healT>0)){me.band--;me.healT=1.5;toast("Bandaging…")}}
   else if(k==="f"){SK.hold=!SK.hold;for(const u of SK.u)if(u.kind==="goon")u.holdAt=[u.x,u.y];skBark(SK.u.find(u=>u.kind==="goon"&&skAlive(u)),SK.hold?"Holding here.":"Right behind you.")}
   else if(k===" "){if(!me.roll&&!(me.rollCd>SK.t)){const I=moveInput();me.roll={t:0,a:I.ml>.1?Math.atan2(I.my,I.mx):me.hd};me.rollCd=SK.t+.7;sfx("scrape")}}else return false;return true}
 function aimStickPos(){const R=clamp(Math.min(VW,VH)*.15,52,80);return {R,x:VW-R-26,y:VH-R-70}}
-function skPointerDown(e){if(!SK.on)return false;if(SK.over)return true;
+function skPointerDown(e){if(!SK.on)return false;if(SK.over)return true;if(SK.turn.on){if(SK.turn.phase==="plan"&&e.button!==2)skTurnTap(e.clientX,e.clientY);return true}
   if(e.pointerType==="touch"||e.pointerType==="pen"){MV.touch=true;const p=stickPos();if(hyp(e.clientX-p.x,e.clientY-p.y)<p.R*1.9){MV.stick=e.pointerId;MV.sx=p.x;MV.sy=p.y;MV.kx=e.clientX;MV.ky=e.clientY;const now=performance.now();if(now-MV.lastTap<320)skKey(" ");MV.downT=now;return true}
     const q=aimStickPos();if(hyp(e.clientX-q.x,e.clientY-q.y)<q.R*1.6){SK.aimStick={id:e.pointerId,x:e.clientX,y:e.clientY,a:SK.me.hd,far:false,t0:performance.now()};return true}return true}
   if(e.button===0){SK.fire=true}else if(e.button===2)SK.rmb=true;return true}
 function skPointerMove(e){if(!SK.on)return false;SK.mx=e.clientX;SK.my=e.clientY;MV.touch=MV.touch&&e.pointerType!=="mouse";
   if(e.pointerId===MV.stick){MV.kx=e.clientX;MV.ky=e.clientY}if(SK.aimStick&&e.pointerId===SK.aimStick.id){const q=aimStickPos(),dx=e.clientX-q.x,dy=e.clientY-q.y;SK.aimStick.x=e.clientX;SK.aimStick.y=e.clientY;if(hyp(dx,dy)>q.R*.22){SK.aimStick.a=Math.atan2(-dy,dx);SK.aimStick.far=true}}return true}
 function skPointerUp(e){if(!SK.on)return false;if(e.pointerId===MV.stick){MV.stick=null;if(performance.now()-MV.downT<220)MV.lastTap=performance.now()}
-  if(SK.aimStick&&e.pointerId===SK.aimStick.id){const s=SK.aimStick;SK.aimStick=null;if(s.far)SK.fire=true;else{const t=skTarget(SK.me,WPN.rifle.rng);if(t){SK.me.hd=Math.atan2(t.y-SK.me.y,t.x-SK.me.x)}SK.fire=true}}
+  if(SK.aimStick&&e.pointerId===SK.aimStick.id){const s=SK.aimStick;SK.aimStick=null;SK.fire=true}
   if(e.pointerType==="mouse"){if(e.button===2)SK.rmb=false}return true}
 function skDrawAimStick(){}
-function drawSkSticks(){if(!SK.on||!MV.touch||SK.over)return;const q=aimStickPos(),on=!!SK.aimStick;ctx.save();ctx.fillStyle=on?"rgba(255,213,106,.22)":"rgba(243,236,220,.14)";ctx.strokeStyle="rgba(255,213,106,.6)";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(q.x,q.y,q.R,0,6.283);ctx.fill();ctx.stroke();
+function drawSkSticks(){if(!SK.on||!MV.touch||SK.over||SK.turn.on)return;const q=aimStickPos(),on=!!SK.aimStick;ctx.save();ctx.fillStyle=on?"rgba(255,213,106,.22)":"rgba(243,236,220,.14)";ctx.strokeStyle="rgba(255,213,106,.6)";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(q.x,q.y,q.R,0,6.283);ctx.fill();ctx.stroke();
   let kx=q.x,ky=q.y;if(on){const dx=SK.aimStick.x-q.x,dy=SK.aimStick.y-q.y,l=hyp(dx,dy),c=Math.min(l,q.R*.8);if(l>0){kx+=dx/l*c;ky+=dy/l*c}}
-  ctx.fillStyle="#ffd56a";ctx.beginPath();ctx.arc(kx,ky,q.R*.36,0,6.283);ctx.fill();ctx.strokeStyle="#2b2219";ctx.stroke();ctx.font="600 9px Georgia,serif";ctx.textAlign="center";ctx.fillStyle="rgba(243,236,220,.85)";ctx.fillText("AIM · LET GO TO FIRE · TAP: NEAREST",q.x,q.y+q.R+13);ctx.restore()}
+  ctx.fillStyle="#ffd56a";ctx.beginPath();ctx.arc(kx,ky,q.R*.36,0,6.283);ctx.fill();ctx.strokeStyle="#2b2219";ctx.stroke();ctx.font="600 9px Georgia,serif";ctx.textAlign="center";ctx.fillStyle="rgba(243,236,220,.85)";ctx.fillText("AIM · LET GO TO FIRE",q.x,q.y+q.R+13);ctx.restore()}
 function skPad(){const g=padPoll&&!PAD_BLOCKED&&navigator.getGamepads?[...(navigator.getGamepads()||[])].find(x=>x&&x.connected):null;if(!g){SK.padAim=null;return}const rx=g.axes[2]||0,ry=g.axes[3]||0;SK.padAim=hyp(rx,ry)>.3?Math.atan2(-ry,rx):null;
   const b=i=>!!(g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.35));const pr=i=>{const v=b(i),w=SK["pb"+i];SK["pb"+i]=v;return v&&!w};if(pr(7))SK.fire=true;SK.rmb=b(6);if(pr(2))skKey("r");if(pr(3))skKey("q");if(pr(1))skKey("f");if(pr(0))skKey(" ")}

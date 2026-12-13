@@ -42,7 +42,7 @@ function stickDown(e){if(e.pointerType!=="touch"||!canWalk())return false;MV.tou
   if(S.sel&&S.sel.k==="me")S.panelMin=true;return true}
 function stickMove(e){if(e.pointerId!==MV.stick)return false;MV.kx=e.clientX;MV.ky=e.clientY;return true}
 function stickUp(e){if(e.pointerId!==MV.stick)return false;MV.stick=null;MV.run=false;if(performance.now()-MV.downT<220)MV.lastTap=performance.now();return true}
-function drawStick(){if(!MV.touch||!(canWalk()||SK.on&&!SK.over))return;const p=stickPos(),on=MV.stick!=null;ctx.save();
+function drawStick(){if(!MV.touch||!(canWalk()||SK.on&&!SK.over&&!SK.turn.on))return;const p=stickPos(),on=MV.stick!=null;ctx.save();
   ctx.fillStyle=on?"rgba(243,236,220,.28)":"rgba(243,236,220,.16)";ctx.strokeStyle="rgba(243,236,220,.55)";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(p.x,p.y,p.R,0,6.283);ctx.fill();ctx.stroke();
   ctx.fillStyle="rgba(243,236,220,.45)";for(let i=0;i<4;i++){const a=i*Math.PI/2,r=p.R*.78;ctx.save();ctx.translate(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r);ctx.rotate(a);ctx.beginPath();ctx.moveTo(4,0);ctx.lineTo(-3,-4);ctx.lineTo(-3,4);ctx.closePath();ctx.fill();ctx.restore()}
   let kx=p.x,ky=p.y;if(on){const dx=MV.kx-p.x,dy=MV.ky-p.y,l=hyp(dx,dy),c=Math.min(l,p.R*.8);if(l>0){kx+=dx/l*c;ky+=dy/l*c}}

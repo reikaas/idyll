@@ -300,7 +300,9 @@ function drawNight(){const dl=daylight(),dark=1-dl;if(dark<.02)return;if(NIGHT.w
   g.setTransform(DPR,0,0,DPR,0,0);g.globalCompositeOperation="destination-out";
   const lamp=(x,y,r,a)=>{const px=sx(x),py=sy(y);if(px<-r||px>VW+r||py<-r||py>VH+r)return;const gr=g.createRadialGradient(px,py,0,px,py,r);gr.addColorStop(0,`rgba(0,0,0,${a})`);gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.fillRect(px-r,py-r,r*2,r*2)};
   const lr=Math.max(8,11*CAM.z);for(const [x,y] of LAMPS)lamp(x,y,lr,.7);
-  for(const c of COPS)if(c.state!=="in")lamp(c.x,c.y,Math.max(8,7*CAM.z),.8);
+  if(!SK.on)for(const c of COPS)if(c.state!=="in")lamp(c.x,c.y,Math.max(8,7*CAM.z),.8);
+  if(SK.on){for(const u of SK.u){if(u.dead)continue;if(u.team==="them")lamp(u.x,u.y,Math.max(8,6.5*CAM.z),.85);else lamp(u.x,u.y,Math.max(8,3.2*CAM.z),u===SK.me?.6:.4)}
+    for(const f of SK.fx)if(f.k==="flash")lamp(f.x,f.y,Math.max(10,9*CAM.z),.9*(1-f.t/.25))}
   for(const b of S.boats.concat(W.npcShips,W.cutters||[]))if(b.state!=="away"&&!b.lightsOff)lamp(b.x,b.y,Math.max(8,BOATS[b.type].len*CAM.z*.8),.8);
   for(const p of Object.values(W.plc))lamp(p.x,p.y,Math.max(12,18*CAM.z),.45);
   ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(NIGHT,0,0);ctx.restore();
