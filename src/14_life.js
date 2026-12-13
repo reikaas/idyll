@@ -49,18 +49,20 @@ function cutStep(dt){if(!CUT.on)return;if(CUT.tick)CUT.tick(dt);const s=CUT.q[CU
   else if(s.fade!=null){const f=el.querySelector(".fade");if(s._t<=dt){f.style.transition=`opacity ${s.t||1}s`;f.style.opacity=s.fade}done=s._t>=(s.t||1)}
   else if(s.title){const tt=el.querySelector(".tt");if(s._t<=dt){tt.innerHTML=`<b>${s.title[0]}</b><span>${s.title[1]||""}</span>`;tt.style.opacity=1;setTimeout(()=>tt.style.opacity=0,(s.t||3)*1000)}done=true}
   else if(s.cam){if(s._t<=dt)s._0={x:CAM.x,y:CAM.y,z:CAM.z};const k=clamp(s._t/(s.t||2),0,1),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;CAM.x=lerp(s._0.x,s.cam.x,e);CAM.y=lerp(s._0.y,s.cam.y,e);CAM.z=Math.exp(lerp(Math.log(s._0.z),Math.log(s.cam.z||s._0.z),e));CAM.man=performance.now();done=k>=1}
-  else if(s.say){if(s._t<=dt)cutShowSay(s);done=!!s._ok}
+  else if(s.say){if(s._t<=dt)cutShowSay(s);done=!!s._ok||s.auto!=null&&s._t>=s.auto}
   else if(s.do){s.do();done=true}
   else if(s.sfx){typeof sfx==="function"&&sfx(s.sfx);done=true}
   if(done){CUT.i++;el.querySelector(".sb").style.display="none"}}
 function cutShowSay(s){const sb=$("#cut .sb");const who=s.say==="narr"?null:s.say;sb.style.display="block";
   sb.innerHTML=`${who?`<div class="who">${who.por?`<img class="por" src="${who.por}">`:""}<div><b>${esc(who.name)}</b><span>${esc(who.title||"")}</span></div></div>`:""}<div class="dl ${who?"":"narr"}">${s.text}</div>`+
-    (s.choices?`<div class="opts">${s.choices.map((c,i)=>`<button class="opt" data-c="${i}"><em>${i+1}</em><span>${esc(c[0])}</span></button>`).join("")}</div>`:`<div class="more">tap to continue ▸</div>`);
+    (s.choices?`<div class="opts">${s.choices.map((c,i)=>`<button class="opt" data-c="${i}"><em>${i+1}</em><span>${esc(c[0])}</span></button>`).join("")}</div>`:(s.auto!=null?`<div class="auto" style="animation-duration:${s.auto}s"></div>`:`<div class="more">tap to continue ▸</div>`));
   sb.onclick=e=>{const b=e.target.closest("button[data-c]");if(s.choices){if(!b)return;cutChoose(s,+b.dataset.c)}else s._ok=true}}
 function cutChoose(s,i){const c=s.choices[i];if(!c)return;s._ok=true;if(c[1])CUT.q.splice(CUT.i+1,0,...c[1])}
 function cutKey(k){if(!CUT.on)return false;const s=CUT.q[CUT.i];if(k==="escape"){if(CUT.armed&&performance.now()-CUT.armed<1500)cutEnd(true);else{CUT.armed=performance.now();toast("Press Escape again to skip")}return true}
   if(s&&s.say){if(s.choices){const n=+k;if(n>=1&&n<=s.choices.length)cutChoose(s,n-1)}else if(k===" "||k==="enter")s._ok=true}return true}
 const NARR=t=>({say:"narr",text:t});
+// a line that plays on by itself, timed to reading speed (a tap still moves it on)
+const NARRT=t=>({say:"narr",text:t,auto:Math.max(4.5,t.replace(/<[^>]+>/g,"").length/15+1.5)});
 // the opening: you come in from the Skagerrak on the coastal steamer and step ashore at Gjestehavna. The camera rides with the ship.
 const STEAMER_BERTH=[352,-237,-37];   // alongside the harbour office's south quay, where customs can look you over
 function introScene(){const m=S.me,q=P("office"),T=BOATS.coaster;
@@ -86,12 +88,12 @@ function introScene(){const m=S.me,q=P("office"),T=BOATS.coaster;
   const fin=()=>{ashore();S.follow=true;S.sel={k:"me"};CAM.x=m.x;CAM.y=m.y;CAM.z=12;CAM.man=0};
   t=0;place();
   cutPlay([{do:()=>{CUT.tick=ride;ride(0)}},{fade:0,t:2.5},{title:["Idyll","Kristiansand · October 1889"],t:4},{wait:3},
-    NARR("Three days down the coast from Christiania on the coastal steamer, third class, between the herring barrels and a crate of hens. Then the Skagerrak, grey and heaving. Then the skerries close round you, and the water goes calm."),
-    NARR("Sørlandet. White houses, red roofs, gulls over the harbour. A town that lives off the sea, and off whatever the sea brings in."),
-    NARR("The fortress on its point. The new cathedral's spire over the rooftops of Kvadraturen. Quays thick with masts: fish, coal, timber, Danish brandy. Some of it even pays duty."),
+    NARRT("Three days down the coast from Christiania on the coastal steamer, third class, between the herring barrels and a crate of hens. Then the Skagerrak, grey and heaving. Then the skerries close round you, and the water goes calm."),
+    NARRT("Sørlandet. White houses, red roofs, gulls over the harbour. A town that lives off the sea, and off whatever the sea brings in."),
+    NARRT("The fortress on its point. The new cathedral's spire over the rooftops of Kvadraturen. Quays thick with masts: fish, coal, timber, Danish brandy. Some of it even pays duty."),
     {until:()=>done},{sfx:"steam"},{wait:1},
     {do:()=>{ashore();CUT.cam=null}},{cam:{x:land[0],y:land[1],z:12},t:2.5},
-    NARR(`And here you are: ${esc(m.name.split(" ")[0])}, off the gangway with a few kroner in your pocket, a bed waiting at the Sailors' Home, and no work. <i>Det ordnær sæ</i>, as they say here. It'll sort itself out.`)],
+    NARRT(`And here you are: ${esc(m.name.split(" ")[0])}, off the gangway with a few kroner in your pocket, a bed waiting at the Sailors' Home, and no work. <i>Det ordnær sæ</i>, as they say here. It'll sort itself out.`)],
     {black:true,onEnd:fin,skip:()=>{}})}
 
 // ---------- DEEDS AND GOSSIP: the town talks about what's been happening, including what you did ----------
@@ -107,7 +109,7 @@ function deedLines(){const d=S.deeds||{},o=[],recent=k=>d["t_"+k]&&S.t-d["t_"+k]
   if(S.me&&S.me.noto>=4)o.push("There's a new name in the back rooms. People say it quietly.");
   return o}
 const GOSSIP=["Tang og tare, the lot of it. Everything washes ashore sooner or later.","The Flekkerøy boats are in early. Herring, or trouble.","Old Olsen swears someone's been at his lobster pots. Paltosk!","A good outboard's worth more than a cow these days. Lock yours, or lose it.",
-  "Det ordnær sæ.","Wergelandsparken after dark? Mind your purse. And your teeth.","The Brass Compass meets on Bragdøya. You didn't hear it from me.","Customs cutters run without lights some nights."];
+  "Det ordnær sæ.","Wergelandsparken after dark? Mind your purse. And your teeth.","The Brass Compass meets on Bragdøya. You didn't hear it from me.","Customs cutters run without lights some nights.","The clerks at Tollboden have short memories, if you pay them to.","They say a body turned up in a tarn on Baneheia. Or a sheep. Depends who you ask.","The magistrate at Rådhuset has a nephew in the brandy trade. Funny, that.","Up in Posebyen the old women see everything from behind the lace curtains.","Ravnedalen after dark is for lovers and for people who don't want to be seen. Mostly the second."];
 function gossipLine(){const d=deedLines();return d.length&&rnd()<.6?pick(d):pick(GOSSIP)}
 
 // ---------- ERRANDS: small jobs from the people you talk to, for a few øre and a friend ----------

@@ -77,6 +77,7 @@ function placePanel(p){const bz=S.biz[p.id];let h=`<h3>${p.icon||"⌂"} ${esc(p.
   if(p.id==="yard")h+=yardHtml();
   if(p.id==="silo"){const cs=S.contracts.filter(c=>c.taken&&!c.done);h+=`<p>Deliver export contracts here by boat (moor and trade), or by cart from your businesses.</p>`+(cs.length?cs.map(c=>`<p>${chip(c.good,`${c.got}/${c.qty}`)} for ${esc(c.buyer)} · due ${dueStr(c)}</p>`).join(""):`<p class="dim">No contracts taken. Visit the harbour office.</p>`)}
   if(p.kind==="plot")h+=plotHtml(p);
+  if(LORE[p.id])h+=`<p class="dim">${LORE[p.id]}</p>`+landmarkHtml(p);
   if(p.id==="mast")h+=`<p>The mail airship <i>Fram II</i> moors here from 9:00 to 17:30.</p>`;
   if(p.id==="fiske"&&!mine.length)h+=`<p class="dim">Bring fresh fish here by boat. Townsfolk buy it every morning, so prices recover overnight.</p>`;
   if(p.id==="torvet")h+=`<p class="dim">Smoked fish, klippfisk and tinned fish sell here. Your businesses send carts when "sell by cart" is on.</p>`;
@@ -183,3 +184,24 @@ function checkObjectives(){while(OBJ[S.obj]&&OBJ[S.obj].ok()){S.obj++;if(OBJ[S.o
 /* ================= HELM ================= */
 function startHelm(b){for(const o of S.boats)o.manual=false;b.manual=true;b.routine=null;b.path=null;b.state="move";b.thr=0;b.rud=0;b.at=null;S.follow=true;$("#helm").style.display="flex";toast("You have the helm: W/S or the lever for speed, A/D or the wheel to steer")}
 function stopHelm(){for(const o of S.boats)if(o.manual){o.manual=false;o.state=Math.abs(o.v)>.2?"idle":"idle";o.thr=0}$("#helm").style.display="none"}
+
+// ---------- LANDMARKS: a line of history for the town's sights, and a thing or two to do there ----------
+const LORE={
+  church:"Consecrated in 1885 after the great fire of 1880 took the old church. Neo-gothic, red-brown stone, 1,800 seats. The tower faces Torvet.",
+  torvet:"The market square of Christian IV's grid. Farm carts in the morning, gossip all day.",
+  radhus:"Built in 1864 on Øvre torv. The magistrate sits upstairs; the lock-up is in the back.",
+  toll:"The custom house at the foot of Tollbodgata. Every barrel landed in Kristiansand is supposed to pass through here. Most do.",
+  school:"Latinskolen, from 1736: the Cathedral School's old building facing the park. Evening classes for those who can pay.",
+  park:"Laid out in 1859–60 by Oscar Wergeland, the poet's brother. Elms, gravel paths, and benches that see a lot of quiet business.",
+  ravne:"Another of General Wergeland's projects: soldiers spent the 1870s blasting paths and planting trees in a ravine under the cliffs. Lovely by day. Very private by night.",
+  bane:"Pine and bare rock above the town, with small black lakes. A good place to hide something, or someone.",
+  gimle:"A merchant's manor from around 1800, with an English garden. The kind of house a dynasty aims for.",
+  fort:"Christiansholm, built 1672 on its own skerry at the end of the promenade. The garrison drills on the ramparts and teaches anyone who pays."};
+function landmarkHtml(p){const m=S.me;if(!m||m.aboard||!meNear(p.id))return "";let h=`<div class="btns">`;
+  if(p.id==="church")h+=btn("🕯 Sit through a service (2 h)",()=>{advance(2*3600);m.energy=Math.min(100,m.energy+6);if(m.heat)m.heat=Math.max(0,m.heat-4);toast("Two hours of hymns. You feel a little lighter, and the constable by the door forgets your face.")});
+  if(p.id==="toll")h+=btn("🤝 Leave a little something for the clerks (15 kr)",()=>{if(S.money<15){toast("You can't afford to be generous.","bad");return}S.money-=15;m.heat=Math.max(0,(m.heat||0)-12);S.ev.tollFriend=(S.ev.tollFriend||0)+1;toast("The clerk pockets it without looking up. Your name slips down the list.")});
+  if(p.id==="radhus")h+=btn("📜 Read the notices",()=>{toast(pick(["The magistrate warns against unlicensed spirit sales.","A reward of 20 kr for news of the outboard thieves at Lund.","The harbour dues go up at New Year.","Wanted: a night watchman for the Tangen coal yard."]))});
+  if(p.id==="ravne"||p.id==="bane")h+=btn("🚶 Walk the paths (1 h)",()=>{advance(3600);m.energy=Math.max(0,m.energy-4);addXP("con",.4);if(typeof say==="function")say(m,pick(["Quiet up here.","Nobody to see you.","The town looks small from here."]))});
+  return h+"</div>"}
+// let time pass in the world (hours of it), running the simulation as it goes
+function advance(sec){const sp=S.speed;S.speed=1;simStep(sec/60);S.speed=sp;UI.refresh(true)}

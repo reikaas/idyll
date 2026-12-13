@@ -9,6 +9,8 @@ const normA=a=>((a%360)+540)%360-180;
 function mulberry(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 let RND=mulberry(1889);const rnd=()=>RND(),pick=a=>a[Math.floor(rnd()*a.length)],rint=(a,b)=>a+Math.floor(rnd()*(b-a+1));
 const WD=WORLD,[X0,X1,Y0,Y1]=WD.bounds;
+// the old wooden quarter north of the grid, named after the soldiers billeted there
+WD.labels.push(["Posebyen",-59,387,0,0]);
 const dec=a=>{const p=[];let x=0,y=0;for(let i=0;i+1<a.length;i+=2){x+=a[i];y+=a[i+1];p.push([x,y])}return p};
 const LAND=WD.land.map(dec),CLS={};for(const k in WD.cls)CLS[k]=WD.cls[k].map(dec);
 const ROADS={};for(const k in WD.roads)ROADS[k]=WD.roads[k].map(dec);

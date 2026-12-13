@@ -102,3 +102,7 @@ Also fixed in step 1: sea pathfinding had a rounding bug that made searches run 
 - [ ] Injury and healing
 - [ ] Your own place: rented room, boathouse, stash
 - [ ] Settings: graphics quality, save slots
+
+## Landmarks (Dec 2026)
+- Done: steamer arrival intro (auto-playing, locked camera), Domkirken on Torvet, Rådhuset, Tollboden (pay the clerks to cool your heat), Latinskolen, Gimle gård, Ravnedalen, Baneheia, Posebyen label, lore lines and gossip.
+- Next: distinct drawings for Rådhuset/Tollboden/Gimle, Posebyen's wooden houses, Lagmannsholmen, a voiced intro.

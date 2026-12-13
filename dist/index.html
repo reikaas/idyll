@@ -156,6 +156,8 @@ body.title .bar,body.title #speeds,body.title #mmap,body.title .side,body.title 
 .por.kid{display:grid;place-items:center;background:#e9dfc8;font-size:20px;color:var(--dim)}.vb.lo{height:4px;margin:3px 0}.vb.lo span{background:linear-gradient(90deg,#4b6b3a,#8fbf6a)}
 .ndr{display:grid;grid-template-columns:90px 1fr 38px;gap:2px 8px;align-items:center;margin:5px 0}.ndr small{grid-column:1/4;color:var(--dim);font-size:11px}.ndr span{font-size:12px;text-align:right}.vb.nd{height:8px;margin:0}
 .opt.cur{border-color:var(--navy);background:#fff}
+#cut .sb .auto{height:2px;margin-top:8px;background:rgba(120,90,50,.35);transform-origin:left;animation:cutAuto linear forwards}
+@keyframes cutAuto{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div class="bar"><div id="mecard"></div><div id="clock"></div></div><canvas id="mmap" width="192" height="192"></canvas><div id="abil"></div>
@@ -204,6 +206,8 @@ const normA=a=>((a%360)+540)%360-180;
 function mulberry(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 let RND=mulberry(1889);const rnd=()=>RND(),pick=a=>a[Math.floor(rnd()*a.length)],rint=(a,b)=>a+Math.floor(rnd()*(b-a+1));
 const WD=WORLD,[X0,X1,Y0,Y1]=WD.bounds;
+// the old wooden quarter north of the grid, named after the soldiers billeted there
+WD.labels.push(["Posebyen",-59,387,0,0]);
 const dec=a=>{const p=[];let x=0,y=0;for(let i=0;i+1<a.length;i+=2){x+=a[i];y+=a[i+1];p.push([x,y])}return p};
 const LAND=WD.land.map(dec),CLS={};for(const k in WD.cls)CLS[k]=WD.cls[k].map(dec);
 const ROADS={};for(const k in WD.roads)ROADS[k]=WD.roads[k].map(dec);
@@ -399,7 +403,10 @@ const PLACES=[
   {id:"silo",n:"Silokaia export quay",sub:"export contracts are delivered here",x:-330,y:-650,qx:-250,qy:-560,kind:"export",icon:"⛴"},
   {id:"lodge",n:"Sailors' Home",sub:"a bed for 0.4 kr a night",x:150,y:-200,kind:"lodge",icon:"🛏"},
   {id:"farm",n:"Lund potato fields",sub:"day labour",x:832,y:769,kind:"farm",icon:"🥔"},
-  {id:"school",n:"Cathedral School",sub:"evening classes",x:-60,y:240,kind:"school",icon:"✎"},
+  {id:"school",n:"Latinskolen",sub:"the Cathedral School · evening classes",x:-70,y:111,kind:"school",icon:"✎"},
+  {id:"radhus",n:"Rådhuset",sub:"town hall · the magistrate and the court",x:0,y:74,kind:"civic",icon:"⚖"},
+  {id:"toll",n:"Tollboden",sub:"the custom house · duties, seizures, informers",x:-132,y:-163,kind:"civic",icon:"⚓"},
+  {id:"gimle",n:"Gimle gård",sub:"a merchant's manor across the Otra",x:410,y:1420,kind:"civic",icon:"♜"},
   {id:"books",n:"Bøker & Kart",sub:"bookshop",x:-120,y:-60,kind:"shop",icon:"📚"},
   {id:"fort",n:"Christiansholm Fortress",sub:"fighting & shooting lessons",x:560,y:-20,kind:"fort",icon:"⚔"},
   {id:"lodgeb",n:"Lodge of the Brass Compass",sub:"a gentlemen's lodge, officially",x:-100,y:-3000,kind:"faction",icon:"⚜"},
@@ -416,6 +423,8 @@ const PLACES=[
   {id:"fence",n:"The man in the bowler hat",sub:"fence · only after dark",x:-395,y:-640,kind:"fence",icon:"🎩"},
   {id:"park",n:"Wergelandsparken",sub:"the park · crowds, gossip and shady deals",x:-79,y:81,kind:"leisure",icon:"🌳"},
   {id:"mast",n:"Odderøya airship mast",sub:"the daily mail airship",x:300,y:-960,kind:"mast",icon:"✈"},
+  {id:"ravne",n:"Ravnedalen",sub:"General Wergeland's new park · quiet paths under the cliffs",x:-740,y:1170,kind:"leisure",icon:"🌲"},
+  {id:"bane",n:"Baneheia",sub:"pine woods above the town · nobody asks questions",x:-822,y:885,kind:"leisure",icon:"🌲"},
   {id:"beach",n:"Bystranda",sub:"promenade",x:540,y:40,kind:"leisure",icon:"☀"},
   {id:"church",n:"Domkirken",sub:"cathedral",x:-104,y:12,kind:"leisure",icon:"✝"},
   // business plots
@@ -1260,6 +1269,7 @@ function placePanel(p){const bz=S.biz[p.id];let h=`<h3>${p.icon||"⌂"} ${esc(p.
   if(p.id==="yard")h+=yardHtml();
   if(p.id==="silo"){const cs=S.contracts.filter(c=>c.taken&&!c.done);h+=`<p>Deliver export contracts here by boat (moor and trade), or by cart from your businesses.</p>`+(cs.length?cs.map(c=>`<p>${chip(c.good,`${c.got}/${c.qty}`)} for ${esc(c.buyer)} · due ${dueStr(c)}</p>`).join(""):`<p class="dim">No contracts taken. Visit the harbour office.</p>`)}
   if(p.kind==="plot")h+=plotHtml(p);
+  if(LORE[p.id])h+=`<p class="dim">${LORE[p.id]}</p>`+landmarkHtml(p);
   if(p.id==="mast")h+=`<p>The mail airship <i>Fram II</i> moors here from 9:00 to 17:30.</p>`;
   if(p.id==="fiske"&&!mine.length)h+=`<p class="dim">Bring fresh fish here by boat. Townsfolk buy it every morning, so prices recover overnight.</p>`;
   if(p.id==="torvet")h+=`<p class="dim">Smoked fish, klippfisk and tinned fish sell here. Your businesses send carts when "sell by cart" is on.</p>`;
@@ -1367,6 +1377,26 @@ function checkObjectives(){while(OBJ[S.obj]&&OBJ[S.obj].ok()){S.obj++;if(OBJ[S.o
 function startHelm(b){for(const o of S.boats)o.manual=false;b.manual=true;b.routine=null;b.path=null;b.state="move";b.thr=0;b.rud=0;b.at=null;S.follow=true;$("#helm").style.display="flex";toast("You have the helm: W/S or the lever for speed, A/D or the wheel to steer")}
 function stopHelm(){for(const o of S.boats)if(o.manual){o.manual=false;o.state=Math.abs(o.v)>.2?"idle":"idle";o.thr=0}$("#helm").style.display="none"}
 
+// ---------- LANDMARKS: a line of history for the town's sights, and a thing or two to do there ----------
+const LORE={
+  church:"Consecrated in 1885 after the great fire of 1880 took the old church. Neo-gothic, red-brown stone, 1,800 seats. The tower faces Torvet.",
+  torvet:"The market square of Christian IV's grid. Farm carts in the morning, gossip all day.",
+  radhus:"Built in 1864 on Øvre torv. The magistrate sits upstairs; the lock-up is in the back.",
+  toll:"The custom house at the foot of Tollbodgata. Every barrel landed in Kristiansand is supposed to pass through here. Most do.",
+  school:"Latinskolen, from 1736: the Cathedral School's old building facing the park. Evening classes for those who can pay.",
+  park:"Laid out in 1859–60 by Oscar Wergeland, the poet's brother. Elms, gravel paths, and benches that see a lot of quiet business.",
+  ravne:"Another of General Wergeland's projects: soldiers spent the 1870s blasting paths and planting trees in a ravine under the cliffs. Lovely by day. Very private by night.",
+  bane:"Pine and bare rock above the town, with small black lakes. A good place to hide something, or someone.",
+  gimle:"A merchant's manor from around 1800, with an English garden. The kind of house a dynasty aims for.",
+  fort:"Christiansholm, built 1672 on its own skerry at the end of the promenade. The garrison drills on the ramparts and teaches anyone who pays."};
+function landmarkHtml(p){const m=S.me;if(!m||m.aboard||!meNear(p.id))return "";let h=`<div class="btns">`;
+  if(p.id==="church")h+=btn("🕯 Sit through a service (2 h)",()=>{advance(2*3600);m.energy=Math.min(100,m.energy+6);if(m.heat)m.heat=Math.max(0,m.heat-4);toast("Two hours of hymns. You feel a little lighter, and the constable by the door forgets your face.")});
+  if(p.id==="toll")h+=btn("🤝 Leave a little something for the clerks (15 kr)",()=>{if(S.money<15){toast("You can't afford to be generous.","bad");return}S.money-=15;m.heat=Math.max(0,(m.heat||0)-12);S.ev.tollFriend=(S.ev.tollFriend||0)+1;toast("The clerk pockets it without looking up. Your name slips down the list.")});
+  if(p.id==="radhus")h+=btn("📜 Read the notices",()=>{toast(pick(["The magistrate warns against unlicensed spirit sales.","A reward of 20 kr for news of the outboard thieves at Lund.","The harbour dues go up at New Year.","Wanted: a night watchman for the Tangen coal yard."]))});
+  if(p.id==="ravne"||p.id==="bane")h+=btn("🚶 Walk the paths (1 h)",()=>{advance(3600);m.energy=Math.max(0,m.energy-4);addXP("con",.4);if(typeof say==="function")say(m,pick(["Quiet up here.","Nobody to see you.","The town looks small from here."]))});
+  return h+"</div>"}
+// let time pass in the world (hours of it), running the simulation as it goes
+function advance(sec){const sp=S.speed;S.speed=1;simStep(sec/60);S.speed=sp;UI.refresh(true)}
 /* ================= YOU: a young nobody looking for work ================= */
 const ATTR={agi:"Agility",str:"Strength",int:"Intelligence",con:"Constitution",cha:"Charisma"};
 const SKILL={read:"Reading",write:"Writing",math:"Mathematics",fight:"Fighting",guns:"Firearms",sea:"Seamanship",trade:"Trade",stealth:"Stealth",lock:"Lockpicking",run:"Running"};
@@ -2202,18 +2232,20 @@ function cutStep(dt){if(!CUT.on)return;if(CUT.tick)CUT.tick(dt);const s=CUT.q[CU
   else if(s.fade!=null){const f=el.querySelector(".fade");if(s._t<=dt){f.style.transition=`opacity ${s.t||1}s`;f.style.opacity=s.fade}done=s._t>=(s.t||1)}
   else if(s.title){const tt=el.querySelector(".tt");if(s._t<=dt){tt.innerHTML=`<b>${s.title[0]}</b><span>${s.title[1]||""}</span>`;tt.style.opacity=1;setTimeout(()=>tt.style.opacity=0,(s.t||3)*1000)}done=true}
   else if(s.cam){if(s._t<=dt)s._0={x:CAM.x,y:CAM.y,z:CAM.z};const k=clamp(s._t/(s.t||2),0,1),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;CAM.x=lerp(s._0.x,s.cam.x,e);CAM.y=lerp(s._0.y,s.cam.y,e);CAM.z=Math.exp(lerp(Math.log(s._0.z),Math.log(s.cam.z||s._0.z),e));CAM.man=performance.now();done=k>=1}
-  else if(s.say){if(s._t<=dt)cutShowSay(s);done=!!s._ok}
+  else if(s.say){if(s._t<=dt)cutShowSay(s);done=!!s._ok||s.auto!=null&&s._t>=s.auto}
   else if(s.do){s.do();done=true}
   else if(s.sfx){typeof sfx==="function"&&sfx(s.sfx);done=true}
   if(done){CUT.i++;el.querySelector(".sb").style.display="none"}}
 function cutShowSay(s){const sb=$("#cut .sb");const who=s.say==="narr"?null:s.say;sb.style.display="block";
   sb.innerHTML=`${who?`<div class="who">${who.por?`<img class="por" src="${who.por}">`:""}<div><b>${esc(who.name)}</b><span>${esc(who.title||"")}</span></div></div>`:""}<div class="dl ${who?"":"narr"}">${s.text}</div>`+
-    (s.choices?`<div class="opts">${s.choices.map((c,i)=>`<button class="opt" data-c="${i}"><em>${i+1}</em><span>${esc(c[0])}</span></button>`).join("")}</div>`:`<div class="more">tap to continue ▸</div>`);
+    (s.choices?`<div class="opts">${s.choices.map((c,i)=>`<button class="opt" data-c="${i}"><em>${i+1}</em><span>${esc(c[0])}</span></button>`).join("")}</div>`:(s.auto!=null?`<div class="auto" style="animation-duration:${s.auto}s"></div>`:`<div class="more">tap to continue ▸</div>`));
   sb.onclick=e=>{const b=e.target.closest("button[data-c]");if(s.choices){if(!b)return;cutChoose(s,+b.dataset.c)}else s._ok=true}}
 function cutChoose(s,i){const c=s.choices[i];if(!c)return;s._ok=true;if(c[1])CUT.q.splice(CUT.i+1,0,...c[1])}
 function cutKey(k){if(!CUT.on)return false;const s=CUT.q[CUT.i];if(k==="escape"){if(CUT.armed&&performance.now()-CUT.armed<1500)cutEnd(true);else{CUT.armed=performance.now();toast("Press Escape again to skip")}return true}
   if(s&&s.say){if(s.choices){const n=+k;if(n>=1&&n<=s.choices.length)cutChoose(s,n-1)}else if(k===" "||k==="enter")s._ok=true}return true}
 const NARR=t=>({say:"narr",text:t});
+// a line that plays on by itself, timed to reading speed (a tap still moves it on)
+const NARRT=t=>({say:"narr",text:t,auto:Math.max(4.5,t.replace(/<[^>]+>/g,"").length/15+1.5)});
 // the opening: you come in from the Skagerrak on the coastal steamer and step ashore at Gjestehavna. The camera rides with the ship.
 const STEAMER_BERTH=[352,-237,-37];   // alongside the harbour office's south quay, where customs can look you over
 function introScene(){const m=S.me,q=P("office"),T=BOATS.coaster;
@@ -2239,12 +2271,12 @@ function introScene(){const m=S.me,q=P("office"),T=BOATS.coaster;
   const fin=()=>{ashore();S.follow=true;S.sel={k:"me"};CAM.x=m.x;CAM.y=m.y;CAM.z=12;CAM.man=0};
   t=0;place();
   cutPlay([{do:()=>{CUT.tick=ride;ride(0)}},{fade:0,t:2.5},{title:["Idyll","Kristiansand · October 1889"],t:4},{wait:3},
-    NARR("Three days down the coast from Christiania on the coastal steamer, third class, between the herring barrels and a crate of hens. Then the Skagerrak, grey and heaving. Then the skerries close round you, and the water goes calm."),
-    NARR("Sørlandet. White houses, red roofs, gulls over the harbour. A town that lives off the sea, and off whatever the sea brings in."),
-    NARR("The fortress on its point. The new cathedral's spire over the rooftops of Kvadraturen. Quays thick with masts: fish, coal, timber, Danish brandy. Some of it even pays duty."),
+    NARRT("Three days down the coast from Christiania on the coastal steamer, third class, between the herring barrels and a crate of hens. Then the Skagerrak, grey and heaving. Then the skerries close round you, and the water goes calm."),
+    NARRT("Sørlandet. White houses, red roofs, gulls over the harbour. A town that lives off the sea, and off whatever the sea brings in."),
+    NARRT("The fortress on its point. The new cathedral's spire over the rooftops of Kvadraturen. Quays thick with masts: fish, coal, timber, Danish brandy. Some of it even pays duty."),
     {until:()=>done},{sfx:"steam"},{wait:1},
     {do:()=>{ashore();CUT.cam=null}},{cam:{x:land[0],y:land[1],z:12},t:2.5},
-    NARR(`And here you are: ${esc(m.name.split(" ")[0])}, off the gangway with a few kroner in your pocket, a bed waiting at the Sailors' Home, and no work. <i>Det ordnær sæ</i>, as they say here. It'll sort itself out.`)],
+    NARRT(`And here you are: ${esc(m.name.split(" ")[0])}, off the gangway with a few kroner in your pocket, a bed waiting at the Sailors' Home, and no work. <i>Det ordnær sæ</i>, as they say here. It'll sort itself out.`)],
     {black:true,onEnd:fin,skip:()=>{}})}
 
 // ---------- DEEDS AND GOSSIP: the town talks about what's been happening, including what you did ----------
@@ -2260,7 +2292,7 @@ function deedLines(){const d=S.deeds||{},o=[],recent=k=>d["t_"+k]&&S.t-d["t_"+k]
   if(S.me&&S.me.noto>=4)o.push("There's a new name in the back rooms. People say it quietly.");
   return o}
 const GOSSIP=["Tang og tare, the lot of it. Everything washes ashore sooner or later.","The Flekkerøy boats are in early. Herring, or trouble.","Old Olsen swears someone's been at his lobster pots. Paltosk!","A good outboard's worth more than a cow these days. Lock yours, or lose it.",
-  "Det ordnær sæ.","Wergelandsparken after dark? Mind your purse. And your teeth.","The Brass Compass meets on Bragdøya. You didn't hear it from me.","Customs cutters run without lights some nights."];
+  "Det ordnær sæ.","Wergelandsparken after dark? Mind your purse. And your teeth.","The Brass Compass meets on Bragdøya. You didn't hear it from me.","Customs cutters run without lights some nights.","The clerks at Tollboden have short memories, if you pay them to.","They say a body turned up in a tarn on Baneheia. Or a sheep. Depends who you ask.","The magistrate at Rådhuset has a nephew in the brandy trade. Funny, that.","Up in Posebyen the old women see everything from behind the lace curtains.","Ravnedalen after dark is for lovers and for people who don't want to be seen. Mostly the second."];
 function gossipLine(){const d=deedLines();return d.length&&rnd()<.6?pick(d):pick(GOSSIP)}
 
 // ---------- ERRANDS: small jobs from the people you talk to, for a few øre and a friend ----------

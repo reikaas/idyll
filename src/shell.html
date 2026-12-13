@@ -156,6 +156,8 @@ body.title .bar,body.title #speeds,body.title #mmap,body.title .side,body.title 
 .por.kid{display:grid;place-items:center;background:#e9dfc8;font-size:20px;color:var(--dim)}.vb.lo{height:4px;margin:3px 0}.vb.lo span{background:linear-gradient(90deg,#4b6b3a,#8fbf6a)}
 .ndr{display:grid;grid-template-columns:90px 1fr 38px;gap:2px 8px;align-items:center;margin:5px 0}.ndr small{grid-column:1/4;color:var(--dim);font-size:11px}.ndr span{font-size:12px;text-align:right}.vb.nd{height:8px;margin:0}
 .opt.cur{border-color:var(--navy);background:#fff}
+#cut .sb .auto{height:2px;margin-top:8px;background:rgba(120,90,50,.35);transform-origin:left;animation:cutAuto linear forwards}
+@keyframes cutAuto{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div class="bar"><div id="mecard"></div><div id="clock"></div></div><canvas id="mmap" width="192" height="192"></canvas><div id="abil"></div>
