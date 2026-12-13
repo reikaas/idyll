@@ -25,11 +25,11 @@ Also fixed in step 1: sea pathfinding had a rounding bug that made searches run 
 - [x] Softer forest edge
 
 ## Step 3 — UI overhaul (Beyond the Veil style)
-- [ ] Character portrait in the top-left with health/energy
-- [ ] Selection card: portrait, stats, *inferred* occupation (accuracy depends on social skill)
-- [ ] Ability bar along the bottom, mapped to 1–5
-- [ ] Conversations with portraits and numbered replies; chat bubbles as in Beyond the Veil
-- [ ] Minimap and a quest log / journal *(suggested)*
+- [x] Character portrait in the top-left with health/energy
+- [x] Selection card: portrait, stats, *inferred* occupation (accuracy depends on social skill)
+- [x] Ability bar along the bottom, mapped to 1–5
+- [x] Conversations with portraits and numbered replies; chat bubbles as in Beyond the Veil
+- [x] Minimap and a quest log / journal *(suggested)*
 
 ## Step 4 — New opening and main quest
 - [ ] Start waiting on the quay at Tømmerstø; your cousin picks you up in his leaky boat

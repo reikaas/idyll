@@ -41,7 +41,10 @@ window.addEventListener("keydown",e=>{audioInit();if(e.target.tagName==="INPUT")
   if(k==="o"&&S.me&&S.me.aboard){const b=boatById(S.me.aboard);if(b){b.lightsOff=!b.lightsOff;toast(b.lightsOff?"Lights out":"Lights on");UI.refresh(true)}return}
   if(k==="c"&&S.me&&!S.me.aboard){S.me.sneak=!S.me.sneak;toast(S.me.sneak?"Sneaking":"Walking normally");UI.refresh(true);return}
   if(k===" "){e.preventDefault();S.speed=S.speed?0:(S.lastSpeed||1);if(S.speed)S.lastSpeed=S.speed;UI.top();return}
-  if(k>="1"&&k<="4"){S.speed=SPEEDS[+k];S.lastSpeed=S.speed;UI.top();return}
+  if(k>="1"&&k<="9"){if(pickNumbered(+k-1))return;if(!UI.open&&k<="5"){useAbility(+k-1);return}return}
+  if(k==="-"||k==="="||k==="+"){const L=[0,1,3,8,20],i=L.indexOf(S.speed);S.speed=L[clamp(i+(k==="-"?-1:1),0,4)];if(S.speed)S.lastSpeed=S.speed;UI.top();return}
+  if(k==="m"){document.body.classList.toggle("nomap");try{localStorage.setItem("idyll-nomap",document.body.classList.contains("nomap")?"1":"")}catch(e){}return}
+  if(k==="j"){UI.open==="journal"?UI.close():UI.modal("journal");return}
   if(k==="escape"){if(UI.open)UI.close();else{S.sel=null;stopHelm();UI.refresh(true)}return}
   if(k==="l"){UI.open==="ledger"?UI.close():UI.modal("ledger");return}if(k==="?"||k==="f1"){e.preventDefault();UI.modal("help");return}
   const b=S.sel&&S.sel.k==="boat"&&boatById(S.sel.id);
@@ -84,7 +87,7 @@ function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(S&&S.wx)
     if(S.follow&&S.me&&(!S.sel||S.sel.k==="me"||S.me.aboard&&S.sel.k==="boat"&&S.sel.id===S.me.aboard)&&performance.now()-(CAM.man||0)>10000){const b=S.me.aboard&&boatById(S.me.aboard);
       const tz=b?clamp(380/(BOATS[b.type].len*5+Math.abs(b.v)*45),1.2,10):S.me.chased?11:16;CAM.z=Math.exp(lerp(Math.log(CAM.z),Math.log(tz),Math.min(1,dt*1.2)))}
     CAM.x=clamp(CAM.x,X0,X1);CAM.y=clamp(CAM.y,Y0,Y1)}
-  draw();if(S.started)UI.refresh();requestAnimationFrame(loop)}
+  draw();if(S.started){UI.refresh();if(ts-(W.mmT||0)>250){W.mmT=ts;drawMinimap()}}requestAnimationFrame(loop)}
 function boot(){resize();addEventListener("resize",resize);
   setupPlaces();setupShoals();setupLamps();
   const saved=localStorage.getItem(SAVEKEY);newGame();setupPeople();setupTraffic();setupCops();setupMoorings();S.started=false;
@@ -101,7 +104,8 @@ function boot(){resize();addEventListener("resize",resize);
   document.querySelectorAll("#speeds button").forEach(b=>b.onclick=()=>{S.speed=+b.dataset.s;if(S.speed)S.lastSpeed=S.speed;UI.top()});
   $("#bLedger").onclick=()=>UI.open==="ledger"?UI.close():UI.modal("ledger");
   $("#bFleet").onclick=()=>{const mine=S.boats.filter(o=>o.owner==="you"&&o.state!=="away");if(!mine.length){toast("You don't own a boat yet.");return}const cur=S.sel&&S.sel.k==="boat"?mine.findIndex(o=>o.id===S.sel.id):-1;const n=mine[(cur+1)%mine.length];stopHelm();S.sel={k:"boat",id:n.id};CAM.x=n.x;CAM.y=n.y;if(CAM.z<1.2)CAM.z=1.8;UI.refresh(true)};
-  $("#bHelp").onclick=()=>UI.modal("help");$("#bSnd").innerHTML=SND_ICON(AU.muted);$("#bSnd").onclick=()=>{audioInit();toggleMute()};document.addEventListener("pointerdown",audioInit,{passive:true});$("#bMe").onclick=()=>{if(!S.me)return;S.sel={k:"me"};S.follow=true;if(CAM.z<10)CAM.z=16;CAM.man=0;UI.refresh(true)};$("#obj").onclick=()=>{S.hideObj=true;UI.obj()};
+  $("#bHelp").onclick=()=>UI.modal("help");$("#bSnd").innerHTML=SND_ICON(AU.muted);$("#bSnd").onclick=()=>{audioInit();toggleMute()};document.addEventListener("pointerdown",audioInit,{passive:true});$("#bMap").onclick=()=>{document.body.classList.toggle("nomap");try{localStorage.setItem("idyll-nomap",document.body.classList.contains("nomap")?"1":"")}catch(e){}};try{if(localStorage.getItem("idyll-nomap"))document.body.classList.add("nomap")}catch(e){}
+  $("#abil").onclick=e=>{const b=e.target.closest("button[data-ab]");if(b)useAbility(+b.dataset.ab)};const _meClick=()=>{if(!S.me)return;S.sel={k:"me"};S.follow=true;if(CAM.z<10)CAM.z=16;CAM.man=0;UI.refresh(true)};
   $("#mini").addEventListener("pointerdown",e=>{e.preventDefault();if(e.target.id==="miniX"){miniClose(false,"You back away.");return}miniTap()});
   $("#modal").addEventListener("click",e=>{if(e.target.id==="modal")UI.close()});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)saveGame(true)});

@@ -79,10 +79,6 @@ function bubblesStep(){if(!W.bub)W.bub=[];const now=performance.now();W.bub=W.bu
   const vis=W.people.filter(p=>p.state!=="in"&&p.state!=="aboard"&&sx(p.x)>20&&sx(p.x)<VW-20&&sy(p.y)>120&&sy(p.y)<VH-200).concat((W.amb||[]).filter(a=>!a.veh&&sx(a.x)>20&&sx(a.x)<VW-20&&sy(a.y)>120&&sy(a.y)<VH-200),COPS.filter(c=>c.state!=="in"&&c.state!=="home"&&sx(c.x)>20&&sx(c.x)<VW-20&&sy(c.y)>120&&sy(c.y)<VH-200));
   if(!vis.length)return;const p=pick(vis);if(!p.traits&&p.id<5000)return;const h=hourOf(S.t),drunk=(h>=22||h<2)&&(hasT(p,"drunk")||rnd()<.3)&&p.kind!=="cop";
   const pool=drunk?LINES.drunk:(p.traits&&p.traits.find(t=>LINES[t]&&rnd()<.5)?LINES[p.traits.find(t=>LINES[t])]:LINES[p.kind]||LINES.home);say(p,pick(pool))}
-function drawBubbles(){if(!W.bub||CAM.z<2.5)return;const now=performance.now();ctx.font="italic 12px Georgia,serif";ctx.textAlign="center";
-  for(const b of W.bub){const p=b.p;if(p.state==="in"||p.state==="aboard")continue;const k=CAM.z*EXP,x=sx(p.x),y=sy(p.y)-k*2.1-10;const a=clamp((4200-(now-b.t))/600,0,1);const w=Math.min(220,ctx.measureText(b.text).width+16);
-    ctx.globalAlpha=a;ctx.fillStyle="rgba(250,244,228,.95)";ctx.strokeStyle="#1a1210";ctx.lineWidth=1;ctx.beginPath();ctx.roundRect(x-w/2,y-20,w,20,9);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(x-4,y);ctx.lineTo(x,y+6);ctx.lineTo(x+4,y);ctx.fill();
-    ctx.fillStyle="#2a1d12";ctx.fillText(b.text.length>34?b.text.slice(0,33)+"…":b.text,x,y-6);ctx.globalAlpha=1}}
 function drawCops(){if(CAM.z<.9)return;const k=CAM.z*EXP,dark=1-daylight();for(const c of COPS){if(c.state==="in")continue;const x=sx(c.x),y=sy(c.y);if(x<-30||x>VW+30||y<-30||y>VH+30)continue;
   if(CAM.z<2.6){ctx.fillStyle="#1f2a44";ctx.beginPath();ctx.arc(x,y,Math.max(2.2,CAM.z*.8),0,6.28);ctx.fill();ctx.strokeStyle=c.state==="chase"?"#ff6a5a":"#e8d9a0";ctx.lineWidth=1;ctx.stroke();continue}
   if(dark>.3){const g=ctx.createRadialGradient(x,y,0,x,y,copVision()*CAM.z);g.addColorStop(0,`rgba(255,210,120,${.16*dark})`);g.addColorStop(1,"rgba(255,210,120,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,copVision()*CAM.z,0,6.28);ctx.fill()}
