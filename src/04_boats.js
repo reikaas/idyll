@@ -118,7 +118,7 @@ function routineStep(b){if(b.state==="move"||b.state==="away"||b.manual||b.retry
 /* ================= SHIPS & AIRSHIP THAT VISIT ================= */
 function spawnShip(type,quay,until){const T=BOATS[type],q=P(quay);const b={id:-(++W.sid||(W.sid=1)),type,owner:"ship",name:type==="liner"?"SS Elbe":pick(["SS Agder","SS Oksø","SS Flekkerø","SS Bragdø"]),home:quay,x:(exitX({x:q.qx,y:q.qy,type:type})??q.qx),y:EXIT_Y,h:Math.PI/2,v:3,thr:0,rud:0,cargo:{},state:"move",wake:[],crew:0,until,ship:true};
   const berth=nearestWater(q.qx,q.qy,T.beam*.5+3);const path=seaPath(b.x,b.y,berth[0],berth[1],T.beam*.6+2);if(!path)return;b.path=path;b.dest={k:"quay",id:quay};W.npcShips.push(b)}
-function shipsStep(gdt){for(const b of W.npcShips){
+function shipsStep(gdt){for(const b of W.npcShips){if(b.cut)continue;
   if(b.state==="moored"&&!b.arrived){b.arrived=true;if(b.home==="tangen"){const m=S.mk.tangen;for(const g in m.goods)m.goods[g].stock+=m.goods[g].imp;sfx("steam");if(S.t-START_T>600)toast(`${b.name} has docked at Tangen with coal, timber, salt and tinplate`)}}
   if(b.state==="moored"&&hourOf(S.t)>=b.until&&!b.leaving){b.leaving=true;const ex=exitX(b)??b.x;const p=seaPath(b.x,b.y,ex,EXIT_Y,BOATS[b.type].beam*.6+2);if(p){b.path=p;b.state="move";b.dest={k:"leave"}}}
   boatStep(b,gdt)}W.npcShips=W.npcShips.filter(b=>!b.gone)}

@@ -11,27 +11,28 @@ function hitTest(px,py){const x=wx(px),y=wy(py),z=CAM.z;
   if(z>=.9){let pb=null,pd=1e9;for(const p of W.people){if(p.state==="in"||p.state==="aboard")continue;const d=hyp(sx(p.x)-px,sy(p.y)-py);if(d<12&&d<pd){pd=d;pb=p}}if(pb)return {k:"person",id:pb.id}}
   if(z>=.45)for(const v of W.veh){if(v.hidden)continue;if(hyp(sx(v.x)-px,sy(v.y)-py)<12)return {k:"veh",id:v.id}}
   const b=bldAt(x,y);if(b){const pl=Object.values(W.plc).find(p=>p.b===b);return pl?{k:"place",id:pl.id}:{k:"bld",id:b.i}}
-  if(isWater(x,y))return {k:"water",x,y};return null}
+  if(wet(x,y))return {k:"water",x,y};return null}
 function tap(px,py){if(S.me&&S.me.sleeping){wake();UI.refresh(true);return}const h=hitTest(px,py),s=S.sel;
   const run=tapRun(px,py),walk=(x,y)=>{if(S.me&&!S.me.aboard&&!S.me.working){meWalkTo(x,y,run);S.sel={k:"me"};S.follow=true;UI.refresh(true);return true}return false};
   if(h&&h.k==="bld"){if(walk(wx(px),wy(py)))return}
-  if(!h&&!isWater(wx(px),wy(py))){if(walk(wx(px),wy(py)))return}
+  if(!h&&!wet(wx(px),wy(py))){if(walk(wx(px),wy(py)))return}
   if(h&&h.k==="water"){const b=(s&&s.k==="boat"&&boatById(s.id))||(S.me&&S.me.aboard&&boatById(S.me.aboard));if(b&&b.owner==="you"&&!b.manual&&b.state!=="away"){
       // a tap near a quay moors there; in a shoal it fishes there
       const q=Object.values(W.plc).find(p=>p.qx!==undefined&&hyp(p.qx-h.x,p.qy-h.y)<35&&(p.kind!=="plot"||S.biz[p.id].owner==="you"));b.routine=null;
       if(q){goQuay(b,q.id);toast(`Heading for ${q.n}`)}else{const sh=shoalAt(h.x,h.y);if(sh&&BOATS[b.type].nets){goTo(b,{k:"shoal",i:sh.i},h.x,h.y);b.shoal=sh.i;toast(`Heading out to fish at ${sh.n}`)}else if(goTo(b,{k:"pt"},h.x,h.y)){}}
       W.fx.push({x:h.x,y:h.y,r:2,c:"#ffd56a",t:S.t,a:.9});UI.refresh(true);return}
+    if(!b&&S.me&&!S.me.aboard&&standNear(h.x,h.y,S.me.x,S.me.y)&&walk(h.x,h.y))return;
     S.sel=null;S.follow=false;stopHelm();UI.refresh(true);return}
   if(h&&h.k==="boat"&&s&&s.k==="boat"&&s.id!==h.id)stopHelm();
   S.sel=h;if(!h){S.follow=false;stopHelm()}S.panelMin=false;UI.refresh(true)}
-cv.addEventListener("pointerdown",e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+cv.addEventListener("pointerdown",e=>{if(CUT.on)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}ptrs.set(e.pointerId,[e.clientX,e.clientY]);
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:hyp(a[0]-b[0],a[1]-b[1]),z:CAM.z};drag=null}else drag={x:e.clientX,y:e.clientY,cx:CAM.x,cy:CAM.y,moved:false,t:performance.now()}});
-cv.addEventListener("pointermove",e=>{routeHover(e);if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+cv.addEventListener("pointermove",e=>{if(CUT.on)return;routeHover(e);if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
   if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=hyp(a[0]-b[0],a[1]-b[1]);zoomAt(clamp(pinch.z*d/pinch.d,.06,20),(a[0]+b[0])/2,(a[1]+b[1])/2);return}
   if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(hyp(dx,dy)>7)drag.moved=true;if(drag.moved){CAM.x=drag.cx-dx/CAM.z;CAM.y=drag.cy+dy/CAM.z;S.follow=false}}});
 const endPtr=e=>{if(drag&&!drag.moved&&ptrs.size===1)tap(e.clientX,e.clientY);ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)drag=null};
 cv.addEventListener("pointerup",endPtr);cv.addEventListener("pointercancel",e=>{ptrs.delete(e.pointerId);drag=null;pinch=null});
-cv.addEventListener("contextmenu",e=>e.preventDefault());cv.addEventListener("wheel",e=>{e.preventDefault();zoomAt(clamp(CAM.z*Math.pow(1.0015,-e.deltaY),.06,20),e.clientX,e.clientY)},{passive:false});
+cv.addEventListener("contextmenu",e=>e.preventDefault());cv.addEventListener("wheel",e=>{e.preventDefault();if(CUT.on)return;zoomAt(clamp(CAM.z*Math.pow(1.0015,-e.deltaY),.06,20),e.clientX,e.clientY)},{passive:false});
 function zoomMin(){return S.started&&S.me&&!S.me.aboard?.35:.06}
 function zoomAt(z,px,py){CAM.man=performance.now();z=Math.max(z,zoomMin());const x=wx(px),y=wy(py);CAM.z=z;CAM.x=x-(px-VW/2)/z;CAM.y=y+(py-VH/2)/z}
 const KEYS=new Set();

@@ -47,7 +47,7 @@ const BIZ={
 // places on the map (snapped to the nearest building, street and water at start-up)
 const PLACES=[
   {id:"fiske",n:"Fiskebrygga",sub:"fish market",x:-35,y:-460,qx:45,qy:-470,kind:"market",icon:"🐟"},
-  {id:"torvet",n:"Torvet",sub:"market square",x:-30,y:40,kind:"market",icon:"⚖"},
+  {id:"torvet",n:"Torvet",sub:"market square",x:-72,y:-2,kind:"market",icon:"⚖"},
   {id:"tangen",n:"Tangen coal quay",sub:"coal, timber, salt and tinplate",x:810,y:-250,qx:790,qy:-350,kind:"market",icon:"⚒"},
   {id:"gjeste",n:"Gjestehavna",sub:"guest harbour",x:330,y:-300,qx:340,qy:-420,kind:"harbour",icon:"⚓"},
   {id:"office",n:"Harbour office",sub:"contracts and licences",x:300,y:-215,qx:390,qy:-300,kind:"office",icon:"✉"},
@@ -74,7 +74,7 @@ const PLACES=[
   {id:"park",n:"Wergelandsparken",sub:"the park · crowds, gossip and shady deals",x:-79,y:81,kind:"leisure",icon:"🌳"},
   {id:"mast",n:"Odderøya airship mast",sub:"the daily mail airship",x:300,y:-960,kind:"mast",icon:"✈"},
   {id:"beach",n:"Bystranda",sub:"promenade",x:540,y:40,kind:"leisure",icon:"☀"},
-  {id:"church",n:"Domkirken",sub:"cathedral",x:40,y:150,kind:"leisure",icon:"✝"},
+  {id:"church",n:"Domkirken",sub:"cathedral",x:-104,y:12,kind:"leisure",icon:"✝"},
   // business plots
   {id:"p_smoke1",n:"Gravane smokehouse",x:-70,y:-560,qx:20,qy:-560,kind:"plot",biz:"smokehouse"},
   {id:"p_smoke2",n:"Nodeviga smokehouse",x:180,y:-620,qx:140,qy:-560,kind:"plot",biz:"smokehouse",owner:"tid"},

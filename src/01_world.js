@@ -29,8 +29,8 @@ ROADS.tr=(ROADS.tr||[]).concat(CUSTOM.roads.map(r=>r.map(p=>[p[0],p[1]])));for(c
 const BLD=[];{const b=WD.bld;for(let i=0;i<b.length;i+=5){const [x,y,w,h,a]=b.slice(i,i+5);const r=a*D2R,c=Math.cos(r),s=Math.sin(r);
   BLD.push({i:BLD.length,x,y,w,h,a,area:w*h,p:[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([u,v])=>[x+u*c-v*s,y+u*s+v*c]),hue:((x*73856093)^(y*19349663))>>>0})}}
 for(const c of CUSTOM.bld)if(c[5]){const b=BLD.find(b=>b.x===c[0]&&b.y===c[1]);if(b)b.tag=c[5]}
-// Domkirken (1885): a neo-gothic cathedral fills its block by Torvet, tower to the south-west
-{const cx=72,cy=136,w=62,h=24,a=46.5,r=a*D2R,c=Math.cos(r),s=Math.sin(r),inside=(x,y)=>{const u=(x-cx)*c+(y-cy)*s,v=-(x-cx)*s+(y-cy)*c;return Math.abs(u)<w/2+3&&Math.abs(v)<h/2+5};
+// Domkirken (1885): the neo-gothic cathedral fills the block on the west side of Torvet, its tower and doors facing the square (east), the choir to the west
+{const cx=-140,cy=13,w=58,h=24,a=183,r=a*D2R,c=Math.cos(r),s=Math.sin(r),inside=(x,y)=>{const u=(x-cx)*c+(y-cy)*s,v=-(x-cx)*s+(y-cy)*c;return Math.abs(u)<w/2+3&&Math.abs(v)<h/2+5};
   let ch=null;for(const b of BLD)if(inside(b.x,b.y)||b.p.filter(([x,y])=>inside(x,y)).length>=2){if(!ch)ch=b;else b.gone=true}
   if(ch)Object.assign(ch,{x:cx,y:cy,w,h,a,area:w*h,tag:"church",p:[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([u,v])=>[cx+u*c-v*s,cy+u*s+v*c])})}
 const BCELL=60,BGRID=new Map();for(const b of BLD){if(b.gone)continue;const k=Math.floor(b.x/BCELL)+","+Math.floor(b.y/BCELL);(BGRID.get(k)||BGRID.set(k,[]).get(k)).push(b)}

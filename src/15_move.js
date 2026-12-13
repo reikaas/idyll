@@ -8,14 +8,15 @@ const WALK=11,SNEAK=5.5;
 const runSpeed=()=>14+(S.me.sk.run||0)*1.1+lvl("agi")*.5;
 const staminaMax=()=>6+lvl("con")*1.5+(S.me.sk.run||0)*2.2;// seconds of running on a full breath
 // can a person stand here (a little room either side, so you don't brush through corners)?
-function walkable(x,y,inB){if(isWater(x,y)&&!onBridge(x,y)&&!onPier(x,y))return false;if(inB)return true;if(bldAt(x,y)||propBlock(x,y))return false;for(const [a,b] of [[.3,0],[-.3,0],[0,.3],[0,-.3]])if(bldAt(x+a,y+b))return false;return true}
+const wet=(x,y)=>isWater(x,y)&&!onBridge(x,y)&&!onPier(x,y);
+function walkable(x,y,inB){if(wet(x,y))return false;if(inB)return true;if(bldAt(x,y)||propBlock(x,y))return false;for(const [a,b] of [[.3,0],[-.3,0],[0,.3],[0,-.3]])if(bldAt(x+a,y+b))return false;return true}
 function walkLOS(ax,ay,bx,by){const L=hyp(bx-ax,by-ay),n=Math.ceil(L/.6);for(let i=1;i<=n;i++){const t=i/n;if(!walkable(ax+(bx-ax)*t,ay+(by-ay)*t))return false}return true}
 // the nearest spot a person could stand, for taps on roofs, water or clutter
 function standNear(x,y,fx,fy){if(walkable(x,y))return [x,y];let best=null,bd=1e9;for(let r=1;r<=24;r+=1)for(let a=0;a<6.283;a+=.35){const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(!walkable(px,py))continue;const d=r*4+hyp(px-fx,py-fy)*.05;if(d<bd){bd=d;best=[px,py]}}return best}
 // plan a route without walking it (for the hover preview and for meWalkTo)
 function planRoute(fx,fy,x,y){let end=standNear(x,y,fx,fy);if(!end){const n=nearestNode(x,y);if(!n)return null;end=[n.x,n.y]}[x,y]=end;
   if(hyp(x-fx,y-fy)<90&&walkLOS(fx,fy,x,y))return [[x,y]];const a=nearestNode(fx,fy),b=nearestNode(x,y);if(!a||!b||COMP[a.i]!==COMP[b.i])return null;
-  const path=streetPath(a.i,b.i,false);if(!path)return null;const pts=path.map(i=>[NODES[i].x,NODES[i].y]);if(hyp(x-b.x,y-b.y)<60)pts.push([x,y]);return smoothPath(fx,fy,pts)}
+  const path=streetPath(a.i,b.i,false);if(!path)return null;const pts=path.map(i=>[NODES[i].x,NODES[i].y]);if(hyp(x-b.x,y-b.y)<60||walkLOS(b.x,b.y,x,y)||pts.length>1&&walkLOS(pts[pts.length-2][0],pts[pts.length-2][1],x,y))pts.push([x,y]);return smoothPath(fx,fy,pts)}
 const routeLen=(fx,fy,p)=>{let L=0,cx=fx,cy=fy;for(const [x,y] of p){L+=hyp(x-cx,y-cy);cx=x;cy=y}return L};
 function moveStep(dt){const m=S.me;if(!m||!S.speed)return;let I={mx:0,my:0,ml:0};
   if(m.path&&m.path.length&&!m.working&&!m.aboard&&!m.sleeping){let [tx,ty]=m.path[0];while(hyp(tx-m.x,ty-m.y)<(m.path.length>1?1.6:.4)){m.path.shift();if(!m.path.length)break;[tx,ty]=m.path[0]}

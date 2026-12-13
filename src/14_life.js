@@ -40,11 +40,12 @@ function musicTick(){const C=AU.ctx;if(!C||C.state!=="running"||!S.started)retur
 
 // ---------- CUTSCENES: letterbox bars, camera moves, titles and lines; Escape skips ----------
 const CUT={on:false,q:[],i:0,t:0,onEnd:null,say:null,cam:null,armed:0};
-function cutPlay(steps,o){o=o||{};Object.assign(CUT,{on:true,q:steps.slice(),i:0,t:0,onEnd:o.onEnd||null,skip:o.skip||null,say:null,cam:null,armed:0});S.follow=false;S.sel=null;UI.close&&UI.close();
+function cutPlay(steps,o){o=o||{};Object.assign(CUT,{tick:null,on:true,q:steps.slice(),i:0,t:0,onEnd:o.onEnd||null,skip:o.skip||null,say:null,cam:null,armed:0});S.follow=false;S.sel=null;UI.close&&UI.close();
   document.body.classList.add("cut");const el=$("#cut");el.style.display="block";el.querySelector(".fade").style.opacity=o.black?1:0;el.querySelector(".tt").style.opacity=0;el.querySelector(".sb").style.display="none"}
-function cutEnd(skipped){if(!CUT.on)return;CUT.on=false;if(skipped&&CUT.skip)CUT.skip();document.body.classList.remove("cut");const el=$("#cut");el.querySelector(".fade").style.opacity=0;el.querySelector(".sb").style.display="none";setTimeout(()=>{if(!CUT.on)el.style.display="none"},400);const f=CUT.onEnd;CUT.onEnd=null;if(f)f();UI.refresh(true)}
-function cutStep(dt){if(!CUT.on)return;const s=CUT.q[CUT.i];if(!s){cutEnd(false);return}s._t=(s._t||0)+dt;const el=$("#cut");let done=true;
+function cutEnd(skipped){if(!CUT.on)return;CUT.on=false;CUT.tick=null;if(skipped&&CUT.skip)CUT.skip();document.body.classList.remove("cut");const el=$("#cut");el.querySelector(".fade").style.opacity=0;el.querySelector(".sb").style.display="none";setTimeout(()=>{if(!CUT.on)el.style.display="none"},400);const f=CUT.onEnd;CUT.onEnd=null;if(f)f();UI.refresh(true)}
+function cutStep(dt){if(!CUT.on)return;if(CUT.tick)CUT.tick(dt);const s=CUT.q[CUT.i];if(!s){cutEnd(false);return}s._t=(s._t||0)+dt;const el=$("#cut");let done=true;
   if(s.wait!=null)done=s._t>=s.wait;
+  else if(s.until)done=!!s.until();
   else if(s.fade!=null){const f=el.querySelector(".fade");if(s._t<=dt){f.style.transition=`opacity ${s.t||1}s`;f.style.opacity=s.fade}done=s._t>=(s.t||1)}
   else if(s.title){const tt=el.querySelector(".tt");if(s._t<=dt){tt.innerHTML=`<b>${s.title[0]}</b><span>${s.title[1]||""}</span>`;tt.style.opacity=1;setTimeout(()=>tt.style.opacity=0,(s.t||3)*1000)}done=true}
   else if(s.cam){if(s._t<=dt)s._0={x:CAM.x,y:CAM.y,z:CAM.z};const k=clamp(s._t/(s.t||2),0,1),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;CAM.x=lerp(s._0.x,s.cam.x,e);CAM.y=lerp(s._0.y,s.cam.y,e);CAM.z=Math.exp(lerp(Math.log(s._0.z),Math.log(s.cam.z||s._0.z),e));CAM.man=performance.now();done=k>=1}
@@ -60,13 +61,38 @@ function cutChoose(s,i){const c=s.choices[i];if(!c)return;s._ok=true;if(c[1])CUT
 function cutKey(k){if(!CUT.on)return false;const s=CUT.q[CUT.i];if(k==="escape"){if(CUT.armed&&performance.now()-CUT.armed<1500)cutEnd(true);else{CUT.armed=performance.now();toast("Press Escape again to skip")}return true}
   if(s&&s.say){if(s.choices){const n=+k;if(n>=1&&n<=s.choices.length)cutChoose(s,n-1)}else if(k===" "||k==="enter")s._ok=true}return true}
 const NARR=t=>({say:"narr",text:t});
-function introScene(){const m=S.me,g=P("gjeste"),dk=P("church");
-  cutPlay([{do:()=>{CAM.x=300;CAM.y=-1800;CAM.z=.16}},{fade:0,t:2},{title:["Idyll","Kristiansand · October 1889"],t:4},{cam:{x:150,y:-700,z:.35},t:5},
-    NARR("Sørlandet. White houses, red roofs, gulls over the guest harbour. A town that lives off the sea, and off whatever the sea brings in."),
-    {cam:{x:dk.x,y:dk.y,z:2.2},t:4},NARR("Above Torvet the new cathedral, four years old and already too big for the town's sins."),
-    {cam:{x:g.x,y:g.y,z:3},t:3},NARR("Below it the quays. Fish, coal, timber, Danish brandy. Some of it even pays duty."),
-    {cam:{x:m.x,y:m.y,z:16},t:3},NARR(`And here you are: ${esc(m.name.split(" ")[0])}, a few kroner in your pocket, a bed at the Sailors' Home, and no work. <i>Det ordnær sæ</i>, as they say here. It'll sort itself out.`)],
-    {black:true,onEnd:()=>{S.follow=true;S.sel={k:"me"};CAM.x=m.x;CAM.y=m.y;CAM.z=16;CAM.man=0},skip:()=>{}})}
+// the opening: you come in from the Skagerrak on the coastal steamer and step ashore at Gjestehavna. The camera rides with the ship.
+const STEAMER_BERTH=[352,-237,-37];   // alongside the harbour office's south quay, where customs can look you over
+function introScene(){const m=S.me,q=P("office"),T=BOATS.coaster;
+  const berth=[STEAMER_BERTH[0],STEAMER_BERTH[1]],st=nearestWater(berth[0]+420,berth[1]-1500,T.beam+10)||[berth[0],berth[1]-1500];
+  // in past the fortress, up Østerhavna, then a slow last run in alongside the quay
+  const qa0=STEAMER_BERTH[2]*D2R,ap=[berth[0]+Math.cos(qa0)*110,berth[1]+Math.sin(qa0)*110];
+  let path=seaPath(st[0],st[1],ap[0],ap[1],T.beam*.6+2);if(!path||!path.length)path=[ap];path=[[st[0],st[1]]].concat(path,[berth]);
+  const cum=[0];for(let i=1;i<path.length;i++)cum.push(cum[i-1]+hyp(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));const TOT=cum[cum.length-1]||1;
+  const at=d=>{d=clamp(d,0,TOT);let i=1;while(i<path.length-1&&cum[i]<d)i++;const k=(d-cum[i-1])/((cum[i]-cum[i-1])||1);return [lerp(path[i-1][0],path[i][0],k),lerp(path[i-1][1],path[i][1],k)]};
+  const ship={id:-(++W.sid||(W.sid=1)),type:"coaster",owner:"ship",name:"DS Christianssand",home:"office",x:st[0],y:st[1],h:Math.PI/2,v:4,thr:0,rud:0,cargo:{},state:"cut",wake:[],crew:0,until:(hourOf(S.t)+3)%24,ship:true,cut:true};
+  W.npcShips.push(ship);const DUR=38;let t=0,done=false;
+  let land=null;for(let r=4;r<60&&!land;r+=2)for(let a=0;a<6.283;a+=.2){const x=berth[0]+Math.cos(a)*r,y=berth[1]+Math.sin(a)*r;if(walkable(x,y)){land=[x,y];break}}land=land||[q.x,q.y];
+  // the bow ends up along the quay, pointing the way the ship came in
+  const L2=path[path.length-2]||st,inA=Math.atan2(berth[1]-L2[1],berth[0]-L2[0]),qa=STEAMER_BERTH[2]*D2R,adiff=a=>Math.abs(Math.atan2(Math.sin(a-inA),Math.cos(a-inA))),endH=adiff(qa)<adiff(qa+Math.PI)?qa:qa+Math.PI;
+  const place=()=>{const d=1-Math.pow(1-clamp(t/DUR,0,1),2.2),[x,y]=at(d*TOT),[ax,ay]=at(d*TOT+30);
+    if(hyp(ax-x,ay-y)>.5||d>.8){const k2=clamp((d-.8)/.2,0,1),w0=Math.atan2(ay-y,ax-x),want=k2>0?w0+Math.atan2(Math.sin(endH-w0),Math.cos(endH-w0))*k2:w0;let dh=want-ship.h;while(dh>Math.PI)dh-=6.283;while(dh<-Math.PI)dh+=6.283;ship.h+=dh*Math.min(1,.04+(t<.1||t>=DUR?1:0))}
+    const mv=hyp(x-ship.x,y-ship.y);ship.x=x;ship.y=y;ship.v=mv*60;if(mv>.05&&(ship.wk=(ship.wk||0)+mv)>T.len*.25){ship.wk=0;ship.wake.push([x-Math.cos(ship.h)*T.len*.5,y-Math.sin(ship.h)*T.len*.5,S.t]);if(ship.wake.length>22)ship.wake.shift()}
+    // you stand at the rail, forward of the funnel
+    m.x=ship.x+Math.cos(ship.h)*T.len*.22+Math.cos(ship.h+1.57)*T.beam*.3;m.y=ship.y+Math.sin(ship.h)*T.len*.22+Math.sin(ship.h+1.57)*T.beam*.3;m.hd=ship.h;m.path=null;MV.vx=MV.vy=0;
+    done=t>=DUR};
+  const ride=dt=>{if(done)return;t+=dt;place();const k=clamp(t/DUR,0,1);CAM.x=ship.x+Math.cos(ship.h)*20*(1-k);CAM.y=ship.y+Math.sin(ship.h)*20*(1-k);CAM.z=Math.exp(lerp(Math.log(.6),Math.log(4),k*k*k));CAM.man=performance.now()};
+  const ashore=()=>{t=DUR;place();Object.assign(ship,{cut:false,state:"moored",berth:[ship.x,ship.y],v:0,arrived:true,wake:[]});m.x=land[0];m.y=land[1];m.hd=-Math.PI/2;CUT.tick=null};
+  const fin=()=>{ashore();S.follow=true;S.sel={k:"me"};CAM.x=m.x;CAM.y=m.y;CAM.z=12;CAM.man=0};
+  t=0;place();
+  cutPlay([{do:()=>{CUT.tick=ride;ride(0)}},{fade:0,t:2.5},{title:["Idyll","Kristiansand · October 1889"],t:4},{wait:3},
+    NARR("Three days down the coast from Christiania on the coastal steamer, third class, between the herring barrels and a crate of hens. Then the Skagerrak, grey and heaving. Then the skerries close round you, and the water goes calm."),
+    NARR("Sørlandet. White houses, red roofs, gulls over the harbour. A town that lives off the sea, and off whatever the sea brings in."),
+    NARR("The fortress on its point. The new cathedral's spire over the rooftops of Kvadraturen. Quays thick with masts: fish, coal, timber, Danish brandy. Some of it even pays duty."),
+    {until:()=>done},{sfx:"steam"},{wait:1},
+    {do:()=>{ashore();CUT.cam=null}},{cam:{x:land[0],y:land[1],z:12},t:2.5},
+    NARR(`And here you are: ${esc(m.name.split(" ")[0])}, off the gangway with a few kroner in your pocket, a bed waiting at the Sailors' Home, and no work. <i>Det ordnær sæ</i>, as they say here. It'll sort itself out.`)],
+    {black:true,onEnd:fin,skip:()=>{}})}
 
 // ---------- DEEDS AND GOSSIP: the town talks about what's been happening, including what you did ----------
 function deed(k){S.deeds=S.deeds||{};S.deeds[k]=(S.deeds[k]||0)+1;S.deeds["t_"+k]=S.t}
