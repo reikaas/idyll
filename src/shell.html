@@ -119,6 +119,35 @@ input{font:16px var(--sans);padding:7px 10px;border-radius:7px;border:1px solid 
 #cut .sb .dl{line-height:1.5}#cut .sb .dl.narr{font-style:italic;color:#4a3a28}#cut .sb .more{text-align:right;font-size:11px;color:var(--dim);margin-top:4px}
 #cut .skip{position:absolute;right:10px;top:calc(9vh + 8px);pointer-events:auto;background:#0b0f12aa;color:#f3ecdc;border:1px solid #f3ecdc55;border-radius:7px;padding:4px 10px;font-size:12px}
 body.cut .bar,body.cut #speeds,body.cut #mmap,body.cut .side,body.cut #obj,body.cut #abil,body.cut #panel{display:none!important}
+
+/* ---------- title screen and character creation ---------- */
+#title{position:fixed;inset:0;z-index:35;display:none;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 14px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(#0b111500 25%,#0b1115bb 75%,#0b1115ee);overflow:auto}
+#title .logo{position:absolute;top:13vh;left:0;right:0;text-align:center;color:#f3ecdc;text-shadow:0 3px 18px #000c;pointer-events:none}
+#title .logo b{display:block;font-size:64px;letter-spacing:16px;font-weight:400;text-transform:uppercase;padding-left:16px}#title .logo span{font-size:13px;letter-spacing:5px;font-style:italic;opacity:.85}
+#title .tm{width:100%;max-width:400px;display:flex;flex-direction:column;gap:8px}
+#title h3{color:#f3ecdc;text-align:center;font-weight:400;font-style:italic;margin:0 0 4px}
+.tb{background:var(--paper);color:var(--ink);border:none;border-radius:10px;padding:12px 14px;font:600 16px var(--sans);box-shadow:var(--sh);text-align:center}
+.tb small{display:block;font-weight:400;font-size:11.5px;color:var(--dim);margin-top:2px}.tb.pri{background:var(--navy);color:#f6efe0}.tb.pri small{color:#c9d3db}
+.tb.back{background:transparent;color:#f3ecdc;box-shadow:none;border:1px solid #f3ecdc55}.tb.sm{padding:7px 11px;font-size:13px}.tb.del{background:transparent;color:#e2715c;box-shadow:none;border:1px solid #e2715c66}
+.tb:active{transform:translateY(1px)}
+#title .sn{color:#f3ecdc99;font-size:11px;text-align:center;margin:4px 0 0}
+.slot{display:flex;gap:10px;align-items:center;background:var(--paper);border-radius:10px;padding:8px;box-shadow:var(--sh)}.slot .si{flex:1;min-width:0;line-height:1.25}.slot .si b{display:block;font-size:15px}.slot .si span{display:block;font-size:11.5px}
+.slot .sa{display:flex;gap:5px}.por.empty{background:#0000000f;border:2px dashed var(--line)}
+#title.cc{justify-content:flex-start;padding-top:calc(10px + env(safe-area-inset-top))}#title.cc .logo{display:none}#title.cc .tm{max-width:520px}
+.ccw{background:var(--paper);border-radius:14px;padding:12px 14px;box-shadow:0 8px 30px #0008;font-size:13px}.ccw h3{color:var(--ink)!important;font-style:normal!important;font-weight:700!important;text-align:left!important;font-size:19px}
+.cct{display:flex;gap:12px;align-items:center}.por.big2{width:104px;height:104px;border-radius:10px}.ccn{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.nm{display:flex;gap:6px}.nm input{flex:1;min-width:0}.nm button{border:1px solid var(--line);background:#fffaf0;border-radius:7px;font-size:16px;padding:0 9px}
+.chs{display:flex;flex-wrap:wrap;gap:4px}.chs button{border:1px solid var(--line);background:#fffaf0;color:var(--ink);border-radius:7px;padding:5px 9px;font:13px var(--sans)}.chs button.on{background:var(--navy);color:#f6efe0;border-color:var(--navy)}
+.lk{display:grid;grid-template-columns:54px 1fr;gap:6px 8px;align-items:center}.lk>span{font-size:11.5px;color:var(--dim)}
+.sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:26px;height:26px;border-radius:50%;border:2px solid #0003;padding:0}.sw button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--navy)}
+.bgs{display:flex;flex-direction:column;gap:6px}.bgc{text-align:left;border:1px solid var(--line);background:#fffaf0;border-radius:9px;padding:8px 10px;font:13px var(--sans);color:var(--ink)}
+.bgc b{display:block;font-size:14px}.bgc span{display:block;color:#5b4a36;margin:2px 0;line-height:1.35}.bgc small{color:var(--red);font-size:11px}.bgc.on{border:2px solid var(--navy);background:#fff;color:var(--ink);padding:7px 9px}
+.pts{float:right;color:var(--navy);text-transform:none;letter-spacing:0;font-size:12px}
+.ats{display:flex;flex-direction:column;gap:4px}.at{display:flex;align-items:center;gap:8px}.at span{flex:1}.at b{width:18px;text-align:center;font-size:16px}
+.at button{width:30px;height:30px;border-radius:7px;border:1px solid var(--line);background:#fffaf0;font:700 16px var(--sans);color:var(--ink)}.at button:disabled{opacity:.3}
+.ccb{display:flex;gap:8px;margin-top:10px}.ccb .tb{flex:1}.ccb .tb.back{color:var(--ink);border-color:var(--line)}
+body.title #modal{z-index:50}
+body.title .bar,body.title #speeds,body.title #mmap,body.title .side,body.title #obj,body.title #abil,body.title #panel,body.title #helm{display:none!important}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div class="bar"><div id="mecard"></div><div id="clock"></div></div><canvas id="mmap" width="192" height="192"></canvas><div id="abil"></div>
@@ -127,7 +156,7 @@ body.cut .bar,body.cut #speeds,body.cut #mmap,body.cut .side,body.cut #obj,body.
 <div id="obj"></div>
 <div id="helm"><div id="wheel"><span><b>◀ port</b><b>stbd ▶</b></span><div id="wheelK"></div></div><div id="thr"><div id="thrK"></div><div id="thrV">stop</div></div></div>
 <div id="mini"><div class="mbox"><div id="miniT"></div><canvas id="miniC" width="260" height="190"></canvas><div id="miniH" class="dim"></div><button id="miniX">Back off</button></div></div>
-<div id="cut"><div class="lb t"></div><div class="lb b"></div><div class="fade"></div><div class="tt"></div><div class="sb"></div><button class="skip">Skip ▸▸</button></div><div id="panel"></div><div id="modal"></div><div id="toast"></div>
+<div id="title"><div class="logo"><b>Idyll</b><span>Kristiansand · 1889</span></div><div class="tm"></div></div><div id="cut"><div class="lb t"></div><div class="lb b"></div><div class="fade"></div><div class="tt"></div><div class="sb"></div><button class="skip">Skip ▸▸</button></div><div id="panel"></div><div id="modal"></div><div id="toast"></div>
 <script>const WORLD=__WORLD__;</script>
 <script>
 __CODE__

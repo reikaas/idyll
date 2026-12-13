@@ -70,16 +70,24 @@ function helmInput(){const th=$("#thr"),wh=$("#wheel");
   const rel=()=>{HELM.r=0;$("#wheelK").style.left="50%"};wh.addEventListener("pointerup",rel);wh.addEventListener("pointercancel",rel)}
 
 /* ================= SAVE ================= */
-const SAVEKEY="idyll-save1";
+let SAVEKEY="idyll-slot1";
 function saveGame(quiet){if(!S||!S.started)return;try{fogSave();const people=W.people.map(p=>p.emp&&p.emp!=="npc"?[p.id,p.emp,p.kind,p.job,p.boat||null]:null).filter(Boolean);
-  storeSet(SAVEKEY,JSON.stringify({S:Object.assign({},S,{sel:null,follow:false}),people,cam:CAM,shoals:W.shoals.map(s=>s.d)}))}catch(e){if(!quiet)toast("Couldn't save: "+e.message)}}
+  storeSet(SAVEKEY,JSON.stringify({meta:saveMeta(),S:Object.assign({},S,{sel:null,follow:false}),people,cam:CAM,shoals:W.shoals.map(s=>s.d)}))}catch(e){if(!quiet)toast("Couldn't save: "+e.message)}}
 function loadGame(){try{const d=JSON.parse(storeGet(SAVEKEY)||"null");if(!d)return false;S=d.S;S.sel=null;
   for(const b of S.boats){b.manual=false;b.crew=0;b.wake=[];if(b.state==="move"&&b.dest){const d=b.dest;b.state="idle";if(d.k==="quay")goQuay(b,d.id);else if(d.k==="exit")voyage(b,d.port,d.back);else if(d.k==="shoal")goShoal(b,W.shoals[d.i])}}
   return d}catch(e){console.error(e);return false}}
 
+function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;if(d.cam)Object.assign(CAM,d.cam);if(d.shoals)d.shoals.forEach((v,i)=>{if(W.shoals[i])W.shoals[i].d=v});
+    for(const [id,emp,kind,job,boat] of d.people){const p=W.people[id];if(!p)continue;p.emp=emp;p.kind=kind;p.job=job;p.boat=boat}
+    // rebuild the cached street path in progress etc.
+    for(const p of W.people){p.state="in";p.atN=p.homeN;const n=NODES[p.homeN];p.x=n.x;p.y=n.y;p.next=0}
+    if(S.me){S.me.path=null;if(S.me.working){S.me.working=false}if(S.me.aboard&&!boatById(S.me.aboard)?.owner==="you")S.me.aboard=null;if(S.me.aboard){const b=boatById(S.me.aboard);if(!b||b.owner!=="you"){S.me.aboard=null;const n=NODES[P("fiske").node];S.me.x=n.x;S.me.y=n.y}}if(S.me.sleeping){S.me.sleeping=false;S.speed=1}}
+    S.robbed=S.robbed||{};if(S.me){S.me.inv=S.me.inv||{};S.me.heat=S.me.heat||0;S.me.chased=false;S.me.crime=null;for(const k of Object.keys(SKILL))if(S.me.sk[k]===undefined)S.me.sk[k]=0}
+    S.started=!!S.me;if(S.started)toast(`Welcome back. ${dateStr(S.t)}, ${clockStr(S.t)}.`)
+  return S.started}
 /* ================= START ================= */
 let last=0;
-function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(S&&S.wx)skyStep(dt);if(CUT.on)cutStep(dt);
+function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on)titleDrift(dt);if(S&&S.wx)skyStep(dt);if(CUT.on)cutStep(dt);
   if(S.started){if(!CUT.on)keysStep(dt);moveStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);musicTick();if(ts-(W.lifeT||0)>500){W.lifeT=ts;errandsStep();fogStep();voiceStep()}
     if(!S.sel&&S.me&&!S.me.aboard&&S.follow!==false){}
     if(S.follow&&!CUT.on){const s=S.sel||{k:"me"};const o=s.k==="me"?(S.me.aboard?boatById(S.me.aboard):S.me):s.k==="boat"?(boatById(s.id)||W.npcShips.find(b=>b.id===s.id)):s.k==="person"?W.people[s.id]:s.k==="veh"?W.veh.find(v=>v.id===s.id):null;if(o&&o.state!=="away"){CAM.x+=(o.x-CAM.x)*Math.min(1,dt*4);CAM.y+=(o.y-CAM.y)*Math.min(1,dt*4)}}
@@ -89,20 +97,13 @@ function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(S&&S.wx)
     CAM.x=clamp(CAM.x,X0,X1);CAM.y=clamp(CAM.y,Y0,Y1)}
   draw();if(S.started){UI.refresh();if(ts-(W.mmT||0)>250){W.mmT=ts;drawMinimap()}}requestAnimationFrame(loop)}
 function boot(){resize();addEventListener("resize",resize);
-  STORE.onSync=()=>{const d=JSON.parse(storeGet(SAVEKEY)||"null");if(!d)return;if(!S.started){location.reload();return}
+  STORE.onSync=()=>{if(!S.started){titleOpen();return}const d=JSON.parse(storeGet(SAVEKEY)||"null");if(!d)return;
     UI.event={text:()=>`<h2>A newer game</h2><p>Your account has a more recent saved game than this browser (${dateStr(d.S.t)}, ${clockStr(d.S.t)}). Load it?</p>`,opts:[["Load the newer game",()=>location.reload()],["Keep playing this one",()=>saveGame(true)]]};UI.modal("event")};
   $("#cut .skip").onclick=()=>{if(CUT.armed&&performance.now()-CUT.armed<1500)cutEnd(true);else{CUT.armed=performance.now();toast("Tap again to skip")}};
   $("#cut .sb").addEventListener("click",()=>{});
   setupPlaces();setupShoals();setupLamps();
-  const saved=storeGet(SAVEKEY);newGame();setupPeople();setupTraffic();setupCops();setupMoorings();S.started=false;
-  if(saved){const d=loadGame();if(d){if(d.cam)Object.assign(CAM,d.cam);if(d.shoals)d.shoals.forEach((v,i)=>{if(W.shoals[i])W.shoals[i].d=v});
-    for(const [id,emp,kind,job,boat] of d.people){const p=W.people[id];if(!p)continue;p.emp=emp;p.kind=kind;p.job=job;p.boat=boat}
-    // rebuild the cached street path in progress etc.
-    for(const p of W.people){p.state="in";p.atN=p.homeN;const n=NODES[p.homeN];p.x=n.x;p.y=n.y;p.next=0}
-    if(S.me){S.me.path=null;if(S.me.working){S.me.working=false}if(S.me.aboard&&!boatById(S.me.aboard)?.owner==="you")S.me.aboard=null;if(S.me.aboard){const b=boatById(S.me.aboard);if(!b||b.owner!=="you"){S.me.aboard=null;const n=NODES[P("fiske").node];S.me.x=n.x;S.me.y=n.y}}if(S.me.sleeping){S.me.sleeping=false;S.speed=1}}
-    S.robbed=S.robbed||{};if(S.me){S.me.inv=S.me.inv||{};S.me.heat=S.me.heat||0;S.me.chased=false;S.me.crime=null;for(const k of Object.keys(SKILL))if(S.me.sk[k]===undefined)S.me.sk[k]=0}
-    S.started=!!S.me;if(S.started)toast(`Welcome back. ${dateStr(S.t)}, ${clockStr(S.t)}.`)}else newGame()}
-  if(!S.started){S.speed=1;const b=S.boats.find(o=>o.name==="Måken");CAM.x=150;CAM.y=-250;CAM.z=1.3;setTimeout(()=>UI.modal("char"),200)}
+  newGame();setupPeople();setupTraffic();setupCops();setupMoorings();S.started=false;
+  titleOpen();
   plotColours();spawnShip("freighter","tangen",15);
   helmInput();
   document.querySelectorAll("#speeds button").forEach(b=>b.onclick=()=>{S.speed=+b.dataset.s;if(S.speed)S.lastSpeed=S.speed;UI.top()});

@@ -20,13 +20,16 @@ function portrait(o,L){const key=o===S.me?"me":o.id;let c=PORTRAITS_.get(key);if
   g.fillStyle=skin;for(const s of [-1,1]){g.beginPath();g.ellipse(48+s*fw,44,3,5,0,0,6.28);g.fill();line(1)}
   // hair
   g.fillStyle=hair;g.beginPath();
-  if(fem){g.ellipse(48,34,fw+3,14,0,Math.PI,0);g.lineTo(48+fw+3,52);g.quadraticCurveTo(48+fw,40,48+fw-2,32);g.lineTo(48-fw+2,32);g.quadraticCurveTo(48-fw,40,48-fw-3,52);g.closePath();g.fill();line(1.2);if(r()<.5){g.beginPath();g.arc(48,20,7,0,6.28);g.fill();line(1)}}
+  const hs=L.hs||(fem?(r()<.5?"bun":"long"):"short");
+  if(hs==="bald"){g.fillStyle=shade(skin,-.06);g.ellipse(48,30,fw-1,9,0,Math.PI,0);g.fill();g.beginPath();g.fillStyle=hair;g.ellipse(48-fw+1,42,3,7,0,0,6.28);g.ellipse(48+fw-1,42,3,7,0,0,6.28);g.fill()}
+  else if(hs==="long"||hs==="bun"){g.ellipse(48,34,fw+3,14,0,Math.PI,0);g.lineTo(48+fw+3,52);g.quadraticCurveTo(48+fw,40,48+fw-2,32);g.lineTo(48-fw+2,32);g.quadraticCurveTo(48-fw,40,48-fw-3,52);g.closePath();g.fill();line(1.2);if(hs==="bun"){g.beginPath();g.arc(48,20,7,0,6.28);g.fill();line(1)}}
+  else if(hs==="curly"){for(let k=0;k<9;k++){const a=Math.PI+k*Math.PI/8;g.moveTo(48+Math.cos(a)*(fw+1)+5,30+Math.sin(a)*12);g.arc(48+Math.cos(a)*(fw+1),30+Math.sin(a)*12,5,0,6.28)}g.fill();line(1)}
   else{g.ellipse(48,32,fw+1,11,0,Math.PI,0);g.lineTo(48+fw,40);g.quadraticCurveTo(48+fw-3,30,48,30);g.quadraticCurveTo(48-fw+3,30,48-fw,40);g.closePath();g.fill();line(1.2)}
   // beard, sometimes
-  if(!fem&&r()<.4){g.fillStyle=hair;g.beginPath();g.moveTo(48-fw+3,46);g.quadraticCurveTo(48,70,48+fw-3,46);g.quadraticCurveTo(48,56,48-fw+3,46);g.fill();line(1)}
+  const beard=L.beard!==undefined?L.beard:!fem&&r()<.4;if(beard){g.fillStyle=hair;g.beginPath();g.moveTo(48-fw+3,46);g.quadraticCurveTo(48,70,48+fw-3,46);g.quadraticCurveTo(48,56,48-fw+3,46);g.fill();line(1)}
   // face
   const ey=43;g.fillStyle="#fff";for(const s of [-1,1]){g.beginPath();g.ellipse(48+s*6.5,ey,3,2,0,0,6.28);g.fill()}
-  g.fillStyle=["#2a3a5a","#4a3a22","#3a5a3a","#2a2218"][Math.floor(r()*4)];for(const s of [-1,1]){g.beginPath();g.arc(48+s*6.5+.6,ey,1.5,0,6.28);g.fill()}
+  g.fillStyle=["#2a3a5a","#4a3a22","#3a5a3a","#2a2218"][L.eye!==undefined?L.eye:Math.floor(r()*4)];for(const s of [-1,1]){g.beginPath();g.arc(48+s*6.5+.6,ey,1.5,0,6.28);g.fill()}
   g.strokeStyle=shade(hair,-.2);g.lineWidth=1.6;for(const s of [-1,1]){g.beginPath();g.moveTo(48+s*3.5,ey-5-r()*1.5);g.lineTo(48+s*10,ey-4.5);g.stroke()}
   g.strokeStyle=shade(skin,-.35);g.lineWidth=1.3;g.beginPath();g.moveTo(49,45);g.lineTo(51,51);g.lineTo(48.5,52);g.stroke();
   g.strokeStyle="#7a3a2a";g.lineWidth=1.4;g.beginPath();const sm=r()<.5?1.5:-.5;g.moveTo(43,56);g.quadraticCurveTo(48,56+sm,53,56);g.stroke();
@@ -43,7 +46,7 @@ function portrait(o,L){const key=o===S.me?"me":o.id;let c=PORTRAITS_.get(key);if
   const v=g.createRadialGradient(48,44,30,48,48,70);v.addColorStop(0,"rgba(0,0,0,0)");v.addColorStop(1,"rgba(0,0,0,.35)");g.fillStyle=v;g.fillRect(0,0,96,96);
   PORTRAITS_.set(key,c);c.url=c.toDataURL();return c}
 const porImg=(o,L,cls)=>`<img class="por ${cls||""}" src="${portrait(o,L).url}" alt="">`;
-function meLook(){const m=S.me;return m._look||(m._look=m.fem?{b:"#3f6f8f",skirt:"#2f4f6a",hat:"scarf",hc:"#c9a24a",skin:"#f0d3b4",hair:"#7a4a24"}:{b:"#7a3a22",hat:"cap",hc:"#3a2a1a",skin:"#e9c9a6",hair:"#5a3a1e"})}
+function meLook(){const m=S.me;return m.look||m._look||(m._look=m.fem?{b:"#3f6f8f",skirt:"#2f4f6a",hat:"scarf",hc:"#c9a24a",skin:"#f0d3b4",hair:"#7a4a24"}:{b:"#7a3a22",hat:"cap",hc:"#3a2a1a",skin:"#e9c9a6",hair:"#5a3a1e"})}
 
 // ---------- top-left: you ----------
 function meCard(){const el=$("#mecard"),m=S.me;if(!m){el.style.display="none";return}el.style.display="";

@@ -228,8 +228,8 @@ function drawPeople(){if(CAM.z<.9)return;const k=CAM.z*EXP,Q=[],x0=wx(-10),x1=wx
     if(CAM.z<2.6){ctx.fillStyle=lookOf(a).b;ctx.beginPath();ctx.arc(x,y,Math.max(1.8,CAM.z*.7),0,6.28);ctx.fill();continue}Q.push([y,()=>figure(x,y,a.hd,lookOf(a),S.t*1.6+a.id,true,k,false)])}
   Q.sort((a,b)=>a[0]-b[0]);for(const q of Q)q[1]()}
 function drawMe(){const m=S.me;if(!m||m.inside||m.aboard)return;const px=sx(m.x),py=sy(m.y);const k=Math.max(CAM.z*EXP,9);
-  const L=m._look||(m._look=m.fem?{b:"#3f6f8f",skirt:"#2f4f6a",hat:"scarf",hc:"#c9a24a",skin:"#f0d3b4",hair:"#7a4a24"}:{b:"#7a3a22",hat:"cap",hc:"#3a2a1a",skin:"#e9c9a6",hair:"#5a3a1e"});
-  const walk=!!(m.path&&m.path.length)||KEYS.size>0&&["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].some(c=>KEYS.has(c));
+  const L=m.look||m._look||(m._look=m.fem?{b:"#3f6f8f",skirt:"#2f4f6a",hat:"scarf",hc:"#c9a24a",skin:"#f0d3b4",hair:"#7a4a24"}:{b:"#7a3a22",hat:"cap",hc:"#3a2a1a",skin:"#e9c9a6",hair:"#5a3a1e"});
+  const walk=!!m.moving;
   // a soft gold pool of light marks you
   const g=ctx.createRadialGradient(px,py,0,px,py,k*1.1);g.addColorStop(0,"rgba(255,213,106,.35)");g.addColorStop(1,"rgba(255,213,106,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(px,py,k*1.1,0,6.28);ctx.fill();
   figure(px,py,m.hd||0,L,performance.now()/110,walk,k,true);
@@ -277,7 +277,7 @@ function drawAirship(){const A=W.air;if(!A||A.state==="out")return;const z=CAM.z
 function drawMapNames(){const z=CAM.z;ctx.textAlign="center";for(const [n,x,y,sz,water] of WD.labels){if(sz===2&&z>2.2||sz===1&&(z>4||z<.06)||sz===0&&(z<.6||z>6))continue;if(sz===2&&z<.04)continue;
     const px=sx(x),py=sy(y);if(px<-120||px>VW+120||py<-30||py>VH+30)continue;const f=water?`italic ${sz===2?17:sz===1?14:12}px Georgia,serif`:`600 ${sz===2?17:sz===1?14:11}px Georgia,serif`;ctx.font=f;
     const txt=water?n:n.toUpperCase().split("").join(String.fromCharCode(8202));ctx.lineWidth=3.5;ctx.strokeStyle=water?"rgba(20,40,50,.6)":"rgba(245,236,214,.75)";ctx.strokeText(txt,px,py);ctx.fillStyle=water?"#bfe0e6":"#2a1d12";ctx.fillText(txt,px,py)}}
-function drawPlaces(){drawMapNames();if(CAM.z<.3)return;ctx.textAlign="center";
+function drawPlaces(){drawMapNames();if(CAM.z<.3||TITLE.on)return;ctx.textAlign="center";
   for(const p of Object.values(W.plc)){const px=sx(p.x),py=sy(p.y);if(px<-80||px>VW+80||py<-40||py>VH+40)continue;const bz=S.biz[p.id];
     if(p.kind==="plot"&&CAM.z<.7)continue;
     const label=p.kind==="plot"?(bz.owner?`${p.n}`:`${p.n} · for sale`):p.n;const col=p.kind==="plot"?(bz.owner?HOUSES[bz.owner].col:"#7d6c55"):"#9c3424";
