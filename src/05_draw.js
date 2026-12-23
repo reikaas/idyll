@@ -14,7 +14,8 @@ function drawStatic(g,x0,y0,x1,y1,s){
   g.lineJoin="round";g.strokeStyle="rgba(120,190,185,.35)";g.lineWidth=22;g.beginPath();for(const p of LAND)if(vis(p))tracePoly(g,p);g.stroke();g.strokeStyle="rgba(140,205,195,.35)";g.lineWidth=10;g.stroke();
   g.strokeStyle="#c9b3a2";g.lineWidth=6;g.stroke();
   g.fillStyle=COL.land;g.beginPath();for(const p of LAND)if(vis(p))tracePoly(g,p);g.fill();
-  for(const k of ["res","ind","civic","grass","sand","rock","wood","lake"]){if(!CLS[k])continue;g.fillStyle=COL[k];g.beginPath();for(const p of CLS[k])if(vis(p))tracePoly(g,p);g.fill()}
+  for(const k of ["res","ind","civic","grass","sand","rock","wood","lake"]){if(!CLS[k])continue;const urb=k==="res"||k==="ind"||k==="civic";g.fillStyle=COL[k];g.beginPath();for(const p of CLS[k])if(vis(p)&&(!urb||!clsRural(p)))tracePoly(g,p);g.fill();
+    if(urb){g.fillStyle=COL.grass;g.globalAlpha=.55;g.beginPath();for(const p of CLS[k])if(vis(p)&&clsRural(p))tracePoly(g,p);g.fill();g.globalAlpha=1}}
   // the inland forest: soft blobs, with tree crowns when close enough
   {const fi0=Math.max(0,Math.floor((x0-X0)/FR)-1),fi1=Math.min(FW-1,Math.floor((x1-X0)/FR)+1),fj0=Math.max(0,Math.floor((Y1-y1)/FR)-1),fj1=Math.min(FH-1,Math.floor((Y1-y0)/FR)+1);
     const fo=(i,j)=>i>=0&&j>=0&&i<FW&&j<FH&&FOREST[j*FW+i],edge=(i,j)=>!fo(i-1,j)||!fo(i+1,j)||!fo(i,j-1)||!fo(i,j+1);
@@ -29,15 +30,17 @@ function drawStatic(g,x0,y0,x1,y1,s){
       g.fillStyle="rgba(25,35,20,.35)";g.beginPath();for(const [x,y,r] of T){g.moveTo(x+r+1.2,y-1.2);g.arc(x+1.2,y-1.2,r,0,6.28)}g.fill();
       for(const [x,y,r,h] of T){g.fillStyle=PALC.trees[h%PALC.trees.length];g.beginPath();g.arc(x,y,r,0,6.28);g.fill();if(s>=2){g.strokeStyle="rgba(20,18,10,.6)";g.lineWidth=.25;g.stroke()}
         g.fillStyle=PALC.tint;g.beginPath();g.arc(x-r*.3,y+r*.3,r*.45,0,6.28);g.fill()}}}
+  drawCountry(g,x0,y0,x1,y1,s);
   // a soft darker rim where land meets water
   g.strokeStyle=COL.ink;g.globalAlpha=.75;g.lineWidth=Math.max(.6,1.4/s);g.beginPath();for(const p of LAND)if(vis(p))tracePoly(g,p);g.stroke();g.globalAlpha=1;
   // streets: edge then fill, wider for big roads
   const W_={tk:10,pr:9,se:8,te:7,mi:6,sv:3.5,tr:2.5};
   for(const pass of [0,1]){for(const [k,ls] of Object.entries(ROADS)){const w=W_[k]||4;g.lineWidth=pass?w:w+(s>1?1:1.6);g.strokeStyle=pass?(k==="tr"?"#c9b48a":k==="sv"?"#ddd0b2":COL.road):COL.roadE;g.lineCap="round";g.lineJoin="round";
-    g.beginPath();for(const l of ls){if(!vis(l))continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke()}}
+    g.beginPath();for(const l of ls){if(!vis(l)||!roadShows(k,l))continue;if(rural(l.od)&&k!=="tr")continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke();
+    if(k in ROAD_OLD&&k!=="tr"){g.lineWidth=pass?3.2:4.4;g.strokeStyle=pass?"#cdb58a":"rgba(110,90,60,.55)";g.beginPath();for(const l of ls){if(!vis(l)||!rural(l.od))continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke()}}}
   // cobble texture hint on big streets at high res
   if(s>=1.5){const cp=cobblePattern(g);cp.setTransform(new DOMMatrix().scaleSelf(.045,.045));g.strokeStyle=cp;g.lineCap="round";g.lineJoin="round";
-    for(const k of ["tk","pr","se","te","mi"]){const w=(W_[k]||4)-.8;g.lineWidth=w;g.beginPath();for(const l of ROADS[k]||[]){if(!vis(l))continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke()}
+    for(const k of ["tk","pr","se","te","mi"]){const w=(W_[k]||4)-.8;g.lineWidth=w;g.beginPath();for(const l of ROADS[k]||[]){if(!vis(l)||rural(l.od))continue;g.moveTo(l[0][0],l[0][1]);for(let i=1;i<l.length;i++)g.lineTo(l[i][0],l[i][1])}g.stroke()}
     // gutters along the kerbs
     g.strokeStyle="rgba(60,48,32,.35)";g.lineWidth=.18;for(const k of ["pr","se","te"]){const w=(W_[k]||4)/2-.6;for(const l of ROADS[k]||[]){if(!vis(l)||l.length<2)continue;for(const sd of [1,-1]){g.beginPath();for(let i=0;i<l.length;i++){const a=l[Math.max(0,i-1)],b=l[Math.min(l.length-1,i+1)],L=hyp(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L*sd*w,ny=(b[0]-a[0])/L*sd*w;i?g.lineTo(l[i][0]+nx,l[i][1]+ny):g.moveTo(l[i][0]+nx,l[i][1]+ny)}g.stroke()}}}}
   for(const b of BRIDGES){if(!vis(b.p))continue;g.strokeStyle="#5b4630";g.lineWidth=11;g.beginPath();b.p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.strokeStyle="#cbb791";g.lineWidth=8;g.stroke()}
@@ -48,7 +51,7 @@ function drawStatic(g,x0,y0,x1,y1,s){
   // buildings: shadow, walls, roof with ridge
   const bl=[];for(let i=Math.floor((x0-40)/BCELL);i<=Math.floor((x1+40)/BCELL);i++)for(let j=Math.floor((y0-40)/BCELL);j<=Math.floor((y1+40)/BCELL);j++){const c=BGRID.get(i+","+j);if(c)bl.push(...c)}
   // Sørlandet houses: white-painted wooden walls, red tile roofs, drawn slightly from the south
-  drawFields(g,bl,s);for(let k=bl.length-1;k>=0;k--)if(!BVIS[bl[k].i])bl.splice(k,1);
+  drawGardens(g,bl,s);  for(let k=bl.length-1;k>=0;k--)if(!BVIS[bl[k].i])bl.splice(k,1);
   bl.sort((a,b)=>b.y-a.y);
   g.fillStyle="rgba(40,30,20,.28)";g.beginPath();for(const b of bl){const hgt=bH(b);g.moveTo(b.p[0][0]+hgt*.45,b.p[0][1]-hgt*.25);for(let i=1;i<4;i++)g.lineTo(b.p[i][0]+hgt*.45,b.p[i][1]-hgt*.25);g.closePath()}g.fill();
   for(const b of bl){if(b.tag==="church"){drawCathedral(g,b,s);continue}const pl=PLOTB.get(b.i),hgt=bH(b),off=hgt*.32,wear=((b.i*2654435761)>>>0)%100,big=b.area>900,boat=!big&&b.area<320&&clearance(b.x,b.y-6)<14&&clearance(b.x,b.y-6)>=0&&nearWaterB(b);
