@@ -111,3 +111,11 @@ Also fixed in step 1: sea pathfinding had a rounding bug that made searches run 
 - Streets as more than walking paths: count foot, cart and carriage traffic per street segment.
 - Traffic past a shop's door feeds its custom (a busy Markens gate corner beats a back alley); quiet streets suit smugglers and fences.
 - Period rules of the road (check what applied in 1889), toll points, market-day crowds, night watch routes.
+
+## The houses and the market (Dec 2026) — done, first pass
+- Every business has an owner: ~16 families (2 dominant, 2 large, mid and small), 2 gangs; a few plots for sale.
+- Full chain: farms, woodlots, fishing stations, shipping houses → bakeries, breweries, smokehouses, salteries, canneries → taverns, stores; gangs run card rooms and pawnbrokers.
+- Town producers removed; prices from stock; owners staff by margin, buy inputs, sell at the best market, build where short, sell off losers, go bankrupt.
+- Families age, marry (alliances), have children, inherit, split into branches, die out; newcomers arrive; gangs collect protection, war, get raided, new gangs form.
+- "Watch the town" on the title screen: no character, up to 5 years a second, chart, chronicle, tap a business.
+- Next: player-facing (offers to buy from houses, contracts with them, marrying in), a starting business by background, street traffic counted live, tuning food prices (chronic glut).

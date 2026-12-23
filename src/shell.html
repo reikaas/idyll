@@ -161,6 +161,20 @@ body.title .bar,body.title #speeds,body.title #mmap,body.title .side,body.title 
 /* the place panel sits above the ability bar, never on top of it */
 body.hasabil #panel{bottom:calc(74px + env(safe-area-inset-bottom));max-height:calc(40vh - 20px)}
 @media (min-width:700px){body.hasabil #panel{bottom:80px}}
+/* spectator */
+#spec{position:fixed;left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom));max-height:48vh;display:none;flex-direction:column;background:var(--paper);border-radius:12px;box-shadow:0 2px 4px #0003,0 8px 24px #0005;z-index:6;font-size:13px;overflow:hidden}
+@media (min-width:700px){#spec{left:auto;right:12px;top:12px;bottom:12px;width:380px;max-height:none}}
+#spec .sp-head{padding:8px 34px 6px 12px;border-bottom:1px solid var(--line)}#spec .sp-head b{font:600 15px Georgia,serif}#spec .sp-head small{display:block;color:var(--dim);font-size:11px;margin-top:1px}
+#spec .sp-rates{display:flex;gap:3px;margin-top:6px;flex-wrap:wrap}#spec .sp-rates button,#spec .sp-tabs button{border:1px solid var(--line);background:#fffaf0;border-radius:7px;padding:4px 7px;font-size:11px;color:var(--ink)}
+#spec .sp-rates button.on,#spec .sp-tabs button.on{background:var(--navy);color:var(--paper);border-color:var(--navy)}
+#spec .sp-tabs{display:flex;gap:4px;padding:6px 12px}#spec .sp-body{overflow:auto;padding:0 12px 10px;flex:1}
+#spec .sp-x{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:13px;border:none;background:transparent;font-size:15px;color:var(--dim)}
+#specChart{width:100%;height:110px;display:block;margin:4px 0 6px;background:#fffaf0;border-radius:8px}
+.fr{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);cursor:pointer}.fr>i{width:10px;height:22px;border-radius:3px;flex:none}.fr>div{flex:1;min-width:0}.fr small{color:var(--dim)}.fr>span{font-size:12px;white-space:nowrap}
+.fr.fallen{opacity:.45}.fr .up{color:#4b6b3a;font-size:10px}.fr .dn{color:#9c3424;font-size:10px}
+.cl{margin:4px 0;font-size:12.5px}.cl.big{font-weight:600}.cl.year{color:var(--navy2);font-style:italic;border-top:1px solid var(--line);padding-top:4px}
+.sp-prices{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px}.sp-prices .hi b{color:#9c3424}.sp-prices .lo b{color:#4b6b3a}
+body.spec .bar,body.spec #speeds,body.spec #mmap,body.spec .side,body.spec #obj,body.spec #abil,body.spec #panel{display:none!important}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div class="bar"><div id="mecard"></div><div id="clock"></div></div><canvas id="mmap" width="192" height="192"></canvas><div id="abil"></div>
@@ -169,7 +183,7 @@ body.hasabil #panel{bottom:calc(74px + env(safe-area-inset-bottom));max-height:c
 <div id="obj"></div>
 <div id="helm"><div id="wheel"><span><b>◀ port</b><b>stbd ▶</b></span><div id="wheelK"></div></div><div id="thr"><div id="thrK"></div><div id="thrV">stop</div></div></div>
 <div id="mini"><div class="mbox"><div id="miniT"></div><canvas id="miniC" width="260" height="190"></canvas><div id="miniH" class="dim"></div><button id="miniX">Back off</button></div></div>
-<div id="title"><div class="logo"><b>Idyll</b><span>Kristiansand · 1889</span></div><div class="tm"></div></div><div id="cut"><div class="lb t"></div><div class="lb b"></div><div class="fade"></div><div class="tt"></div><div class="sb"></div><button class="skip">Skip ▸▸</button></div><div id="panel"></div><div id="modal"></div><div id="toast"></div>
+<div id="spec"><div class="sp-head"></div><div class="sp-tabs"></div><div class="sp-body"></div><button class="sp-x" title="Back to the menu">✕</button></div><div id="title"><div class="logo"><b>Idyll</b><span>Kristiansand · 1889</span></div><div class="tm"></div></div><div id="cut"><div class="lb t"></div><div class="lb b"></div><div class="fade"></div><div class="tt"></div><div class="sb"></div><button class="skip">Skip ▸▸</button></div><div id="panel"></div><div id="modal"></div><div id="toast"></div>
 <script>const WORLD=__WORLD__;</script>
 <script>
 __CODE__

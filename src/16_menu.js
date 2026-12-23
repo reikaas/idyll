@@ -17,6 +17,7 @@ function titleRender(view){TACT.clear();const el=$("#title .tm"),infos=SLOTS.map
     if(last)h+=B("Continue",()=>{titleStart(SLOTS[last[1]])},"pri",`${esc(last[0].name)} · ${dateStr(last[0].t)} · ${ago(last[0].real)}`);
     h+=B("New game",()=>{const free=infos.findIndex(x=>!x);if(free>=0)ccOpen(SLOTS[free]);else titleRender("newslot")},last?"":"pri");
     if(last)h+=B("Load game",()=>titleRender("load"));
+    h+=B("Watch the town",()=>specOpen(),"","No character: watch the houses rise and fall, years at a time");
     h+=B("Settings",()=>titleRender("settings"))+B("How to play",()=>{UI.modal("help")});
     h+=`<p class="sn">${storeNote()}</p>`}
   else if(view==="load"||view==="newslot"){h+=`<h3>${view==="load"?"Load a game":"Every slot is taken. Overwrite which?"}</h3>`;

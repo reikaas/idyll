@@ -1,7 +1,7 @@
 /* ================= UI ================= */
 const SPEEDS=[0,1,3,8,20];
 let toastT=null;
-function toast(msg,kind){const el=$("#toast");const d=document.createElement("div");d.className="t "+(kind||"");d.textContent=msg;el.prepend(d);while(el.children.length>3)el.lastChild.remove();setTimeout(()=>{d.classList.add("out");setTimeout(()=>d.remove(),600)},4200)}
+function toast(msg,kind){if(S&&S.spectate)return;const el=$("#toast");const d=document.createElement("div");d.className="t "+(kind||"");d.textContent=msg;el.prepend(d);while(el.children.length>3)el.lastChild.remove();setTimeout(()=>{d.classList.add("out");setTimeout(()=>d.remove(),600)},4200)}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const chip=(g,q)=>`<span class="chip" style="--c:${GOODS[g].c}">${q} ${esc(GOODS[g].n.toLowerCase())}</span>`;
 const cargoHtml=c=>{const e=Object.entries(c||{}).filter(([,q])=>q>0);return e.length?e.map(([g,q])=>chip(g,Math.floor(q))).join(" "):`<span class="dim">empty</span>`};
@@ -142,7 +142,7 @@ function tradeHtml(id){const b=boatById(+id);if(!b||b.state!=="moored")return `<
   else h+=`<p class="dim">Nothing to trade here.</p>`;return h}
 function tradeSell(b,g,q){const m=S.mk[b.at];let t=0;for(let i=0;i<q&&b.cargo[g]>0;i++){const pr=sellPrice(m,g);t+=pr;m.goods[g].stock++;b.cargo[g]--;if(g==="fish")S.stats.fishSold++}if(!b.cargo[g])delete b.cargo[g];earn("you",t,"sales");toast(`Sold for ${kr(t)}`)}
 function tradeBuy(b,g,q){const m=S.mk[b.at],T=BOATS[b.type];let n=0,t=0;while(n<q&&cargoN(b)<T.cap&&m.goods[g].stock>1){const pr=buyPrice(m,g);if(S.money<pr)break;S.money-=pr;t+=pr;m.goods[g].stock--;b.cargo[g]=(b.cargo[g]||0)+1;n++}S.stats.spent+=t;if(n)toast(`Bought ${n} for ${kr(t)}`)}
-function ledgerHtml(){const tab=S.ltab||"overview";const tabs=[["overview","Overview"],["fleet","Fleet"],["biz","Businesses"],["prices","Prices"],["rivals","Rivals"],["log","Log"]];
+function ledgerHtml(){const tab=S.ltab||"overview";const tabs=[["overview","Overview"],["fleet","Fleet"],["biz","Businesses"],["prices","Prices"],["rivals","Houses"],["log","Log"]];
   let h=`<h2>📒 The ledger of ${HOUSES.you.n}</h2><div class="tabs">${tabs.map(([k,n])=>btn(n,()=>{S.ltab=k},tab===k?"on sm":"sm")).join("")}</div>`;
   if(tab==="overview"){const nx=TITLES[S.title+1];const wages=W.people.filter(p=>p.emp==="you").reduce((a,p)=>a+p.wage,0);
     h+=`<p>Purse <b>${kr(S.money)}</b> · ${TITLES[S.title].n} · reputation ${Math.floor(S.rep)}${nx?` (next title at ${nx.rep}, fee ${kr(nx.cost)})`:""}</p><p>${S.boats.filter(b=>b.owner==="you").length} boats · ${W.plotList.filter(p=>S.biz[p.id].owner==="you").length} businesses · ${W.people.filter(p=>p.emp==="you").length} people on your payroll (${kr(wages)}/day)</p>`;
@@ -153,7 +153,7 @@ function ledgerHtml(){const tab=S.ltab||"overview";const tabs=[["overview","Over
   if(tab==="biz"){const mine=W.plotList.filter(p=>S.biz[p.id].owner==="you");h+=mine.length?mine.map(p=>{const bz=S.biz[p.id];return `<div class="row"><div><b>${esc(p.n)}</b> <span class="dim">${BIZ[p.biz].n}</span><br>${cargoHtml(bz.stock)}<br><span class="dim">${workersPresent(p.id)} at work · carts ${bz.auto.buy?"buy ✓":"buy ✗"} ${bz.auto.sell?"sell ✓":"sell ✗"}</span></div>${btn("Show",()=>{S.sel={k:"place",id:p.id};CAM.x=p.x;CAM.y=p.y;UI.close()},"sm")}</div>`}).join(""):`<p class="dim">You own no businesses yet. Plots for sale are marked on the map.</p>`;
     h+=`<h4>For sale</h4>`+W.plotList.filter(p=>!S.biz[p.id].owner).map(p=>`<div class="row"><div><b>${esc(p.n)}</b> · ${BIZ[p.biz].n} · ${kr(BIZ[p.biz].price)}<br><span class="dim">needs ${TITLES[BIZ[p.biz].title].n}</span></div>${btn("Show",()=>{S.sel={k:"place",id:p.id};CAM.x=p.x;CAM.y=p.y;UI.close()},"sm")}</div>`).join("")}
   if(tab==="prices"){for(const id of ["fiske","torvet","tangen"])h+=`<h4>${S.mk[id].n}</h4>`+priceRows(id);h+=`<h4>Abroad (what they pay)</h4><table class="px"><tr><th></th>${Object.values(PORTS).map(p=>`<th>${p.n}</th>`).join("")}</tr>${["fish","smoked","klipp","cans"].map(g=>`<tr><td>${chip(g,"")}</td>${Object.values(PORTS).map(p=>`<td>${p.sell[g]||"–"}</td>`).join("")}</tr>`).join("")}</table>`}
-  if(tab==="rivals")h+=["wer","tid"].map(o=>`<div class="row"><div><b style="color:${HOUSES[o].col}">${HOUSES[o].n}</b><br>${S.boats.filter(b=>b.owner===o).length} boats · ${W.plotList.filter(p=>S.biz[p.id].owner===o).map(p=>p.n).join(", ")||"no businesses"}<br><span class="dim">about ${kr(Math.round(S.rivals[o].money/100)*100)} in the bank</span></div></div>`).join("");
+  if(tab==="rivals")h+=factionsHtml();
   if(tab==="log")h+=S.log.map(l=>`<p><span class="dim">${dateStr(l.t).split(" ").slice(0,3).join(" ")} ${clockStr(l.t)}</span> ${esc(l.msg)}</p>`).join("")||`<p class="dim">Nothing yet.</p>`;
   return h}
 function helpHtml(){return `<h2>How to play</h2>

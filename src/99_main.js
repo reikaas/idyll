@@ -12,7 +12,7 @@ function hitTest(px,py){const x=wx(px),y=wy(py),z=CAM.z;
   if(z>=.45)for(const v of W.veh){if(v.hidden)continue;if(hyp(sx(v.x)-px,sy(v.y)-py)<12)return {k:"veh",id:v.id}}
   const b=bldAt(x,y);if(b){const pl=Object.values(W.plc).find(p=>p.b===b);return pl?{k:"place",id:pl.id}:{k:"bld",id:b.i}}
   if(wet(x,y))return {k:"water",x,y};return null}
-function tap(px,py){if(S.me&&S.me.sleeping){wake();UI.refresh(true);return}const h=hitTest(px,py),s=S.sel;
+function tap(px,py){if(S.spectate){specTap(px,py);return}if(S.me&&S.me.sleeping){wake();UI.refresh(true);return}const h=hitTest(px,py),s=S.sel;
   const run=tapRun(px,py),walk=(x,y)=>{if(S.me&&!S.me.aboard&&!S.me.working){meWalkTo(x,y,run);S.sel={k:"me"};S.follow=true;UI.refresh(true);return true}return false};
   if(h&&h.k==="bld"){if(walk(wx(px),wy(py)))return}
   if(!h&&!wet(wx(px),wy(py))){if(walk(wx(px),wy(py)))return}
@@ -80,7 +80,7 @@ function loadGame(){try{const d=JSON.parse(storeGet(SAVEKEY)||"null");if(!d)retu
   for(const b of S.boats){b.manual=false;b.crew=0;b.wake=[];if(b.state==="move"&&b.dest){const d=b.dest;b.state="idle";if(d.k==="quay")goQuay(b,d.id);else if(d.k==="exit")voyage(b,d.port,d.back);else if(d.k==="shoal")goShoal(b,W.shoals[d.i])}}
   return d}catch(e){console.error(e);return false}}
 
-function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;econInit();if(d.cam)Object.assign(CAM,d.cam);if(d.shoals)d.shoals.forEach((v,i)=>{if(W.shoals[i])W.shoals[i].d=v});
+function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;econInit();if(S.fac)worldRestore();else worldInit();if(d.cam)Object.assign(CAM,d.cam);if(d.shoals)d.shoals.forEach((v,i)=>{if(W.shoals[i])W.shoals[i].d=v});
     for(const [id,emp,kind,job,boat] of d.people){const p=W.people[id];if(!p)continue;p.emp=emp;p.kind=kind;p.job=job;p.boat=boat}
     // rebuild the cached street path in progress etc.
     for(const p of W.people){p.state="in";p.atN=p.homeN;const n=NODES[p.homeN];p.x=n.x;p.y=n.y;p.next=0}
@@ -90,7 +90,9 @@ function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;econIni
   return S.started}
 /* ================= START ================= */
 let last=0;
-function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on)titleDrift(dt);if(S&&S.wx){skyStep(dt);applySeason()}if(CUT.on)cutStep(dt);
+function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on)titleDrift(dt);if(S&&S.wx){skyStep(dt);if(!S.spectate||SPEC.rate<=SEASON_DAYS*24)applySeason()}if(CUT.on)cutStep(dt);
+  if(S.spectate){specStep(dt);specRender()}
+  if(W.ownDirty&&ts-(W.ownT||0)>1500){W.ownDirty=false;W.ownT=ts;plotColours()}
   if(S.started){if(!CUT.on)keysStep(dt);moveStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);musicTick();if(ts-(W.lifeT||0)>500){W.lifeT=ts;errandsStep();fogStep();voiceStep()}if(S.speed){famStep(dt*60*S.speed);dockStep(dt*60*S.speed)}
     if(!S.sel&&S.me&&!S.me.aboard&&S.follow!==false){}
     if(S.follow&&!CUT.on){const s=S.sel||{k:"me"};const o=s.k==="me"?(S.me.aboard?boatById(S.me.aboard):S.me):s.k==="boat"?(boatById(s.id)||W.npcShips.find(b=>b.id===s.id)):s.k==="person"?W.people[s.id]:s.k==="veh"?W.veh.find(v=>v.id===s.id):null;if(o&&o.state!=="away"){CAM.x+=(o.x-CAM.x)*Math.min(1,dt*4);CAM.y+=(o.y-CAM.y)*Math.min(1,dt*4)}}
@@ -98,14 +100,14 @@ function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on
     if(!CUT.on&&S.follow&&S.me&&(!S.sel||S.sel.k==="me"||S.me.aboard&&S.sel.k==="boat"&&S.sel.id===S.me.aboard)&&performance.now()-(CAM.man||0)>10000){const b=S.me.aboard&&boatById(S.me.aboard);
       const tz=b?clamp(380/(BOATS[b.type].len*5+Math.abs(b.v)*45),1.2,10):S.me.chased?11:16;CAM.z=Math.exp(lerp(Math.log(CAM.z),Math.log(tz),Math.min(1,dt*1.2)))}
     CAM.x=clamp(CAM.x,X0,X1);CAM.y=clamp(CAM.y,Y0,Y1)}
-  draw();if(S.started){UI.refresh();if(ts-(W.mmT||0)>250){W.mmT=ts;drawMinimap()}}requestAnimationFrame(loop)}
+  draw();specOverlay();if(S.started){UI.refresh();if(ts-(W.mmT||0)>250){W.mmT=ts;drawMinimap()}}requestAnimationFrame(loop)}
 function boot(){resize();addEventListener("resize",resize);
   STORE.onSync=()=>{if(!S.started){titleOpen();return}const d=JSON.parse(storeGet(SAVEKEY)||"null");if(!d)return;
     UI.event={text:()=>`<h2>A newer game</h2><p>Your account has a more recent saved game than this browser (${dateStr(d.S.t)}, ${clockStr(d.S.t)}). Load it?</p>`,opts:[["Load the newer game",()=>location.reload()],["Keep playing this one",()=>saveGame(true)]]};UI.modal("event")};
   $("#cut .skip").onclick=()=>{if(CUT.armed&&performance.now()-CUT.armed<1500)cutEnd(true);else{CUT.armed=performance.now();toast("Tap again to skip")}};
   $("#cut .sb").addEventListener("click",()=>{});
   setupPlaces();setupShoals();setupLamps();setupProps();setupHarbours();
-  newGame();econInit();setupPeople();setupTraffic();setupCops();setupMoorings();S.started=false;
+  newGame();econInit();setupPeople();setupTraffic();setupCops();setupMoorings();worldInit();S.started=false;specInit();
   titleOpen();
   plotColours();spawnShip("freighter","tangen",15);
   helmInput();

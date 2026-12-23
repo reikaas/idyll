@@ -10,7 +10,7 @@ const GOODS={
   cans:{n:"Tinned fish",u:"cases",b:12,c:"#d9b54a"},
 };
 // stock-driven prices: few in stock → dear, glut → cheap
-function unitPrice(m,g){const s=m.goods[g];if(!s)return null;return GOODS[g].b*(m.mult||1)*clamp(Math.pow(s.target/Math.max(1,s.stock),.55),.4,2.4)}
+function unitPrice(m,g){const s=m.goods[g];if(!s)return null;return GOODS[g].b*(m.mult||1)*clamp(Math.pow(s.target/Math.max(1,s.stock),.55),.25,2.4)}
 const buyPrice=(m,g)=>unitPrice(m,g)*1.12,sellPrice=(m,g)=>unitPrice(m,g)*.9;
 // foreign ports, reached off the south edge of the map
 const PORTS={

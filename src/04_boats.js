@@ -82,6 +82,8 @@ function atQuay(b,id){const pl=P(id),bz=S.biz[id],T=BOATS[b.type];
   if(b.owner==="you"&&!b.routine){b.log=`Moored at ${pl.n}`;if(S.sel&&S.sel.k==="boat"&&S.sel.id===b.id)UI.refresh()}}
 // sell or store a boat's cargo here
 function unload(b,id,auto){const m=S.mk[id],bz=S.biz[id],pl=P(id);let total=0,n=0;
+  // rivals' boats are counted by their fishing stations; their catch here is only for show
+  if(b.owner!=="you"&&m){b.cargo={};return}
   if(m){for(const g of Object.keys(b.cargo)){if(!m.goods[g])continue;const q=b.cargo[g];for(let i=0;i<q;i++){const pr=sellPrice(m,g);total+=pr;m.goods[g].stock++}n+=q;delete b.cargo[g];if(g==="fish"&&b.owner==="you")S.stats.fishSold+=q}
     if(total)earn(b.owner,total,"sales")}
   else if(bz&&bz.owner===b.owner){const cap=storeCap(id);for(const g of Object.keys(b.cargo)){const room=cap-stockN(bz);const q=Math.min(room,b.cargo[g]);if(q<=0)break;bz.stock[g]=(bz.stock[g]||0)+q;b.cargo[g]-=q;n+=q;if(!b.cargo[g])delete b.cargo[g]}}
@@ -119,7 +121,7 @@ function routineStep(b){if(b.state==="move"||b.state==="away"||b.manual||b.retry
 function spawnShip(type,quay,until){const T=BOATS[type],q=P(quay);const b={id:-(++W.sid||(W.sid=1)),type,owner:"ship",name:type==="liner"?"SS Elbe":pick(["SS Agder","SS Oksø","SS Flekkerø","SS Bragdø"]),home:quay,x:(exitX({x:q.qx,y:q.qy,type:type})??q.qx),y:EXIT_Y,h:Math.PI/2,v:3,thr:0,rud:0,cargo:{},state:"move",wake:[],crew:0,until,ship:true};
   const berth=nearestWater(q.qx,q.qy,T.beam*.5+3);const path=seaPath(b.x,b.y,berth[0],berth[1],T.beam*.6+2);if(!path)return;b.path=path;b.dest={k:"quay",id:quay};W.npcShips.push(b)}
 function shipsStep(gdt){for(const b of W.npcShips){if(b.cut)continue;
-  if(b.state==="moored"&&!b.arrived){b.arrived=true;if(b.home==="tangen"){const m=S.mk.tangen;for(const g in m.goods)m.goods[g].stock+=m.goods[g].imp;sfx("steam");if(S.t-START_T>600)toast(`${b.name} has docked at Tangen with coal, timber, salt and tinplate`)}}
+  if(b.state==="moored"&&!b.arrived){b.arrived=true;if(b.home==="tangen"){const m=S.mk.tangen;for(const g in m.goods)m.goods[g].stock+=m.goods[g].imp*.25;sfx("steam");if(S.t-START_T>600)toast(`${b.name} has docked at Tangen with coal, timber, salt and tinplate`)}}
   if(b.state==="moored"&&hourOf(S.t)>=b.until&&!b.leaving){b.leaving=true;const ex=exitX(b)??b.x;const p=seaPath(b.x,b.y,ex,EXIT_Y,BOATS[b.type].beam*.6+2);if(p){b.path=p;b.state="move";b.dest={k:"leave"}}}
   boatStep(b,gdt)}W.npcShips=W.npcShips.filter(b=>!b.gone)}
 function airStep(gdt){const h=hourOf(S.t),mast=P("mast");const A=W.air||(W.air={x:X1+400,y:-200,h:Math.PI,state:"out",z:0});
@@ -131,21 +133,22 @@ function airStep(gdt){const h=hourOf(S.t),mast=P("mast");const A=W.air||(W.air={
 
 /* ================= BUSINESS, MARKETS, CONTRACTS, RIVALS ================= */
 function workersPresent(id){const pl=P(id);let n=0;for(const p of W.people)if(p.job.place==="biz:"+id&&p.state==="in"&&p.atN===pl.node)n++;return n}
-function bizStep(gdtH){for(const pl of W.plotList){const bz=S.biz[pl.id];if(!bz.owner)continue;const B=BIZ[pl.biz];
+function bizStep(gdtH){for(const pl of W.plotList){const bz=S.biz[pl.id];if(!bz||bz.owner!=="you")continue;const B=BIZ[pl.biz];if(B.macro)continue;
   if(pl.biz==="tavern"){const h=hourOf(S.t);if(h>=17||h<1){let guests=0;for(const p of W.people)if(p.atN===pl.node&&p.state==="in"&&p.goal&&p.goal.what.includes(pl.n))guests++;const st=workersPresent(pl.id);bz.guests=guests;const beer=bz.stock.beer||0,pour=Math.min(beer,guests*.06*gdtH);bz.stock.beer=beer-pour;bz.dry=beer<.5;earn(bz.owner,guests*.9*Math.min(1,.4+st*.3)*gdtH*(bz.dry?.25:1),"tavern")}continue}
   if(!B.rate)continue;const w=workersPresent(pl.id);bz.w=w;bz.prog+=w*B.rate*gdtH;
   let made=0;while(bz.prog>=1){const ok=Object.entries(B.in).every(([g,q])=>(bz.stock[g]||0)>=q)&&stockN(bz)+Object.values(B.out).reduce((a,v)=>a+v,0)<=B.store;if(!ok){bz.prog=Math.min(bz.prog,1);bz.blocked=true;break}
     bz.blocked=false;for(const [g,q] of Object.entries(B.in))bz.stock[g]-=q;for(const [g,q] of Object.entries(B.out))bz.stock[g]=(bz.stock[g]||0)+q;bz.prog-=1;made++}
   if(made&&bz.owner==="you")S.rep+=made*.05}}
 function cartsCheck(){const h=hourOf(S.t);if(h<6||h>19)return;
-  for(const pl of W.plotList){const bz=S.biz[pl.id];if(!bz.owner||bz.cart)continue;const B=BIZ[pl.biz];
+  for(const pl of W.plotList){const bz=S.biz[pl.id];if(!bz||bz.owner!=="you"||bz.cart)continue;const B=BIZ[pl.biz];if(B.macro)continue;
     if(bz.auto.sell){const outs=Object.keys(B.out).filter(g=>(bz.stock[g]||0)>=10);if(outs.length){const load={};let n=0;for(const g of outs){const q=Math.min(bz.stock[g],24-n);if(q<=0)break;load[g]=q;bz.stock[g]-=q;n+=q}if(sendCart(pl.id,{type:"sell",market:"torvet",load}))continue;for(const g in load)bz.stock[g]+=load[g]}}
     if(bz.auto.buy){const need={};let n=0;for(const [g,q] of Object.entries(B.in)){const have=bz.stock[g]||0,tg=q*10;if(have<tg*.5){need[g]=Math.min(tg-have,24-n);n+=need[g]}}
       if(n){const by={};for(const [g,q] of Object.entries(need)){const src=SRC[g]||"tangen";(by[src]=by[src]||{})[g]=q}const keys=Object.keys(by);const pick_=keys[Math.floor(S.t/3600)%keys.length];sendCart(pl.id,{type:"buy",market:pick_,want:by[pick_]})}}}}
 function marketsStep(gdtH){const h=hourOf(S.t);const act=h>=6&&h<22?gdtH/16:0;
-  for(const m of Object.values(S.mk))for(const g of Object.values(m.goods)){if(g.cons)g.stock=Math.max(0,g.stock-g.cons*act*(.7+.6*Math.random()));
+  for(const [mid,m] of Object.entries(S.mk))for(const [gid,g] of Object.entries(m.goods)){if(g.cons){const el=clamp(Math.pow(GOODS[gid].b*(m.mult||1)/unitPrice(m,gid),.8),.3,1.6);g.stock=Math.max(0,g.stock-g.cons*act*el*(.8+.4*Math.random()))}
     // traders bring in a little from elsewhere when stock runs low
-    if(g.cons&&g.stock<g.target*.35)g.stock+=g.target*.08*gdtH;if(g.imp&&g.stock<g.target*.5)g.stock+=g.imp/24*gdtH*.5*[1,1.1,.9,.5][seasonIdx(S.t)]*(S.wx.w==="gale"?0:1)}
+    // tramp steamers bring a little to Tangen; the rest comes in on the shipping houses' own steamers
+    if(g.imp&&g.stock<g.target*.35)g.stock+=g.imp/24*gdtH*.18*[1,1.1,.9,.5][seasonIdx(S.t)]*(S.wx.w==="gale"?0:1)}
   for(const s of W.shoals){s.d=Math.min(s.max,s.d+.045*gdtH);s.x=s.ax+Math.sin(S.t/20000+s.ph)*40;s.y=s.ay+Math.cos(S.t/26000+s.ph)*30;if(!isWater(s.x,s.y)||clearance(s.x,s.y)<15){s.x=s.ax;s.y=s.ay}}}
 function newDayContracts(){const d=dayOf(S.t);S.contracts=S.contracts.filter(c=>c.taken&&!c.done);
   const n=1+Math.floor(rnd()*2.4);for(let i=0;i<n;i++){const g=pick(["smoked","klipp","cans","fish","smoked","klipp"]);const qty=g==="fish"?20+rint(0,4)*10:10+rint(0,5)*6;
@@ -184,7 +187,7 @@ function hourly(hAbs){const h=hAbs%24,d=Math.floor(hAbs/24);
   if(h===6){newDayContracts();rollWeather();spawnShip("freighter","tangen",15);if(d%7===1||d%7===4)spawnShip("liner","silo",17)}
   if(h>=8&&h<=21)sfx("bell");
   if(h===18)dailyWages();
-  if(h===20)rivalsDaily();
+
   if(h===0){for(const c of S.contracts)if(c.taken&&!c.done&&S.t>c.due){c.done=true;c.failed=true;S.rep=Math.max(0,S.rep-6);note(`Contract failed: ${c.buyer} gave up waiting for ${GOODS[c.good].n.toLowerCase()}.`,"bad")}
     S.contracts=S.contracts.filter(c=>!c.done||c.t0>S.t-DAY);const dd=S.stats.day;if(dd.in||dd.out)note(`Day ended: earned ${kr(dd.in)}, spent ${kr(dd.out)}`);S.stats.day={in:0,out:0}}
   if(S.me)meHourly();cartsCheck();saveGame(true)}

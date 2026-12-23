@@ -139,7 +139,7 @@ function drawMap(){const need=CAM.z*DPR;let level=0;while(level<LS.length-1&&LS[
       const k=TPX/T2,sxp=(i*T-ii*T2)*k,syp=((jj+1)*T2-(j+1)*T)*k;ctx.drawImage(t2.c,sxp,syp,T*k,T*k,sx(i*T),sy((j+1)*T),T*CAM.z+.6,T*CAM.z+.6);break}}}
 // light from the time of day
 // October: dark from about half past seven in the evening to six in the morning
-function daylight(){const h=hourOf(S.t),[r,s]=sunTimes(S.t),dusk=s>22?.55:0;// summer nights never get fully dark
+function daylight(){if(S.spectate&&SPEC.rate>=24)return 1;const h=hourOf(S.t),[r,s]=sunTimes(S.t),dusk=s>22?.55:0;// summer nights never get fully dark
   if(h<r-1.4||h>s+1.5)return dusk;if(h<r)return Math.max(dusk,(h-(r-1.4))/1.4);if(h>s)return Math.max(dusk,(s+1.5-h)/1.5);return 1}
 function drawWater(){const dl=daylight();ctx.fillStyle=COL.water;ctx.fillRect(0,0,VW,VH);
   drawWaves();
