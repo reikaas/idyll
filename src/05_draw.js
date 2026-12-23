@@ -48,6 +48,7 @@ function drawStatic(g,x0,y0,x1,y1,s){
   // buildings: shadow, walls, roof with ridge
   const bl=[];for(let i=Math.floor((x0-40)/BCELL);i<=Math.floor((x1+40)/BCELL);i++)for(let j=Math.floor((y0-40)/BCELL);j<=Math.floor((y1+40)/BCELL);j++){const c=BGRID.get(i+","+j);if(c)bl.push(...c)}
   // Sørlandet houses: white-painted wooden walls, red tile roofs, drawn slightly from the south
+  drawFields(g,bl,s);for(let k=bl.length-1;k>=0;k--)if(!BVIS[bl[k].i])bl.splice(k,1);
   bl.sort((a,b)=>b.y-a.y);
   g.fillStyle="rgba(40,30,20,.28)";g.beginPath();for(const b of bl){const hgt=bH(b);g.moveTo(b.p[0][0]+hgt*.45,b.p[0][1]-hgt*.25);for(let i=1;i<4;i++)g.lineTo(b.p[i][0]+hgt*.45,b.p[i][1]-hgt*.25);g.closePath()}g.fill();
   for(const b of bl){if(b.tag==="church"){drawCathedral(g,b,s);continue}const pl=PLOTB.get(b.i),hgt=bH(b),off=hgt*.32,wear=((b.i*2654435761)>>>0)%100,big=b.area>900,boat=!big&&b.area<320&&clearance(b.x,b.y-6)<14&&clearance(b.x,b.y-6)>=0&&nearWaterB(b);

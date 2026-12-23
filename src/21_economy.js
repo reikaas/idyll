@@ -34,7 +34,7 @@ const seasonI=()=>seasonIdx(S.t),dayRate=v=>Array.isArray(v)?v[seasonI()]:v;
 // the town goes shopping: each need is met from the cheapest goods that serve it
 function townBuys(gdtH){const m=S.mk.torvet,T=S.town,h=hourOf(S.t);
   const popF=(S.wsim?S.wsim.pop/S.wsim.pop0:1)*DEMAND;
-  for(const [k,N] of Object.entries(NEEDS)){const want=popF*dayRate(N.day)/24*gdtH*(k==="drink"?(h>=12?1.6:.4):h>=6&&h<21?1.4:.25);if(want<=0)continue;let got=0;
+  for(const [k,N] of Object.entries(NEEDS)){const want=popF*(k==="warmth"&&seasonI()===3&&S.wsim&&S.wsim.Y?S.wsim.Y.winter:1)*dayRate(N.day)/24*gdtH*(k==="drink"?(h>=12?1.6:.4):h>=6&&h<21?1.4:.25);if(want<=0)continue;let got=0;
     const order=Object.entries(N.goods).filter(([g])=>m.goods[g]).sort((a,b)=>unitPrice(m,a[0])/a[1]-unitPrice(m,b[0])/b[1]);
     for(const [g,val] of order){const s=m.goods[g];const take=Math.min(s.stock-.5,(want-got)/val);if(take<=0)continue;s.stock-=take;got+=take*val;T.spend+=take*unitPrice(m,g);if(got>=want-1e-6)break}
     const frac=want>0?got/want:1;T.need[k]+=(frac-T.need[k])*Math.min(1,gdtH/12)}

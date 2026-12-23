@@ -51,7 +51,7 @@ function makeBoat(type,owner,home,name){const T=BOATS[type],h=P(home);
 
 /* ================= PEOPLE ================= */
 const TOWNR=[-750,1950,-1450,1550];const inTown=(x,y)=>x>TOWNR[0]&&x<TOWNR[1]&&y>TOWNR[2]&&y<TOWNR[3];let TOWNC=-1,TOWNNODES=[];
-function homeBuildings(){const used=new Set(Object.values(W.plc).map(p=>p.b));return BLD.filter(b=>b.area>=40&&b.area<=700&&!used.has(b)&&inTown(b.x,b.y)&&b.y>-1250&&!b.tag)}
+function homeBuildings(){const used=new Set(Object.values(W.plc).map(p=>p.b));return BLD.filter(b=>BVIS[b.i]&&b.area>=40&&b.area<=700&&!used.has(b)&&inTown(b.x,b.y)&&b.y>-1250&&!b.tag)}
 function setupPeople(){
   RND=mulberry(4321);W.people=[];TOWNC=COMP[P("lodge").node];TOWNNODES=NODES.filter(n=>WALKOK[n.i]&&COMP[n.i]===TOWNC).map(n=>n.i);
   const homes=homeBuildings();const shops=BLD.filter(b=>!b.gone&&!b.tag&&b.x>-450&&b.x<350&&b.y>-350&&b.y<420&&b.area>80);

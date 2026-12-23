@@ -245,6 +245,7 @@ ROADS.tr=(ROADS.tr||[]).concat(CUSTOM.roads.map(r=>r.map(p=>[p[0],p[1]])));for(c
 // buildings: rotated rectangles
 const BLD=[];{const b=WD.bld;for(let i=0;i<b.length;i+=5){const [x,y,w,h,a]=b.slice(i,i+5);const r=a*D2R,c=Math.cos(r),s=Math.sin(r);
   BLD.push({i:BLD.length,x,y,w,h,a,area:w*h,p:[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([u,v])=>[x+u*c-v*s,y+u*s+v*c]),hue:((x*73856093)^(y*19349663))>>>0})}}
+const BVIS=new Uint8Array(BLD.length).fill(1);// which buildings stand yet (see 26_growth)
 for(const c of CUSTOM.bld)if(c[5]){const b=BLD.find(b=>b.x===c[0]&&b.y===c[1]);if(b)b.tag=c[5]}
 // Domkirken (1885): the neo-gothic cathedral fills the block on the west side of Torvet, its tower and doors facing the square (east), the choir to the west
 {const cx=-140,cy=13,w=58,h=24,a=183,r=a*D2R,c=Math.cos(r),s=Math.sin(r),inside=(x,y)=>{const u=(x-cx)*c+(y-cy)*s,v=-(x-cx)*s+(y-cy)*c;return Math.abs(u)<w/2+3&&Math.abs(v)<h/2+5};
@@ -254,7 +255,7 @@ const BCELL=60,BGRID=new Map();for(const b of BLD){if(b.gone)continue;const k=Ma
 function bldNear(x,y,r){const out=[];const c0=Math.floor((x-r)/BCELL),c1=Math.floor((x+r)/BCELL),d0=Math.floor((y-r)/BCELL),d1=Math.floor((y+r)/BCELL);
   for(let i=c0;i<=c1;i++)for(let j=d0;j<=d1;j++){const g=BGRID.get(i+","+j);if(g)for(const b of g)if(hyp(b.x-x,b.y-y)<r)out.push(b)}return out}
 function inPoly(p,x,y){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
-function bldAt(x,y){for(const b of bldNear(x,y,40))if(inPoly(b.p,x,y))return b;return null}
+function bldAt(x,y){for(const b of bldNear(x,y,40))if(BVIS[b.i]&&inPoly(b.p,x,y))return b;return null}
 
 /* ---------- water: a 4 m raster of the land, a distance field, and an 8 m navigation grid ---------- */
 const G=5,GW=Math.ceil((X1-X0)/G),GH=Math.ceil((Y1-Y0)/G);
@@ -551,7 +552,7 @@ function makeBoat(type,owner,home,name){const T=BOATS[type],h=P(home);
 
 /* ================= PEOPLE ================= */
 const TOWNR=[-750,1950,-1450,1550];const inTown=(x,y)=>x>TOWNR[0]&&x<TOWNR[1]&&y>TOWNR[2]&&y<TOWNR[3];let TOWNC=-1,TOWNNODES=[];
-function homeBuildings(){const used=new Set(Object.values(W.plc).map(p=>p.b));return BLD.filter(b=>b.area>=40&&b.area<=700&&!used.has(b)&&inTown(b.x,b.y)&&b.y>-1250&&!b.tag)}
+function homeBuildings(){const used=new Set(Object.values(W.plc).map(p=>p.b));return BLD.filter(b=>BVIS[b.i]&&b.area>=40&&b.area<=700&&!used.has(b)&&inTown(b.x,b.y)&&b.y>-1250&&!b.tag)}
 function setupPeople(){
   RND=mulberry(4321);W.people=[];TOWNC=COMP[P("lodge").node];TOWNNODES=NODES.filter(n=>WALKOK[n.i]&&COMP[n.i]===TOWNC).map(n=>n.i);
   const homes=homeBuildings();const shops=BLD.filter(b=>!b.gone&&!b.tag&&b.x>-450&&b.x<350&&b.y>-350&&b.y<420&&b.area>80);
@@ -925,6 +926,7 @@ function drawStatic(g,x0,y0,x1,y1,s){
   // buildings: shadow, walls, roof with ridge
   const bl=[];for(let i=Math.floor((x0-40)/BCELL);i<=Math.floor((x1+40)/BCELL);i++)for(let j=Math.floor((y0-40)/BCELL);j<=Math.floor((y1+40)/BCELL);j++){const c=BGRID.get(i+","+j);if(c)bl.push(...c)}
   // Sørlandet houses: white-painted wooden walls, red tile roofs, drawn slightly from the south
+  drawFields(g,bl,s);for(let k=bl.length-1;k>=0;k--)if(!BVIS[bl[k].i])bl.splice(k,1);
   bl.sort((a,b)=>b.y-a.y);
   g.fillStyle="rgba(40,30,20,.28)";g.beginPath();for(const b of bl){const hgt=bH(b);g.moveTo(b.p[0][0]+hgt*.45,b.p[0][1]-hgt*.25);for(let i=1;i<4;i++)g.lineTo(b.p[i][0]+hgt*.45,b.p[i][1]-hgt*.25);g.closePath()}g.fill();
   for(const b of bl){if(b.tag==="church"){drawCathedral(g,b,s);continue}const pl=PLOTB.get(b.i),hgt=bH(b),off=hgt*.32,wear=((b.i*2654435761)>>>0)%100,big=b.area>900,boat=!big&&b.area<320&&clearance(b.x,b.y-6)<14&&clearance(b.x,b.y-6)>=0&&nearWaterB(b);
@@ -1301,7 +1303,10 @@ function bldPanel(b){const res=W.people.filter(p=>p.home===b.i),work=W.people.fi
   if(work.length)h+=`<p>A shop kept by ${work.map(p=>esc(p.name)).join(", ")}</p>`;if(!res.length&&!work.length)h+=`<p class="dim">Nobody you know lives here.</p>`;return h}
 function plotHtml(p){const bz=S.biz[p.id],B=BIZ[p.biz];let h=`<p class="dim">${esc(B.desc)}</p>`;
   if(!bz.owner){const can=S.title>=B.title;h+=`<p>For sale: <b>${kr(B.price)}</b> · needs the title <b>${TITLES[B.title].n}</b></p><div class="btns">${btn(`Buy for ${kr(B.price)}`,()=>buyPlot(p),"pri",!can||S.money<B.price)}</div>`;if(!can)h+=`<p class="warn">Earn the title at the harbour office first.</p>`;return h}
-  if(bz.owner!=="you")return h+`<p>Owned by <b style="color:${HOUSES[bz.owner].col}">${HOUSES[bz.owner].n}</b>.</p><p>${cargoHtml(bz.stock)}</p>`;
+  if(bz.owner!=="you"){const ask=askPrice(p);h+=`<p>Owned by <b style="color:${HOUSES[bz.owner].col}">${HOUSES[bz.owner].n}</b>${bz.since?` since ${yearOf(bz.since)}`:""}.</p><p>${cargoHtml(bz.stock)}</p>`;
+    if(S.fac&&S.fac[bz.owner])h+=`<div class="btns">${btn(ask?`🤝 Offer ${kr(ask)} for it`:"🤝 Not for sale",()=>buyFromHouse(p,ask),"",!ask||S.money<ask||S.title<B.title)}</div><p class="dim">${ask?(S.rivals[bz.owner].money<300?"They're short of money; they'd take a fair price.":"They'd want a premium to part with it."):"They won't sell to you at any price just now."}</p>`;return h}
+  if(B.macro){h+=`<p>Staff ${bz.wn??0}/${B.slots} · wages ${kr((bz.wn??0)*B.wage)} a day${bz.ema!=null?` · about ${kr(bz.ema)} a day at today's prices`:""}</p><p>${cargoHtml(bz.stock)}</p>`;
+    return h+`<div class="btns">${btn("➖ Lay off",()=>{bz.wn=Math.max(0,(bz.wn??0)-1);UI.refresh(true)},"",!bz.wn)}${btn("➕ Take on",()=>{bz.wn=Math.min(B.slots,(bz.wn??0)+1);UI.refresh(true)},"",(bz.wn??0)>=B.slots)}${btn(`💰 Sell to a house`,()=>{if(confirm(`Sell ${p.n}?`))sellBiz(p,"you","sale")})}</div><p class="dim">Runs itself: buys, makes and sells at the best price. You pay the wages.</p>`}
   const ws=W.people.filter(q=>q.job.place==="biz:"+p.id&&q.emp==="you");
   h+=`<p>Workers ${ws.length}/${B.slots} · ${workersPresent(p.id)} at work now${p.biz==="tavern"?` · ${bz.guests||0} guests`:""}</p>`;
   if(ws.length)h+=`<p class="dim">${ws.map(q=>esc(q.name)+` (${q.wage} kr)`).join(", ")}</p>`;
@@ -1311,7 +1316,11 @@ function plotHtml(p){const bz=S.biz[p.id],B=BIZ[p.biz];let h=`<p class="dim">${e
   if(B.rate){h+=btn(bz.auto.buy?"🛒 Buy by cart: ON":"🛒 Buy by cart",()=>{bz.auto.buy=!bz.auto.buy},bz.auto.buy?"on":"");h+=btn(bz.auto.sell?"🛻 Sell by cart: ON":"🛻 Sell by cart",()=>{bz.auto.sell=!bz.auto.sell},bz.auto.sell?"on":"")}
   const cs=S.contracts.filter(c=>c.taken&&!c.done&&(bz.stock[c.good]||0)>0);for(const c of cs)h+=btn(`🛻 Cart ${GOODS[c.good].n.toLowerCase()} to Silokaia`,()=>{const q=Math.min(24,bz.stock[c.good],c.qty-c.got);bz.stock[c.good]-=q;if(!sendCart(p.id,{type:"deliver",market:"silo",contract:c.id,load:{[c.good]:q}})){bz.stock[c.good]+=q;toast("The cart is busy")}});
   return h+`</div><p class="dim">Carts cost 3 kr a trip and run 06:00–19:00. Boats can also unload fish here.</p>`}
-function buyPlot(p){const B=BIZ[p.biz];if(S.money<B.price)return;S.money-=B.price;S.stats.spent+=B.price;S.biz[p.id].owner="you";S.biz[p.id].auto={buy:true,sell:true};S.rep+=5;plotColours();note(`You bought ${p.n}! Hire workers at The Brass Kettle to get it running.`,"good")}
+function askPrice(p){const bz=S.biz[p.id],B=BIZ[p.biz],o=bz.owner,f=S.fac&&S.fac[o];if(!f||f.kind==="gang"&&!B.gang)return 0;if(S.t-(bz.since||0)<DAY*2)return 0;
+  const m=S.rivals[o].money,poor=m<300,bad=(bz.ema||0)<0,keen=facBiz(o).length<=1&&!poor;if(keen)return 0;return Math.round(B.price*(poor?.95:bad?1.1:1.6))}
+function buyFromHouse(p,ask){const bz=S.biz[p.id],o=bz.owner;if(S.money<ask)return;S.money-=ask;S.stats.spent+=ask;S.rivals[o].money+=ask;bz.owner="you";bz.since=S.t;bz.wn=BIZ[p.biz].slots;bz.auto={buy:true,sell:true};W.ownDirty=true;
+  chron(`${S.dyn?`The House of ${S.dyn.name}`:"A newcomer"} buys ${p.n} from ${HOUSES[o].n} for ${kr(ask)}.`);note(`${p.n} is yours.`,"good");UI.refresh(true)}
+function buyPlot(p){const B=BIZ[p.biz];if(S.money<B.price)return;S.money-=B.price;S.stats.spent+=B.price;S.biz[p.id].owner="you";S.biz[p.id].auto={buy:true,sell:true};S.biz[p.id].since=S.t;if(B.macro)S.biz[p.id].wn=1;S.rep+=5;W.ownDirty=true;note(`You bought ${p.n}! Hire workers at The Brass Kettle to get it running.`,"good")}
 const dueStr=c=>{const d=dayOf(c.due)-dayOf(S.t);return d<=0?"today 18:00":d===1?"tomorrow 18:00":`${WEEKDAY[(dayOf(c.due)+1)%7]} 18:00`};
 function officeHtml(){let h=`<h4>Export contracts</h4>`;const cs=S.contracts.filter(c=>!c.done);
   h+=cs.length?cs.map(c=>`<div class="row"><div>${chip(c.good,c.qty)} for ${esc(c.buyer)}<br><span class="dim">${c.price} kr each = ${kr(c.qty*c.price)} · due ${dueStr(c)} at Silokaia${c.taken?` · ${c.got}/${c.qty} delivered`:""}</span></div>${c.taken?`<span class="tag">taken</span>`:btn("Accept",()=>{if(S.contracts.filter(x=>x.taken&&!x.done).length>=3){toast("You can hold three contracts at once");return}c.taken=true;toast("Contract accepted. Deliver to Silokaia.")},"pri sm")}</div>`).join(""):`<p class="dim">No contracts today. New ones come in every morning at 6.</p>`;
@@ -2494,7 +2503,7 @@ function ccRender(){TACT.clear();const el=$("#title .tm"),bg=BACKGROUNDS[CCR.bg]
   el.innerHTML=h;const inp=$("#ccName");inp.oninput=()=>CCR.name=inp.value;inp.onkeydown=e=>e.stopPropagation();const hi=$("#ccHouse");hi.oninput=()=>CCR.hn=hi.value;hi.onkeydown=e=>e.stopPropagation()}
 function ccBegin(){const name=(CCR.name||"").trim()||`${pick(FIRST.slice(CCR.fem?20:0,CCR.fem?40:20))} ${pick(LASTN)}`,bg=BACKGROUNDS[CCR.bg];audioInit();
   SAVEKEY=CCR.slot;S.me=newMe(name.includes(" ")?name:name+" "+pick(LASTN),CCR.fem);S.ev={};const m=S.me;
-  m.at=ccAttrs();for(const k in m.sk)m.sk[k]=0;Object.assign(m.sk,bg.sk);m.look=Object.assign({},CCR.look);m.bg=bg.id;S.money=bg.money;S.dyn=null;foundHouse(CCR.hn??m.name.split(" ").slice(-1)[0],CCR.hk,CCR.hc);PORTRAITS_.delete("me");
+  m.at=ccAttrs();for(const k in m.sk)m.sk[k]=0;Object.assign(m.sk,bg.sk);m.look=Object.assign({},CCR.look);m.bg=bg.id;S.money=bg.money;S.dyn=null;foundHouse(CCR.hn??m.name.split(" ").slice(-1)[0],CCR.hk,CCR.hc);starterBiz(bg.id);PORTRAITS_.delete("me");
   $("#title").classList.remove("cc");titleClose();S.sel={k:"me"};CAM.x=m.x;CAM.y=m.y;CAM.z=16;S.follow=true;S.started=true;S.speed=1;S.seen=null;FOG=null;saveGame(true);UI.refresh(true);introScene()}
 
 /* ================= STREET FURNITURE AND COVER =================
@@ -2710,7 +2719,7 @@ const seasonI=()=>seasonIdx(S.t),dayRate=v=>Array.isArray(v)?v[seasonI()]:v;
 // the town goes shopping: each need is met from the cheapest goods that serve it
 function townBuys(gdtH){const m=S.mk.torvet,T=S.town,h=hourOf(S.t);
   const popF=(S.wsim?S.wsim.pop/S.wsim.pop0:1)*DEMAND;
-  for(const [k,N] of Object.entries(NEEDS)){const want=popF*dayRate(N.day)/24*gdtH*(k==="drink"?(h>=12?1.6:.4):h>=6&&h<21?1.4:.25);if(want<=0)continue;let got=0;
+  for(const [k,N] of Object.entries(NEEDS)){const want=popF*(k==="warmth"&&seasonI()===3&&S.wsim&&S.wsim.Y?S.wsim.Y.winter:1)*dayRate(N.day)/24*gdtH*(k==="drink"?(h>=12?1.6:.4):h>=6&&h<21?1.4:.25);if(want<=0)continue;let got=0;
     const order=Object.entries(N.goods).filter(([g])=>m.goods[g]).sort((a,b)=>unitPrice(m,a[0])/a[1]-unitPrice(m,b[0])/b[1]);
     for(const [g,val] of order){const s=m.goods[g];const take=Math.min(s.stock-.5,(want-got)/val);if(take<=0)continue;s.stock-=take;got+=take*val;T.spend+=take*unitPrice(m,g);if(got>=want-1e-6)break}
     const frac=want>0?got/want:1;T.need[k]+=(frac-T.need[k])*Math.min(1,gdtH/12)}
@@ -2963,7 +2972,7 @@ function worldStep(gdtH){if(!S.fac)worldInit();worldMarkets();const W_=S.wsim,si
     const staff=(bz.wn??B.slots)/B.slots;if(!staff)continue;
     if(M.cyc){let c=M.cyc*staff*gdtH/24;for(const [g,q] of Object.entries(B.in))c=Math.min(c,(bz.stock[g]||0)/q);
       if(c>0){for(const [g,q] of Object.entries(B.in))bz.stock[g]-=q*c;for(const [g,q] of Object.entries(B.out))bz.stock[g]=(bz.stock[g]||0)+q*c}}
-    else if(M.out){for(const [g,q] of Object.entries(M.out))bz.stock[g]=Math.min(B.store,(bz.stock[g]||0)+seaV(q)*staff*gdtH/24*(S.wx&&S.wx.w==="gale"&&p.biz==="fishery"?.2:1));
+    else if(M.out){const Y=W_.Y||{crop:1,pot:1,fish:1};for(const [g,q] of Object.entries(M.out))bz.stock[g]=Math.min(B.store,(bz.stock[g]||0)+seaV(q)*staff*gdtH/24*(S.wx&&S.wx.w==="gale"&&p.biz==="fishery"?.2:1)*(g==="fish"?Y.fish:g==="potatoes"?Y.pot*Y.crop:g==="grain"?Y.crop:1));
       if(M.in)for(const [g,q] of Object.entries(M.in))bz.stock[g]=Math.max(0,(bz.stock[g]||0)-q*staff*gdtH/24)}
     else if(p.biz==="tavern"&&bz.owner!=="you"){const want=tavShare()*gdtH/24*staff,beer=Math.min(bz.stock.beer||0,want);bz.stock.beer=(bz.stock.beer||0)-beer;earnW(bz.owner,beer*8.5)}
     else if(p.biz==="shop"){earnW(bz.owner,shopShare(p)*gdtH/24*(.5+.5*staff))}
@@ -3001,7 +3010,7 @@ function worldDaily(){const W_=S.wsim,T=S.town;
   for(const f of Object.values(S.fac))if(facAlive(f))(f.kind==="gang"?gangDay:famDay)(f);
   // newcomers buy up what's left lying empty
   const free=W.plotList.filter(p=>S.biz[p.id]&&!S.biz[p.id].owner);if(free.length>=4&&rnd()<.08)newcomer();
-  if(dayOf(S.t)%SEASON_DAYS===0)histSample()}
+  if(dayOf(S.t)%SEASON_DAYS===0)histSample();W.growDirty=true}
 function histSample(){const H=S.wsim.hist;H.t.push(S.t);for(const id in S.fac){(H.w[id]=H.w[id]||[]).length=H.t.length-1;H.w[id].push(facAlive(S.fac[id])?Math.round(facWorth(id)):null)}
   if(H.t.length>240){H.t=H.t.filter((_,i)=>i%2===0);for(const id in H.w)H.w[id]=H.w[id].filter((_,i)=>i%2===0)}}
 
@@ -3030,12 +3039,12 @@ function setOwner(p,id){const bz=S.biz[p.id];bz.owner=id;bz.wn=BIZ[p.biz].slots;
 function sellBiz(p,from,why){const B=BIZ[p.biz];// the richest family that can use it bids; otherwise it goes on the market
   const bidders=dayMargin(p.biz)<=0?[]:Object.values(S.fac).filter(f=>facAlive(f)&&f.id!==from&&f.kind===(B.gang?"gang":"family")&&S.rivals[f.id].money>B.price*.9+600).sort((a,b)=>S.rivals[b.id].money-S.rivals[a.id].money);
   const b=bidders[0],price=B.price*(why==="debts"?.7:.85);
-  const who=from&&S.fac[from]?famName(S.fac[from]):"The auctioneer";
-  if(b){S.rivals[b.id].money-=price;if(from&&S.rivals[from])S.rivals[from].money+=price;setOwner(p,b.id);if(from||rnd()<.5)chron(`${who} sells ${p.n} to House ${b.sn}${why==="debts"?" to pay its debts":""}.`)}
-  else{if(from&&S.rivals[from])S.rivals[from].money+=B.price*.4;const bz=S.biz[p.id];bz.owner=null;bz.wn=0;W.ownDirty=true;chron(`${p.n} is up for sale${from&&S.fac[from]?`; ${famName(S.fac[from])} can't keep it`:""}.`)}}
+  const who=from==="you"?(S.dyn?`The House of ${S.dyn.name}`:"You"):from&&S.fac[from]?famName(S.fac[from]):"The auctioneer";
+  if(b){S.rivals[b.id].money-=price;if(from==='you'){S.money+=price;note(`House ${b.sn} buys ${p.n} for ${kr(price)}.`,'good')}else if(from&&S.rivals[from])S.rivals[from].money+=price;setOwner(p,b.id);if(from||rnd()<.5)chron(`${who} sells ${p.n} to House ${b.sn}${why==="debts"?" to pay its debts":""}.`)}
+  else{if(from==='you'){S.money+=B.price*.4;note(`Nobody bids; the auctioneer gets ${kr(B.price*.4)} for ${p.n}.`)}else if(from&&S.rivals[from])S.rivals[from].money+=B.price*.4;const bz=S.biz[p.id];bz.owner=null;bz.wn=0;W.ownDirty=true;chron(`${p.n} is up for sale${from&&S.fac[from]?`; ${famName(S.fac[from])} can't keep it`:""}.`)}}
 function fall(f,msg){f.fallen=S.t;chron(msg,"big");for(const p of facBiz(f.id))sellBiz(p,null,"auction");S.rivals[f.id].money=0}
 function buildBiz(t,owner){const L=S.wsim.lots,i=L.findIndex(l=>ZONES[l.z].t.includes(t));if(i<0)return null;const l=L.splice(i,1)[0];
-  const f=S.fac[owner];const def={id:"n_"+(S.wsim.next++),n:`${f?f.sn:ZONES[l.z].n} ${BNOUN[t]}`,x:l.x,y:l.y,kind:"plot",biz:t,zone:l.z};
+  const f=S.fac[owner];const def={id:"n_"+(S.wsim.next++),n:`${f?f.sn.split(" of ")[0]:owner==="you"&&S.dyn?S.dyn.name:ZONES[l.z].n} ${BNOUN[t]}`,x:l.x,y:l.y,kind:"plot",biz:t,zone:l.z};
   if(WATERSIDE[t]){const q=nearestWater(l.x,l.y,8);if(q&&hyp(q[0]-l.x,q[1]-l.y)<90){def.qx=q[0];def.qy=q[1]}}
   S.wsim.built.push(def);const p=addPlot(def);S.biz[p.id]={owner,stock:{},prog:0,auto:{buy:true,sell:true},workers:[],cart:null,wn:BIZ[t].slots,since:S.t};W.ownDirty=true;return p}
 function moreLots(n){const used=new Set(W.plotList.map(p=>p.b&&p.b.i));for(const l of S.wsim.lots)used.add(l.b);const zs=Object.keys(ZONES);
@@ -3051,7 +3060,13 @@ function newcomer(){const used=new Set(Object.values(S.fac).filter(facAlive).map
   S.fac[id]=f;S.rivals[id]={money:1500+rint(0,3500)};regFac(f);chron(`${head.n} arrives from ${from} with money to invest. The House of ${sn} opens its books in Kristiansand.`,"big")}
 
 /* ---------- births, marriages, deaths: once a year ---------- */
-function worldYearly(){const y=S.wsim.yr;for(const f of Object.values(S.fac)){if(!facAlive(f))continue;
+function rollYear(){const Y={crop:.85+rnd()*.3,pot:1,fish:.85+rnd()*.3,winter:1,ev:[]};const r=rnd();
+  if(r<.1){Y.crop=.4+rnd()*.15;Y.pot=.7;Y.ev.push("drought")}else if(r<.17){Y.pot=.3;Y.ev.push("blight")}else if(r<.27){Y.crop=1.3;Y.pot=1.25;Y.ev.push("bumper")}
+  const f=rnd();if(f<.1){Y.fish=.45;Y.ev.push("noherring")}else if(f<.2){Y.fish=1.45;Y.ev.push("herring")}
+  const w=rnd();if(w<.12){Y.winter=1.45;Y.ev.push("hardwinter")}else if(w<.22){Y.winter=.75;Y.ev.push("mildwinter")}
+  S.wsim.Y=Y;const T={drought:"A dry spring: no rain from May to July. The grain withers in the fields around Lund and Grim; bread will be dear this year.",blight:"Potato blight. The leaves blacken in a week and the tubers rot in the ground.",bumper:"A golden summer. The farms bring in the best harvest anyone can remember.",noherring:"The herring stay away. The boats come back half empty all year.",herring:"The herring are back: the fjord is silver with them and the smokehouses work through the night.",hardwinter:"A hard winter is coming: the old men say the ice will close the Otra. Firewood and coal will be dear.",mildwinter:"A mild winter is promised; the coal merchants curse."};
+  for(const e of Y.ev)chron(T[e],e==="bumper"||e==="herring"||e==="mildwinter"?"":"big")}
+function worldYearly(){const y=S.wsim.yr;rollYear();for(const f of Object.values(S.fac)){if(!facAlive(f))continue;
     for(const m of f.members)m.age++;
     // deaths
     for(const m of f.members.slice()){const p=m.age<1?.06:m.age<15?.008:m.age<40?.006:clamp((m.age-40)*.0085,.006,.6)+(f.kind==="gang"?.03:0);
@@ -3147,6 +3162,14 @@ function factionsHtml(){let h=`<p class="dim">Every business in town has an owne
     x+=`<div class="btns">${btn(ref?"💰 Pay their protection again":"✋ Refuse to pay them",()=>{S.wsim.refuse[f.id]=!ref;toast(ref?`You pay ${f.n} again.`:`You turn ${f.n}'s collector away. Expect trouble.`);UI.refresh(true)})}</div>`}return x}).join("");
   h+=`<h4>Chronicle</h4>`+S.wsim.chron.slice(0,30).map(c=>`<p class="cl ${c.kind}"><span class="dim">${seasonDateStr(c.t).split(" · ")[1]}</span> ${esc(c.msg)}</p>`).join("");return h}
 
+/* ---------- like in The Guild, you start with something small of your own ---------- */
+const STARTER={farm:["farm","Your uncle's little farm at Grim is yours now: one field of potatoes, one of oats, and a hired hand."],clerk:["shop","Your father's old employer sold you a corner shop on easy terms. One counter, one assistant."],
+  rat:["pawn","A fence you once ran errands for has retired and left you his back-street pawnshop. Ask no questions."],fisher:["fishery","Your family's boat shed and a share in two boats, with one crewman who stayed on."],
+  sailor:["shop","You spent your pay-off on a ship's chandlery by the harbour: rope, tar and lamp oil."]};
+function starterBiz(bg){const s=STARTER[bg];if(!s||!S.wsim)return;let p=buildBiz(s[0],"you");
+  if(!p){p=W.plotList.find(q=>q.biz===s[0]&&!S.biz[q.id].owner);if(p){const bz=S.biz[p.id];bz.owner="you";bz.since=S.t}}
+  if(!p)return;const bz=S.biz[p.id];bz.wn=1;bz.stock={};W.ownDirty=true;S.ev.starter=p.id;LATER.push(()=>note(`${s[1]} (${p.n})`,"good"))}
+
 /* ================= WATCH THE TOWN: spectate the houses without playing =================
    No character, no player businesses. Time runs from a day a second up to several years a second;
    the map shows who owns what, the panel shows the houses, the town and the chronicle. */
@@ -3202,6 +3225,35 @@ function specInit(){const el=$("#spec");el.addEventListener("click",e=>{const r=
     const t=e.target.closest("[data-tab]");if(t){SPEC.tab=t.dataset.tab;specRender(true);return}
     const f=e.target.closest("[data-fac]");if(f){SPEC.hl=SPEC.hl===f.dataset.fac?null:f.dataset.fac;specRender(true);return}
     if(e.target.closest(".sp-x"))specClose()})}
+
+/* ================= A TOWN OF 1889 THAT GROWS INTO TODAY'S =================
+   The map holds today's buildings. In 1889 only Kvadraturen, the harbour and a few villages stood;
+   the rest was fields and meadow. Each building gets a place in the queue by how far it lies from the old
+   town; as the population grows the queue moves on, and a business built on a site raises its building at once. */
+let BRANK=null,BV0=0;
+const CORE={x0:-470,x1:390,y0:-480,y1:470};
+const VILLAGES=[[640,480,190],[800,-200,150],[-1150,250,170],[420,1350,140],[250,-850,130],[1000,700,160],[-60,-900,120]];
+function growInit(){const keep=[],rest=[];
+  for(const b of BLD){if(b.gone)continue;const inCore=b.x>CORE.x0&&b.x<CORE.x1&&b.y>CORE.y0&&b.y<CORE.y1;let dv=1e9,inV=false;
+    for(const [x,y,r] of VILLAGES){const d=hyp(b.x-x,b.y-y);if(d<r)inV=true;dv=Math.min(dv,Math.max(0,d-r))}
+    const dc=Math.max(0,CORE.x0-b.x,b.x-CORE.x1)+Math.max(0,CORE.y0-b.y,b.y-CORE.y1),d=Math.min(dc,dv);
+    if(b.tag||inCore||inV&&b.hue%3===0||b.hue%31===0)keep.push(b.i);else rest.push([d+(b.hue%997)/997*180,b.i])}
+  rest.sort((a,b)=>a[0]-b[0]);BRANK=rest.map(r=>r[1]);BV0=keep;}
+// how far down the queue the town has come
+function growApply(force){if(!BRANK)growInit();const pop=S.wsim?S.wsim.pop:14000,n=Math.floor(clamp((pop-14000)/30000,0,1)*BRANK.length);
+  const want=new Uint8Array(BLD.length);for(const i of BV0)want[i]=1;for(let k=0;k<n;k++)want[BRANK[k]]=1;
+  for(const p of W.plotList)if(p.b&&S.biz[p.id]&&(S.biz[p.id].owner||p.id[0]==="p"))want[p.b.i]=1;
+  for(const p of Object.values(W.plc))if(p.kind!=="plot"&&p.b)want[p.b.i]=1;
+  let ch=0;for(let i=0;i<BLD.length;i++)if(BLD[i].gone)want[i]=0;else if(want[i]!==BVIS[i])ch++;
+  if(ch||force){BVIS.set(want);W.growN=n;TCACHE.clear()}return ch}
+// open land where a building will one day stand: fields, meadow and kitchen gardens, coloured by the season
+const FIELDC=[["#a7b96c","#9fb062","#b5c27a","#8ea65a"],["#8fae5a","#c9b85a","#7fa04e","#b8c068"],["#c9a24a","#b08a46","#9fa25a","#d0b062"],["#e8ebe6","#dfe3dc","#e4e6e0","#d6dcd4"]];
+function drawFields(g,bl,s){const si=S&&S.t!=null?seasonIdx(S.t):0,P=FIELDC[si];
+  for(const b of bl){if(BVIS[b.i]||b.gone||isForest(b.x,b.y))continue;const k=1.9,c=Math.cos(b.a*D2R),sn=Math.sin(b.a*D2R),w=b.w*k+6,h=b.h*k+6;
+    g.fillStyle=P[b.hue%4];g.globalAlpha=.55;g.beginPath();for(const [u,v] of [[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]])g.lineTo(b.x+u*c-v*sn,b.y+u*sn+v*c);g.closePath();g.fill();
+    // furrows on the ploughed ones, a stone dyke round the rest
+    if(s>=1.5&&si!==3){g.globalAlpha=.25;g.strokeStyle="#5a4a2a";g.lineWidth=.25;g.beginPath();if(b.hue%3===0)for(let t=-w/2+2;t<w/2;t+=2.2){g.moveTo(b.x+t*c+h/2*sn,b.y+t*sn-h/2*c);g.lineTo(b.x+t*c-h/2*sn,b.y+t*sn+h/2*c)}g.stroke()}
+    g.globalAlpha=1}}
 
 /* ================= INPUT ================= */
 const ptrs=new Map();let drag=null,pinch=null;
@@ -3285,7 +3337,7 @@ function loadGame(){try{const d=JSON.parse(storeGet(SAVEKEY)||"null");if(!d)retu
   for(const b of S.boats){b.manual=false;b.crew=0;b.wake=[];if(b.state==="move"&&b.dest){const d=b.dest;b.state="idle";if(d.k==="quay")goQuay(b,d.id);else if(d.k==="exit")voyage(b,d.port,d.back);else if(d.k==="shoal")goShoal(b,W.shoals[d.i])}}
   return d}catch(e){console.error(e);return false}}
 
-function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;econInit();if(S.fac)worldRestore();else worldInit();if(d.cam)Object.assign(CAM,d.cam);if(d.shoals)d.shoals.forEach((v,i)=>{if(W.shoals[i])W.shoals[i].d=v});
+function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;econInit();if(S.fac)worldRestore();else worldInit();growApply(true);if(d.cam)Object.assign(CAM,d.cam);if(d.shoals)d.shoals.forEach((v,i)=>{if(W.shoals[i])W.shoals[i].d=v});
     for(const [id,emp,kind,job,boat] of d.people){const p=W.people[id];if(!p)continue;p.emp=emp;p.kind=kind;p.job=job;p.boat=boat}
     // rebuild the cached street path in progress etc.
     for(const p of W.people){p.state="in";p.atN=p.homeN;const n=NODES[p.homeN];p.x=n.x;p.y=n.y;p.next=0}
@@ -3297,7 +3349,7 @@ function loadSlot(key){SAVEKEY=key;const d=loadGame();if(!d)return false;econIni
 let last=0;
 function loop(ts){const dt=Math.min(.1,(ts-(last||ts))/1000);last=ts;if(TITLE.on)titleDrift(dt);if(S&&S.wx){skyStep(dt);if(!S.spectate||SPEC.rate<=SEASON_DAYS*24)applySeason()}if(CUT.on)cutStep(dt);
   if(S.spectate){specStep(dt);specRender()}
-  if(W.ownDirty&&ts-(W.ownT||0)>1500){W.ownDirty=false;W.ownT=ts;plotColours()}
+  if((W.ownDirty||W.growDirty)&&ts-(W.ownT||0)>1500){W.ownDirty=W.growDirty=false;W.ownT=ts;growApply();plotColours()}
   if(S.started){if(!CUT.on)keysStep(dt);moveStep(dt);if(S.speed)simStep(dt);miniStep(dt);audioStep(dt);musicTick();if(ts-(W.lifeT||0)>500){W.lifeT=ts;errandsStep();fogStep();voiceStep()}if(S.speed){famStep(dt*60*S.speed);dockStep(dt*60*S.speed)}
     if(!S.sel&&S.me&&!S.me.aboard&&S.follow!==false){}
     if(S.follow&&!CUT.on){const s=S.sel||{k:"me"};const o=s.k==="me"?(S.me.aboard?boatById(S.me.aboard):S.me):s.k==="boat"?(boatById(s.id)||W.npcShips.find(b=>b.id===s.id)):s.k==="person"?W.people[s.id]:s.k==="veh"?W.veh.find(v=>v.id===s.id):null;if(o&&o.state!=="away"){CAM.x+=(o.x-CAM.x)*Math.min(1,dt*4);CAM.y+=(o.y-CAM.y)*Math.min(1,dt*4)}}
@@ -3314,7 +3366,7 @@ function boot(){resize();addEventListener("resize",resize);
   setupPlaces();setupShoals();setupLamps();setupProps();setupHarbours();
   newGame();econInit();setupPeople();setupTraffic();setupCops();setupMoorings();worldInit();S.started=false;specInit();
   titleOpen();
-  plotColours();spawnShip("freighter","tangen",15);
+  growApply(true);plotColours();spawnShip("freighter","tangen",15);
   helmInput();
   document.querySelectorAll("#speeds button").forEach(b=>b.onclick=()=>{S.speed=+b.dataset.s;if(S.speed)S.lastSpeed=S.speed;UI.top()});
   $("#bLedger").onclick=()=>UI.open==="ledger"?UI.close():UI.modal("ledger");

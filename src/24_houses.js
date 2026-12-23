@@ -148,7 +148,7 @@ function worldStep(gdtH){if(!S.fac)worldInit();worldMarkets();const W_=S.wsim,si
     const staff=(bz.wn??B.slots)/B.slots;if(!staff)continue;
     if(M.cyc){let c=M.cyc*staff*gdtH/24;for(const [g,q] of Object.entries(B.in))c=Math.min(c,(bz.stock[g]||0)/q);
       if(c>0){for(const [g,q] of Object.entries(B.in))bz.stock[g]-=q*c;for(const [g,q] of Object.entries(B.out))bz.stock[g]=(bz.stock[g]||0)+q*c}}
-    else if(M.out){for(const [g,q] of Object.entries(M.out))bz.stock[g]=Math.min(B.store,(bz.stock[g]||0)+seaV(q)*staff*gdtH/24*(S.wx&&S.wx.w==="gale"&&p.biz==="fishery"?.2:1));
+    else if(M.out){const Y=W_.Y||{crop:1,pot:1,fish:1};for(const [g,q] of Object.entries(M.out))bz.stock[g]=Math.min(B.store,(bz.stock[g]||0)+seaV(q)*staff*gdtH/24*(S.wx&&S.wx.w==="gale"&&p.biz==="fishery"?.2:1)*(g==="fish"?Y.fish:g==="potatoes"?Y.pot*Y.crop:g==="grain"?Y.crop:1));
       if(M.in)for(const [g,q] of Object.entries(M.in))bz.stock[g]=Math.max(0,(bz.stock[g]||0)-q*staff*gdtH/24)}
     else if(p.biz==="tavern"&&bz.owner!=="you"){const want=tavShare()*gdtH/24*staff,beer=Math.min(bz.stock.beer||0,want);bz.stock.beer=(bz.stock.beer||0)-beer;earnW(bz.owner,beer*8.5)}
     else if(p.biz==="shop"){earnW(bz.owner,shopShare(p)*gdtH/24*(.5+.5*staff))}
@@ -186,7 +186,7 @@ function worldDaily(){const W_=S.wsim,T=S.town;
   for(const f of Object.values(S.fac))if(facAlive(f))(f.kind==="gang"?gangDay:famDay)(f);
   // newcomers buy up what's left lying empty
   const free=W.plotList.filter(p=>S.biz[p.id]&&!S.biz[p.id].owner);if(free.length>=4&&rnd()<.08)newcomer();
-  if(dayOf(S.t)%SEASON_DAYS===0)histSample()}
+  if(dayOf(S.t)%SEASON_DAYS===0)histSample();W.growDirty=true}
 function histSample(){const H=S.wsim.hist;H.t.push(S.t);for(const id in S.fac){(H.w[id]=H.w[id]||[]).length=H.t.length-1;H.w[id].push(facAlive(S.fac[id])?Math.round(facWorth(id)):null)}
   if(H.t.length>240){H.t=H.t.filter((_,i)=>i%2===0);for(const id in H.w)H.w[id]=H.w[id].filter((_,i)=>i%2===0)}}
 
@@ -215,12 +215,12 @@ function setOwner(p,id){const bz=S.biz[p.id];bz.owner=id;bz.wn=BIZ[p.biz].slots;
 function sellBiz(p,from,why){const B=BIZ[p.biz];// the richest family that can use it bids; otherwise it goes on the market
   const bidders=dayMargin(p.biz)<=0?[]:Object.values(S.fac).filter(f=>facAlive(f)&&f.id!==from&&f.kind===(B.gang?"gang":"family")&&S.rivals[f.id].money>B.price*.9+600).sort((a,b)=>S.rivals[b.id].money-S.rivals[a.id].money);
   const b=bidders[0],price=B.price*(why==="debts"?.7:.85);
-  const who=from&&S.fac[from]?famName(S.fac[from]):"The auctioneer";
-  if(b){S.rivals[b.id].money-=price;if(from&&S.rivals[from])S.rivals[from].money+=price;setOwner(p,b.id);if(from||rnd()<.5)chron(`${who} sells ${p.n} to House ${b.sn}${why==="debts"?" to pay its debts":""}.`)}
-  else{if(from&&S.rivals[from])S.rivals[from].money+=B.price*.4;const bz=S.biz[p.id];bz.owner=null;bz.wn=0;W.ownDirty=true;chron(`${p.n} is up for sale${from&&S.fac[from]?`; ${famName(S.fac[from])} can't keep it`:""}.`)}}
+  const who=from==="you"?(S.dyn?`The House of ${S.dyn.name}`:"You"):from&&S.fac[from]?famName(S.fac[from]):"The auctioneer";
+  if(b){S.rivals[b.id].money-=price;if(from==='you'){S.money+=price;note(`House ${b.sn} buys ${p.n} for ${kr(price)}.`,'good')}else if(from&&S.rivals[from])S.rivals[from].money+=price;setOwner(p,b.id);if(from||rnd()<.5)chron(`${who} sells ${p.n} to House ${b.sn}${why==="debts"?" to pay its debts":""}.`)}
+  else{if(from==='you'){S.money+=B.price*.4;note(`Nobody bids; the auctioneer gets ${kr(B.price*.4)} for ${p.n}.`)}else if(from&&S.rivals[from])S.rivals[from].money+=B.price*.4;const bz=S.biz[p.id];bz.owner=null;bz.wn=0;W.ownDirty=true;chron(`${p.n} is up for sale${from&&S.fac[from]?`; ${famName(S.fac[from])} can't keep it`:""}.`)}}
 function fall(f,msg){f.fallen=S.t;chron(msg,"big");for(const p of facBiz(f.id))sellBiz(p,null,"auction");S.rivals[f.id].money=0}
 function buildBiz(t,owner){const L=S.wsim.lots,i=L.findIndex(l=>ZONES[l.z].t.includes(t));if(i<0)return null;const l=L.splice(i,1)[0];
-  const f=S.fac[owner];const def={id:"n_"+(S.wsim.next++),n:`${f?f.sn:ZONES[l.z].n} ${BNOUN[t]}`,x:l.x,y:l.y,kind:"plot",biz:t,zone:l.z};
+  const f=S.fac[owner];const def={id:"n_"+(S.wsim.next++),n:`${f?f.sn.split(" of ")[0]:owner==="you"&&S.dyn?S.dyn.name:ZONES[l.z].n} ${BNOUN[t]}`,x:l.x,y:l.y,kind:"plot",biz:t,zone:l.z};
   if(WATERSIDE[t]){const q=nearestWater(l.x,l.y,8);if(q&&hyp(q[0]-l.x,q[1]-l.y)<90){def.qx=q[0];def.qy=q[1]}}
   S.wsim.built.push(def);const p=addPlot(def);S.biz[p.id]={owner,stock:{},prog:0,auto:{buy:true,sell:true},workers:[],cart:null,wn:BIZ[t].slots,since:S.t};W.ownDirty=true;return p}
 function moreLots(n){const used=new Set(W.plotList.map(p=>p.b&&p.b.i));for(const l of S.wsim.lots)used.add(l.b);const zs=Object.keys(ZONES);
@@ -236,7 +236,13 @@ function newcomer(){const used=new Set(Object.values(S.fac).filter(facAlive).map
   S.fac[id]=f;S.rivals[id]={money:1500+rint(0,3500)};regFac(f);chron(`${head.n} arrives from ${from} with money to invest. The House of ${sn} opens its books in Kristiansand.`,"big")}
 
 /* ---------- births, marriages, deaths: once a year ---------- */
-function worldYearly(){const y=S.wsim.yr;for(const f of Object.values(S.fac)){if(!facAlive(f))continue;
+function rollYear(){const Y={crop:.85+rnd()*.3,pot:1,fish:.85+rnd()*.3,winter:1,ev:[]};const r=rnd();
+  if(r<.1){Y.crop=.4+rnd()*.15;Y.pot=.7;Y.ev.push("drought")}else if(r<.17){Y.pot=.3;Y.ev.push("blight")}else if(r<.27){Y.crop=1.3;Y.pot=1.25;Y.ev.push("bumper")}
+  const f=rnd();if(f<.1){Y.fish=.45;Y.ev.push("noherring")}else if(f<.2){Y.fish=1.45;Y.ev.push("herring")}
+  const w=rnd();if(w<.12){Y.winter=1.45;Y.ev.push("hardwinter")}else if(w<.22){Y.winter=.75;Y.ev.push("mildwinter")}
+  S.wsim.Y=Y;const T={drought:"A dry spring: no rain from May to July. The grain withers in the fields around Lund and Grim; bread will be dear this year.",blight:"Potato blight. The leaves blacken in a week and the tubers rot in the ground.",bumper:"A golden summer. The farms bring in the best harvest anyone can remember.",noherring:"The herring stay away. The boats come back half empty all year.",herring:"The herring are back: the fjord is silver with them and the smokehouses work through the night.",hardwinter:"A hard winter is coming: the old men say the ice will close the Otra. Firewood and coal will be dear.",mildwinter:"A mild winter is promised; the coal merchants curse."};
+  for(const e of Y.ev)chron(T[e],e==="bumper"||e==="herring"||e==="mildwinter"?"":"big")}
+function worldYearly(){const y=S.wsim.yr;rollYear();for(const f of Object.values(S.fac)){if(!facAlive(f))continue;
     for(const m of f.members)m.age++;
     // deaths
     for(const m of f.members.slice()){const p=m.age<1?.06:m.age<15?.008:m.age<40?.006:clamp((m.age-40)*.0085,.006,.6)+(f.kind==="gang"?.03:0);
@@ -331,3 +337,11 @@ function factionsHtml(){let h=`<p class="dim">Every business in town has an owne
   h+=facRows().map(f=>{let x=facLine(f);if(f.kind==="gang"&&facAlive(f)&&W.plotList.some(p=>S.biz[p.id]&&S.biz[p.id].owner==="you"&&inTurf(f.id,p))){const ref=S.wsim.refuse[f.id];
     x+=`<div class="btns">${btn(ref?"💰 Pay their protection again":"✋ Refuse to pay them",()=>{S.wsim.refuse[f.id]=!ref;toast(ref?`You pay ${f.n} again.`:`You turn ${f.n}'s collector away. Expect trouble.`);UI.refresh(true)})}</div>`}return x}).join("");
   h+=`<h4>Chronicle</h4>`+S.wsim.chron.slice(0,30).map(c=>`<p class="cl ${c.kind}"><span class="dim">${seasonDateStr(c.t).split(" · ")[1]}</span> ${esc(c.msg)}</p>`).join("");return h}
+
+/* ---------- like in The Guild, you start with something small of your own ---------- */
+const STARTER={farm:["farm","Your uncle's little farm at Grim is yours now: one field of potatoes, one of oats, and a hired hand."],clerk:["shop","Your father's old employer sold you a corner shop on easy terms. One counter, one assistant."],
+  rat:["pawn","A fence you once ran errands for has retired and left you his back-street pawnshop. Ask no questions."],fisher:["fishery","Your family's boat shed and a share in two boats, with one crewman who stayed on."],
+  sailor:["shop","You spent your pay-off on a ship's chandlery by the harbour: rope, tar and lamp oil."]};
+function starterBiz(bg){const s=STARTER[bg];if(!s||!S.wsim)return;let p=buildBiz(s[0],"you");
+  if(!p){p=W.plotList.find(q=>q.biz===s[0]&&!S.biz[q.id].owner);if(p){const bz=S.biz[p.id];bz.owner="you";bz.since=S.t}}
+  if(!p)return;const bz=S.biz[p.id];bz.wn=1;bz.stock={};W.ownDirty=true;S.ev.starter=p.id;LATER.push(()=>note(`${s[1]} (${p.n})`,"good"))}

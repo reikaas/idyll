@@ -119,3 +119,10 @@ Also fixed in step 1: sea pathfinding had a rounding bug that made searches run 
 - Families age, marry (alliances), have children, inherit, split into branches, die out; newcomers arrive; gangs collect protection, war, get raided, new gangs form.
 - "Watch the town" on the title screen: no character, up to 5 years a second, chart, chronicle, tap a business.
 - Next: player-facing (offers to buy from houses, contracts with them, marrying in), a starting business by background, street traffic counted live, tuning food prices (chronic glut).
+
+## 1889 town that grows (Dec 2026) — done, first pass
+- Only Kvadraturen, the harbour and a few villages stand at the start; the rest of today's buildings are fields and meadow.
+- Buildings appear in order of distance from the old town as the population grows; a new business raises its building at once.
+- The year's luck: droughts, potato blight, bumper harvests, herring years, hard and mild winters.
+- Player: offer to buy from houses, sell to a house, staff the simple businesses, a starting business by background.
+- Next: thin out modern roads in the empty land, live street traffic, food glut in good years.

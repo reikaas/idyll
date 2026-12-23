@@ -30,6 +30,7 @@ ROADS.tr=(ROADS.tr||[]).concat(CUSTOM.roads.map(r=>r.map(p=>[p[0],p[1]])));for(c
 // buildings: rotated rectangles
 const BLD=[];{const b=WD.bld;for(let i=0;i<b.length;i+=5){const [x,y,w,h,a]=b.slice(i,i+5);const r=a*D2R,c=Math.cos(r),s=Math.sin(r);
   BLD.push({i:BLD.length,x,y,w,h,a,area:w*h,p:[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].map(([u,v])=>[x+u*c-v*s,y+u*s+v*c]),hue:((x*73856093)^(y*19349663))>>>0})}}
+const BVIS=new Uint8Array(BLD.length).fill(1);// which buildings stand yet (see 26_growth)
 for(const c of CUSTOM.bld)if(c[5]){const b=BLD.find(b=>b.x===c[0]&&b.y===c[1]);if(b)b.tag=c[5]}
 // Domkirken (1885): the neo-gothic cathedral fills the block on the west side of Torvet, its tower and doors facing the square (east), the choir to the west
 {const cx=-140,cy=13,w=58,h=24,a=183,r=a*D2R,c=Math.cos(r),s=Math.sin(r),inside=(x,y)=>{const u=(x-cx)*c+(y-cy)*s,v=-(x-cx)*s+(y-cy)*c;return Math.abs(u)<w/2+3&&Math.abs(v)<h/2+5};
@@ -39,7 +40,7 @@ const BCELL=60,BGRID=new Map();for(const b of BLD){if(b.gone)continue;const k=Ma
 function bldNear(x,y,r){const out=[];const c0=Math.floor((x-r)/BCELL),c1=Math.floor((x+r)/BCELL),d0=Math.floor((y-r)/BCELL),d1=Math.floor((y+r)/BCELL);
   for(let i=c0;i<=c1;i++)for(let j=d0;j<=d1;j++){const g=BGRID.get(i+","+j);if(g)for(const b of g)if(hyp(b.x-x,b.y-y)<r)out.push(b)}return out}
 function inPoly(p,x,y){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
-function bldAt(x,y){for(const b of bldNear(x,y,40))if(inPoly(b.p,x,y))return b;return null}
+function bldAt(x,y){for(const b of bldNear(x,y,40))if(BVIS[b.i]&&inPoly(b.p,x,y))return b;return null}
 
 /* ---------- water: a 4 m raster of the land, a distance field, and an 8 m navigation grid ---------- */
 const G=5,GW=Math.ceil((X1-X0)/G),GH=Math.ceil((Y1-Y0)/G);

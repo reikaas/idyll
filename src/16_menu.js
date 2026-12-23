@@ -65,5 +65,5 @@ function ccRender(){TACT.clear();const el=$("#title .tm"),bg=BACKGROUNDS[CCR.bg]
   el.innerHTML=h;const inp=$("#ccName");inp.oninput=()=>CCR.name=inp.value;inp.onkeydown=e=>e.stopPropagation();const hi=$("#ccHouse");hi.oninput=()=>CCR.hn=hi.value;hi.onkeydown=e=>e.stopPropagation()}
 function ccBegin(){const name=(CCR.name||"").trim()||`${pick(FIRST.slice(CCR.fem?20:0,CCR.fem?40:20))} ${pick(LASTN)}`,bg=BACKGROUNDS[CCR.bg];audioInit();
   SAVEKEY=CCR.slot;S.me=newMe(name.includes(" ")?name:name+" "+pick(LASTN),CCR.fem);S.ev={};const m=S.me;
-  m.at=ccAttrs();for(const k in m.sk)m.sk[k]=0;Object.assign(m.sk,bg.sk);m.look=Object.assign({},CCR.look);m.bg=bg.id;S.money=bg.money;S.dyn=null;foundHouse(CCR.hn??m.name.split(" ").slice(-1)[0],CCR.hk,CCR.hc);PORTRAITS_.delete("me");
+  m.at=ccAttrs();for(const k in m.sk)m.sk[k]=0;Object.assign(m.sk,bg.sk);m.look=Object.assign({},CCR.look);m.bg=bg.id;S.money=bg.money;S.dyn=null;foundHouse(CCR.hn??m.name.split(" ").slice(-1)[0],CCR.hk,CCR.hc);starterBiz(bg.id);PORTRAITS_.delete("me");
   $("#title").classList.remove("cc");titleClose();S.sel={k:"me"};CAM.x=m.x;CAM.y=m.y;CAM.z=16;S.follow=true;S.started=true;S.speed=1;S.seen=null;FOG=null;saveGame(true);UI.refresh(true);introScene()}
