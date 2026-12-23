@@ -158,6 +158,9 @@ body.title .bar,body.title #speeds,body.title #mmap,body.title .side,body.title 
 .opt.cur{border-color:var(--navy);background:#fff}
 #cut .sb .auto{height:2px;margin-top:8px;background:rgba(120,90,50,.35);transform-origin:left;animation:cutAuto linear forwards}
 @keyframes cutAuto{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+/* the place panel sits above the ability bar, never on top of it */
+body.hasabil #panel{bottom:calc(74px + env(safe-area-inset-bottom));max-height:calc(40vh - 20px)}
+@media (min-width:700px){body.hasabil #panel{bottom:80px}}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div class="bar"><div id="mecard"></div><div id="clock"></div></div><canvas id="mmap" width="192" height="192"></canvas><div id="abil"></div>

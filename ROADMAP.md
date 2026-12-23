@@ -106,3 +106,8 @@ Also fixed in step 1: sea pathfinding had a rounding bug that made searches run 
 ## Landmarks (Dec 2026)
 - Done: steamer arrival intro (auto-playing, locked camera), Domkirken on Torvet, Rådhuset, Tollboden (pay the clerks to cool your heat), Latinskolen, Gimle gård, Ravnedalen, Baneheia, Posebyen label, lore lines and gossip.
 - Next: distinct drawings for Rådhuset/Tollboden/Gimle, Posebyen's wooden houses, Lagmannsholmen, a voiced intro.
+
+## Streets that matter (idea, Dec 2026)
+- Streets as more than walking paths: count foot, cart and carriage traffic per street segment.
+- Traffic past a shop's door feeds its custom (a busy Markens gate corner beats a back alley); quiet streets suit smugglers and fences.
+- Period rules of the road (1880s: keep left in Norway until 1920s? verify), toll points, market-day crowds, night watch routes.

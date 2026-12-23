@@ -77,8 +77,7 @@ function abilities(){const m=S.me;if(!m)return [];const A=[];const dark=daylight
     A.push({ic:"fist",n:"Mug",ok:!!p&&dark&&!m.working,fn:()=>mug(p)})}
   A.push({ic:"book",n:"Journal",ok:true,fn:()=>UI.open==="journal"?UI.close():UI.modal("journal")});
   return A.slice(0,6)}
-function abilBar(){const el=$("#abil");if(!S.me||!S.started||UI.open){el.style.display="none";return}const A=abilities();UI.abil=A;el.style.display="flex";
-  const pn=$("#panel");el.style.bottom=(pn.classList.contains("show")&&innerWidth<700?pn.offsetHeight+12:12)+"px";
+function abilBar(){const el=$("#abil");if(!S.me||!S.started||UI.open){el.style.display="none";document.body.classList.remove("hasabil");return}const A=abilities();UI.abil=A;el.style.display="flex";document.body.classList.add("hasabil");
   el.innerHTML=A.map((a,i)=>`<button class="${a.ok?"":"off"} ${a.on?"lit":""}" data-ab="${i}" title="${esc(a.n)} (${i+1})">${icon(a.ic)}<em>${i+1}</em><small>${esc(a.n)}</small></button>`).join("")}
 function useAbility(i){const a=(UI.abil||[])[i];if(!a)return;if(!a.ok){toast(a.n+": not here.");return}sfx&&sfx("click");a.fn();UI.refresh(true)}
 

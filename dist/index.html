@@ -158,6 +158,9 @@ body.title .bar,body.title #speeds,body.title #mmap,body.title .side,body.title 
 .opt.cur{border-color:var(--navy);background:#fff}
 #cut .sb .auto{height:2px;margin-top:8px;background:rgba(120,90,50,.35);transform-origin:left;animation:cutAuto linear forwards}
 @keyframes cutAuto{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+/* the place panel sits above the ability bar, never on top of it */
+body.hasabil #panel{bottom:calc(74px + env(safe-area-inset-bottom));max-height:calc(40vh - 20px)}
+@media (min-width:700px){body.hasabil #panel{bottom:80px}}
 </style></head><body>
 <canvas id="cv"></canvas>
 <div class="bar"><div id="mecard"></div><div id="clock"></div></div><canvas id="mmap" width="192" height="192"></canvas><div id="abil"></div>
@@ -2094,8 +2097,7 @@ function abilities(){const m=S.me;if(!m)return [];const A=[];const dark=daylight
     A.push({ic:"fist",n:"Mug",ok:!!p&&dark&&!m.working,fn:()=>mug(p)})}
   A.push({ic:"book",n:"Journal",ok:true,fn:()=>UI.open==="journal"?UI.close():UI.modal("journal")});
   return A.slice(0,6)}
-function abilBar(){const el=$("#abil");if(!S.me||!S.started||UI.open){el.style.display="none";return}const A=abilities();UI.abil=A;el.style.display="flex";
-  const pn=$("#panel");el.style.bottom=(pn.classList.contains("show")&&innerWidth<700?pn.offsetHeight+12:12)+"px";
+function abilBar(){const el=$("#abil");if(!S.me||!S.started||UI.open){el.style.display="none";document.body.classList.remove("hasabil");return}const A=abilities();UI.abil=A;el.style.display="flex";document.body.classList.add("hasabil");
   el.innerHTML=A.map((a,i)=>`<button class="${a.ok?"":"off"} ${a.on?"lit":""}" data-ab="${i}" title="${esc(a.n)} (${i+1})">${icon(a.ic)}<em>${i+1}</em><small>${esc(a.n)}</small></button>`).join("")}
 function useAbility(i){const a=(UI.abil||[])[i];if(!a)return;if(!a.ok){toast(a.n+": not here.");return}sfx&&sfx("click");a.fn();UI.refresh(true)}
 
